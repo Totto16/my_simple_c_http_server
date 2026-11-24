@@ -3,6 +3,15 @@
 
 #ifndef _SIMPLE_SERVER_SECURE_DISABLED
 	#include <openssl/ssl.h>
+
+	#if _SIMPLE_SERVER_OPENSSL_VERSION == 3
+	// nothing special yet
+	#elif _SIMPLE_SERVER_OPENSSL_VERSION == 4
+	// also nothing yet
+	#else
+		#error "Unsupported Openssl version"
+	#endif
+
 #endif
 
 #include "utils/utils.h"

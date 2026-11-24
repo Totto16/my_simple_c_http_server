@@ -369,7 +369,8 @@ NODISCARD const char* get_sha1_provider(void) {
 
 NODISCARD const char* get_base64_provider(void) {
 #ifdef _SIMPLE_SERVER_USE_OPENSSL_FOR_HASHING
-	return "openssl";
+
+	return "openssl (v" STRINGIFY(_SIMPLE_SERVER_OPENSSL_VERSION) ")";
 #else
 	return "thirdparty";
 #endif

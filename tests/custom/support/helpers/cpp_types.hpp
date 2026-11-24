@@ -194,3 +194,5 @@ extern size_t g_doctest_timeout_multiplier;
 std::ostream& operator<<(std::ostream& os, const tstr& str);
 
 std::ostream& operator<<(std::ostream& os, const tstr_static& str);
+
+constexpr auto openssl_provider = "openssl (v" STRINGIFY(_SIMPLE_SERVER_OPENSSL_VERSION) ")";

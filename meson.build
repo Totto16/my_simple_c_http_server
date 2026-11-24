@@ -27,23 +27,44 @@ secure_option = get_option('secure')
 openssl_dep = dependency(
     'openssl',
     required: secure_option,
-    version: ['>=3.0', '<4'],
+    version: ['>=3.0', '<5'],
 )
 
 if openssl_dep.found()
+
     deps += openssl_dep
+
+    openssl_version = openssl_dep.version()[0]
+
+    if openssl_version == '3'
+        #note we do some openssl 3 specific checks here
+
+        cc = meson.get_compiler('c')
+
+        has_newer_sha_functions = cc.check_header(
+            'openssl/evp.h',
+            dependencies: [openssl_dep],
+        )
+
+    elif openssl_version == '4'
+        #note we do some openssl 4 specific checks here
+
+        has_newer_sha_functions = true
+    else
+        error('Unsupported openssl version: ' + openssl_version + ' full: ' + openssl_dep.version())
+    endif
+
+
     compile_flags += '-D_SIMPLE_SERVER_USE_OPENSSL_FOR_HASHING'
     compile_flags += '-D_SIMPLE_SERVER_USE_OPENSSL'
+    compile_flags += ('-D_SIMPLE_SERVER_OPENSSL_VERSION=' + openssl_version)
 
-    cc = meson.get_compiler('c')
-
-    has_newer_sha_functions = cc.check_header(
-        'openssl/evp.h',
-        dependencies: [openssl_dep],
-    )
     if not has_newer_sha_functions
         compile_flags += '-D_SIMPLE_SERVER_USE_DEPRECATED_OPENSSL_SHA_FUNCTIONS'
     endif
+
+
+
 else
     compile_flags += '-D_SIMPLE_SERVER_SECURE_DISABLED'
 endif
