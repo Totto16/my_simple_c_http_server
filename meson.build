@@ -8,7 +8,7 @@ project(
         'optimization': '3',
         'c_std': ['gnu23', 'gnu2x'],
         'warning_level': '3',
-        'werror': 'true',
+        'werror': true,
         'b_ndebug': 'if-release',
     },
     version: '3.5.1',
