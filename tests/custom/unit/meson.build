@@ -8,11 +8,14 @@ test_inc_dirs = []
 
 test_deps += dependency(
     'doctest_patched',
-    version: '>=2.4.12',
+    version: ['>=2.4.12', '<3'],
     fallback: ['doctest', 'doctest_dep'],
 )
 
-test_deps += dependency('nlohmann_json')
+test_deps += dependency(
+    'nlohmann_json',
+    version: ['>=3.0', '<4'],
+)
 
 test_deps += http_server_dep
 
@@ -31,6 +34,8 @@ test_cpp_args = [
     '-DDOCTEST_CONFIG_REQUIRE_STRINGIFICATION_FOR_ALL_USED_TYPES',
     '-DDOCTEST_CONFIG_TREAT_CHAR_STAR_AS_STRING',
     '-DDOCTEST_CONFIG_USE_STD_HEADERS',
+    # see https://github.com/doctest/doctest/pull/1079
+    '-DDOCTEST_COUNTER=__COUNTER__',
 ]
 
 test_cpp_args += internal_cpp_args
@@ -40,7 +45,6 @@ test_files_manual = [
     'basic.cpp',
     'hash.cpp',
     'http_parser.cpp',
-    'json.cpp',
     'serialize.cpp',
     # hpack
     'hpack/huffman.cpp',
@@ -147,11 +151,14 @@ all_tests = executable(
     },
 )
 
-if get_option('b_coverage')
+# in the future if we use thos, set to true, see also tjson!
+use_newer_gcovr_features = false
+
+if get_option('b_coverage') and use_newer_gcovr_features
     # check if we have gcovr >= 8.4, as this is needed for the 'GCOVR_EXCL_BR_WITHOUT_HIT: x/y' feature
     gocvr = find_program(
         'gcovr',
-        version: '>=8.4',
+        version: ['>=8.4', '<9'],
     )
 
     # GCOVR_EXCL_BR_SOURCE was added in gcovr 8.0, but requries gcc to have enough information, to use it! (it need branch to destination mapping (especially for switch cases), only gcc produces)

@@ -248,7 +248,7 @@ std::vector<TestCaseBase64> base64_test_cases = {
 static void BM_base64_dec(benchmark::State& state) {
 
 	std::string base64_provider = get_base64_provider();
-	assert(base64_provider == "openssl");
+	assert(base64_provider == openssl_provider);
 
 	for(auto _ : state) {
 		// This code gets timed
@@ -279,7 +279,7 @@ static void BM_base64_dec(benchmark::State& state) {
 static void BM_base64_enc(benchmark::State& state) {
 
 	std::string base64_provider = get_base64_provider();
-	assert(base64_provider == "openssl");
+	assert(base64_provider == openssl_provider);
 
 	for(auto _ : state) {
 		// This code gets timed
