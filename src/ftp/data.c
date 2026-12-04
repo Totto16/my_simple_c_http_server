@@ -131,6 +131,7 @@ DataController* initialize_data_controller(size_t passive_port_amount) {
 	controller->connections = TVEC_EMPTY(DataConnectionPtr);
 
 	controller->port_amount = passive_port_amount;
+	// TODO: use C_SIMPLE_HTTP_NEW or C_SIMPLE_HTTP_NEW_ARRAY for allocation
 	PortMetadata* ports = (PortMetadata*)malloc(sizeof(PortMetadata) * passive_port_amount);
 
 	if(!ports) {
