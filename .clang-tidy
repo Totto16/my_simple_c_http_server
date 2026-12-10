@@ -188,7 +188,7 @@ CheckOptions:
   - key: readability-identifier-length.IgnoredVariableNames
     value: "^(_)|(_.*)|(i|j)$"
   - key: readability-identifier-length.IgnoredParameterNames
-    value: "^(os)$" ## std::ostream
+    value: "^(os)|(ok)$" ## std::ostream
   - key: readability-identifier-length.IgnoredExceptionVariableNames
     value: ""
   - key: readability-identifier-length.MinimumLoopCounterNameLength
@@ -240,7 +240,7 @@ CustomChecks:
         Message: Function that uses this parameter
         Level: Note
   - Name: no-auto-usage-c
-    # matches any variable declaration, which type is auto, canonical type means, it resolves tru typedefs and macros
+    # matches any variable delcaration, which type is auto, canonical type means, it resolves trough typedefs and macros
     Query: |
       match varDecl(
               hasType(
