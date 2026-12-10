@@ -8,7 +8,7 @@ project(
         'optimization': '3',
         'c_std': ['gnu23', 'gnu2x'],
         'warning_level': '3',
-        'werror': 'true',
+        'werror': true,
         'b_ndebug': 'if-release',
     },
     version: '3.5.1',
@@ -16,8 +16,8 @@ project(
 
 deps = []
 compile_flags = [
-    '-DPROGRAM_NAME=' + meson.project_name(),
-    '-DVERSION_STRING=' + meson.project_version(),
+    '-D_SIMPLE_SERVER_PROGRAM_NAME=' + meson.project_name(),
+    '-D_SIMPLE_SERVER_VERSION_STRING=' + meson.project_version(),
 ]
 
 deps += dependency('threads')
@@ -27,23 +27,44 @@ secure_option = get_option('secure')
 openssl_dep = dependency(
     'openssl',
     required: secure_option,
-    version: '>=3.0',
+    version: ['>=3.0', '<5'],
 )
 
 if openssl_dep.found()
+
     deps += openssl_dep
+
+    openssl_version = openssl_dep.version()[0]
+
+    if openssl_version == '3'
+        #note we do some openssl 3 specific checks here
+
+        cc = meson.get_compiler('c')
+
+        has_newer_sha_functions = cc.check_header(
+            'openssl/evp.h',
+            dependencies: [openssl_dep],
+        )
+
+    elif openssl_version == '4'
+        #note we do some openssl 4 specific checks here
+
+        has_newer_sha_functions = true
+    else
+        error('Unsupported openssl version: ' + openssl_version + ' full: ' + openssl_dep.version())
+    endif
+
+
     compile_flags += '-D_SIMPLE_SERVER_USE_OPENSSL_FOR_HASHING'
     compile_flags += '-D_SIMPLE_SERVER_USE_OPENSSL'
+    compile_flags += ('-D_SIMPLE_SERVER_OPENSSL_VERSION=' + openssl_version)
 
-    cc = meson.get_compiler('c')
-
-    has_newer_sha_functions = cc.check_header(
-        'openssl/evp.h',
-        dependencies: [openssl_dep],
-    )
     if not has_newer_sha_functions
         compile_flags += '-D_SIMPLE_SERVER_USE_DEPRECATED_OPENSSL_SHA_FUNCTIONS'
     endif
+
+
+
 else
     compile_flags += '-D_SIMPLE_SERVER_SECURE_DISABLED'
 endif
@@ -68,6 +89,7 @@ libbcrypt_dep = dependency(
     'libbcrypt',
     required: other_features_dict['bcrypt'],
     allow_fallback: true,
+    version: ['>=1.0.0', '<2'],
 )
 
 if libbcrypt_dep.found()
@@ -79,6 +101,7 @@ pam_dep = dependency(
     'pam',
     required: other_features_dict['pam'],
     allow_fallback: true,
+    version: ['>=1.0.0', '<2'],
 )
 
 if pam_dep.found()
@@ -86,6 +109,7 @@ if pam_dep.found()
         'pam_misc',
         required: other_features_dict['pam'],
         allow_fallback: true,
+        version: ['>=1.0.0', '<2'],
     )
     if pam_misc_dep.found()
         deps += [pam_dep, pam_misc_dep]
@@ -117,6 +141,7 @@ endforeach
 zlib_dep = dependency(
     'zlib',
     required: compression_features_dict['gzip'] or compression_features_dict['deflate'],
+    version: ['>=1.0.0', '<2'],
 )
 
 if zlib_dep.found()
@@ -129,6 +154,7 @@ brotli_dep = dependency(
     'brotli',
     'libbrotlienc',
     required: compression_features_dict['br'],
+    version: ['>=1.0.0', '<2'],
 )
 
 if brotli_dep.found()
@@ -139,6 +165,7 @@ endif
 zstd_dep = dependency(
     'libzstd',
     required: compression_features_dict['zstd'],
+    version: ['>=1.0.0', '<2'],
 )
 
 if zstd_dep.found()
@@ -149,6 +176,7 @@ endif
 lzws_dep = dependency(
     'lzws',
     required: compression_features_dict['compress'],
+    version: ['>=1.0.0', '<2'],
 )
 
 if lzws_dep.found()
@@ -163,21 +191,31 @@ deps += dependency(
     default_options: {
         'tests': 'disabled',
     },
+    version: ['>=2.0.0', '<3'],
 )
 
 deps += dependency(
     'cwalk',
     allow_fallback: true,
+    version: ['>=1.0.0', '<2'],
 )
 
 deps += dependency(
     'tvec.h',
     allow_fallback: true,
+    version: ['>=1.0.0', '<2'],
+)
+
+deps += dependency(
+    'trtti',
+    allow_fallback: true,
+    version: ['>=1.0.0', '<2'],
 )
 
 deps += dependency(
     'tmap.h',
     allow_fallback: true,
+    version: ['>=1.0.0', '<2'],
 )
 
 deps += dependency(
@@ -186,7 +224,24 @@ deps += dependency(
     default_options: {
         'static_string_modification_behavior': 'error',
     },
+    version: ['>=1.0.0', '<2'],
 )
+
+deps += dependency(
+    'tjson',
+    allow_fallback: true,
+    default_options: {
+        'tests': get_option('tests'),
+    },
+    version: ['>=1.0.0', '<2'],
+)
+
+deps += dependency(
+    'tstr_builder',
+    allow_fallback: true,
+    version: ['>=1.0.0', '<2'],
+)
+
 
 cc = meson.get_compiler('c')
 
@@ -255,6 +310,10 @@ internal_c_args += cc.get_supported_arguments(
     '-Wcast-qual',
     '-Wwrite-strings',
     '-Wdiscarded-qualifiers',
+    '-Wconversion',
+    '-Wsign-conversion',
+    '-Waddress',
+    '-Wfloat-equal',
 )
 
 if cc.get_id() == 'gcc'
@@ -278,7 +337,6 @@ endif
 subdir('tools/helper')
 
 deps += all_variants_dep
-deps += json_variants_dep
 deps += generated_hpack_huffman_dep
 deps += generated_hpack_dep
 
