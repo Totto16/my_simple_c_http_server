@@ -94,32 +94,32 @@ static JsonValue get_json_auth_repr(const ParsedAuthority authority) {
 		JsonObject* const user_obj = json_object_get_empty();
 
 		{
-			tstr_static insert_result = json_object_add_entry_cstr(
-			    user_obj, "name",
+			tstr_static insert_result = json_object_add_entry_view(
+			    user_obj, TSTR_VIEW_LIT("name"),
 			    new_json_value_string_rc(json_get_string_from_tstr(&authority.user_info.username)));
 
 			ASSERT(tstr_static_is_null(insert_result));
 
-			insert_result = json_object_add_entry_cstr(
-			    user_obj, "password",
+			insert_result = json_object_add_entry_view(
+			    user_obj, TSTR_VIEW_LIT("password"),
 			    new_json_value_string_rc(json_get_string_from_tstr(&authority.user_info.password)));
 
 			ASSERT(tstr_static_is_null(insert_result));
 		}
 
 		tstr_static insert_result =
-		    json_object_add_entry_cstr(authority_obj, "user", new_json_value_object_rc(user_obj));
+		    json_object_add_entry_view(authority_obj, TSTR_VIEW_LIT("user"), new_json_value_object_rc(user_obj));
 
 		ASSERT(tstr_static_is_null(insert_result));
 
-		insert_result = json_object_add_entry_cstr(
-		    authority_obj, "host",
+		insert_result = json_object_add_entry_view(
+		    authority_obj, TSTR_VIEW_LIT("host"),
 		    new_json_value_string_rc(json_get_string_from_tstr(&authority.host)));
 
 		ASSERT(tstr_static_is_null(insert_result));
 
-		insert_result = json_object_add_entry_cstr(
-		    authority_obj, "port", new_json_value_number((JsonNumber){ .value = authority.port }));
+		insert_result = json_object_add_entry_view(
+		    authority_obj, TSTR_VIEW_LIT("port"), new_json_value_number((JsonNumber){ .value = authority.port }));
 
 		ASSERT(tstr_static_is_null(insert_result));
 	}
@@ -135,8 +135,8 @@ tstr http_request_to_json(const HttpRequest request, bool https, SendSettings se
 
 	JsonObject* const root = json_object_get_empty();
 
-	tstr_static insert_result = json_object_add_entry_cstr(
-	    root, "request", new_json_value_string_rc(json_get_string_from_cstr(method)));
+	tstr_static insert_result = json_object_add_entry_view(
+	    root, TSTR_VIEW_LIT("request"), new_json_value_string_rc(json_get_string_from_tstr_view(tstr_view_from(method))));
 
 	ASSERT(tstr_static_is_null(insert_result));
 
@@ -151,9 +151,9 @@ tstr http_request_to_json(const HttpRequest request, bool https, SendSettings se
 		switch(request_uri.type) {
 			case ParsedURITypeAsterisk: {
 
-				insert_result = json_object_add_entry_cstr(
-				    request_uri_obj, "type",
-				    new_json_value_string_rc(json_get_string_from_cstr("asterisk")));
+				insert_result = json_object_add_entry_view(
+				    request_uri_obj, TSTR_VIEW_LIT("type"),
+				    new_json_value_string_rc(json_get_string_from_tstr_view(TSTR_VIEW_LIT("asterisk"))));
 
 				ASSERT(tstr_static_is_null(insert_result));
 
@@ -161,9 +161,9 @@ tstr http_request_to_json(const HttpRequest request, bool https, SendSettings se
 			}
 			case ParsedURITypeAbsoluteURI: {
 
-				insert_result = json_object_add_entry_cstr(
-				    request_uri_obj, "type",
-				    new_json_value_string_rc(json_get_string_from_cstr("uri")));
+				insert_result = json_object_add_entry_view(
+				    request_uri_obj, TSTR_VIEW_LIT("type"),
+				    new_json_value_string_rc(json_get_string_from_tstr_view(TSTR_VIEW_LIT("uri"))));
 
 				ASSERT(tstr_static_is_null(insert_result));
 
@@ -174,45 +174,45 @@ tstr http_request_to_json(const HttpRequest request, bool https, SendSettings se
 					const ParsedURI uri = request_uri.data.uri;
 					const ParsedAuthority authority = uri.authority;
 
-					tstr path_str = get_parsed_url_as_string(uri.path);
-					tstr uri_str = get_uri_as_string(uri);
+					const tstr path_str = get_parsed_url_as_string(uri.path);
+					const tstr uri_str = get_uri_as_string(uri);
 
 					JsonObject* const path_obj = json_object_get_empty();
 
 					{
-						insert_result = json_object_add_entry_cstr(
-						    path_obj, "str_form",
+						insert_result = json_object_add_entry_view(
+						    path_obj, TSTR_VIEW_LIT("str_form"),
 						    new_json_value_string_rc(json_get_string_from_tstr(&path_str)));
 
 						ASSERT(tstr_static_is_null(insert_result));
 					}
 
-					insert_result = json_object_add_entry_cstr(data_obj, "path",
+					insert_result = json_object_add_entry_view(data_obj, TSTR_VIEW_LIT("path"),
 					                                           new_json_value_object_rc(path_obj));
 
 					ASSERT(tstr_static_is_null(insert_result));
 
-					insert_result = json_object_add_entry_cstr(
-					    data_obj, "uri_str",
+					insert_result = json_object_add_entry_view(
+					    data_obj, TSTR_VIEW_LIT("uri_str"),
 					    new_json_value_string_rc(json_get_string_from_tstr(&uri_str)));
 
 					ASSERT(tstr_static_is_null(insert_result));
 
-					insert_result = json_object_add_entry_cstr(
-					    data_obj, "scheme",
+					insert_result = json_object_add_entry_view(
+					    data_obj, TSTR_VIEW_LIT("scheme"),
 					    new_json_value_string_rc(json_get_string_from_tstr(&uri.scheme)));
 
 					ASSERT(tstr_static_is_null(insert_result));
 
-					JsonValue authority_obj = get_json_auth_repr(authority);
+					const JsonValue authority_obj = get_json_auth_repr(authority);
 
 					insert_result =
-					    json_object_add_entry_cstr(data_obj, "authority", authority_obj);
+					    json_object_add_entry_view(data_obj, TSTR_VIEW_LIT("authority"), authority_obj);
 
 					ASSERT(tstr_static_is_null(insert_result));
 				}
 
-				insert_result = json_object_add_entry_cstr(request_uri_obj, "data",
+				insert_result = json_object_add_entry_view(request_uri_obj, TSTR_VIEW_LIT("data"),
 				                                           new_json_value_object_rc(data_obj));
 
 				ASSERT(tstr_static_is_null(insert_result));
@@ -220,25 +220,25 @@ tstr http_request_to_json(const HttpRequest request, bool https, SendSettings se
 				break;
 			}
 			case ParsedURITypeAbsPath: {
-				tstr path_str = get_parsed_url_as_string(request_uri.data.path);
+				const tstr path_str = get_parsed_url_as_string(request_uri.data.path);
 
-				insert_result = json_object_add_entry_cstr(
-				    request_uri_obj, "type",
-				    new_json_value_string_rc(json_get_string_from_cstr("path")));
+				insert_result = json_object_add_entry_view(
+				    request_uri_obj, TSTR_VIEW_LIT("type"),
+				    new_json_value_string_rc(json_get_string_from_tstr_view(TSTR_VIEW_LIT("path"))));
 
 				ASSERT(tstr_static_is_null(insert_result));
 
 				JsonObject* const path_obj = json_object_get_empty();
 
 				{
-					insert_result = json_object_add_entry_cstr(
-					    path_obj, "str_form",
+					insert_result = json_object_add_entry_view(
+					    path_obj, TSTR_VIEW_LIT("str_form"),
 					    new_json_value_string_rc(json_get_string_from_tstr(&path_str)));
 
 					ASSERT(tstr_static_is_null(insert_result));
 				}
 
-				insert_result = json_object_add_entry_cstr(request_uri_obj, "data",
+				insert_result = json_object_add_entry_view(request_uri_obj, TSTR_VIEW_LIT("data"),
 				                                           new_json_value_object_rc(path_obj));
 
 				ASSERT(tstr_static_is_null(insert_result));
@@ -248,15 +248,15 @@ tstr http_request_to_json(const HttpRequest request, bool https, SendSettings se
 			case ParsedURITypeAuthority: {
 				const ParsedAuthority authority = request_uri.data.authority;
 
-				insert_result = json_object_add_entry_cstr(
-				    request_uri_obj, "type",
-				    new_json_value_string_rc(json_get_string_from_cstr("authority")));
+				insert_result = json_object_add_entry_view(
+				    request_uri_obj, TSTR_VIEW_LIT("type"),
+				    new_json_value_string_rc(json_get_string_from_tstr_view(TSTR_VIEW_LIT("authority"))));
 
 				ASSERT(tstr_static_is_null(insert_result));
 
-				JsonValue authority_obj = get_json_auth_repr(authority);
+				const JsonValue authority_obj = get_json_auth_repr(authority);
 
-				insert_result = json_object_add_entry_cstr(request_uri_obj, "data", authority_obj);
+				insert_result = json_object_add_entry_view(request_uri_obj, TSTR_VIEW_LIT("data"), authority_obj);
 
 				ASSERT(tstr_static_is_null(insert_result));
 
@@ -269,18 +269,18 @@ tstr http_request_to_json(const HttpRequest request, bool https, SendSettings se
 	}
 
 	insert_result =
-	    json_object_add_entry_cstr(root, "request_uri", new_json_value_object_rc(request_uri_obj));
+	    json_object_add_entry_view(root, TSTR_VIEW_LIT("request_uri"), new_json_value_object_rc(request_uri_obj));
 
 	ASSERT(tstr_static_is_null(insert_result));
 
-	insert_result = json_object_add_entry_cstr(
-	    root, "protocol_version",
-	    new_json_value_string_rc(json_get_string_from_cstr(protocol_version)));
+	insert_result = json_object_add_entry_view(
+	    root, TSTR_VIEW_LIT("protocol_version"),
+	    new_json_value_string_rc(json_get_string_from_tstr_view(tstr_view_from(protocol_version))));
 
 	ASSERT(tstr_static_is_null(insert_result));
 
-	insert_result = json_object_add_entry_cstr(
-	    root, "secure", new_json_value_boolean((JsonBoolean){ .value = https }));
+	insert_result = json_object_add_entry_view(
+	    root, TSTR_VIEW_LIT("secure"), new_json_value_boolean((JsonBoolean){ .value = https }));
 
 	ASSERT(tstr_static_is_null(insert_result));
 
@@ -290,19 +290,19 @@ tstr http_request_to_json(const HttpRequest request, bool https, SendSettings se
 
 	for(size_t i = 0; i < header_amount; ++i) {
 
-		HttpHeaderField entry = TVEC_AT(HttpHeaderField, request.head.header_fields, i);
+		const HttpHeaderField entry = TVEC_AT(HttpHeaderField, request.head.header_fields, i);
 
 		JsonObject* const json_entry_obj = json_object_get_empty();
 
 		{
-			insert_result = json_object_add_entry_cstr(
-			    json_entry_obj, "key",
+			insert_result = json_object_add_entry_view(
+			    json_entry_obj, TSTR_VIEW_LIT("key"),
 			    new_json_value_string_rc(json_get_string_from_tstr(&entry.key)));
 
 			ASSERT(tstr_static_is_null(insert_result));
 
-			insert_result = json_object_add_entry_cstr(
-			    json_entry_obj, "value",
+			insert_result = json_object_add_entry_view(
+			    json_entry_obj,TSTR_VIEW_LIT("value"),
 			    new_json_value_string_rc(json_get_string_from_tstr(&entry.value)));
 
 			ASSERT(tstr_static_is_null(insert_result));
@@ -315,12 +315,12 @@ tstr http_request_to_json(const HttpRequest request, bool https, SendSettings se
 	}
 
 	insert_result =
-	    json_object_add_entry_cstr(root, "headers", new_json_value_array_rc(json_headers));
+	    json_object_add_entry_view(root, TSTR_VIEW_LIT("headers"), new_json_value_array_rc(json_headers));
 
 	ASSERT(tstr_static_is_null(insert_result));
 
 	insert_result =
-	    json_object_add_entry_cstr(root, "body",
+	    json_object_add_entry_view(root, TSTR_VIEW_LIT("body"),
 	                               new_json_value_string_rc(json_get_string_from_tstr_view(
 	                                   tstr_view_from_buffer(request.body))));
 
@@ -337,30 +337,30 @@ tstr http_request_to_json(const HttpRequest request, bool https, SendSettings se
 			const tstr compress_format =
 			    get_string_for_compress_format(send_settings.compression_to_use);
 
-			insert_result = json_object_add_entry_cstr(
-			    send_settings_obj, "compression",
+			insert_result = json_object_add_entry_view(
+			    send_settings_obj, TSTR_VIEW_LIT("compression"),
 			    new_json_value_string_rc(json_get_string_from_tstr(&compress_format)));
 
 			ASSERT(tstr_static_is_null(insert_result));
 
-			const char* const http_protocol_versio =
+			const char* const http_protocol_version =
 			    get_http_protocol_version_string(send_settings.protocol_data.version);
 
-			insert_result = json_object_add_entry_cstr(
-			    send_settings_obj, "http_protocol",
-			    new_json_value_string_rc(json_get_string_from_cstr(http_protocol_versio)));
+			insert_result = json_object_add_entry_view(
+			    send_settings_obj, TSTR_VIEW_LIT("http_protocol"),
+			    new_json_value_string_rc(json_get_string_from_tstr_view(tstr_view_from(http_protocol_version))));
 
 			ASSERT(tstr_static_is_null(insert_result));
 		}
 
-		insert_result = json_object_add_entry_cstr(settings_obj, "send_settings",
+		insert_result = json_object_add_entry_view(settings_obj, TSTR_VIEW_LIT("send_settings"),
 		                                           new_json_value_object_rc(send_settings_obj));
 
 		ASSERT(tstr_static_is_null(insert_result));
 	}
 
 	insert_result =
-	    json_object_add_entry_cstr(root, "settings", new_json_value_object_rc(settings_obj));
+	    json_object_add_entry_view(root, TSTR_VIEW_LIT("settings"), new_json_value_object_rc(settings_obj));
 
 	ASSERT(tstr_static_is_null(insert_result));
 
@@ -403,7 +403,7 @@ StringBuilder* http_request_to_html(const HttpRequest request, bool https,
 	string_builder_append_single(body, "<div id=\"header\">");
 	for(size_t i = 0; i < TVEC_LENGTH(HttpHeaderField, request.head.header_fields); ++i) {
 
-		HttpHeaderField entry = TVEC_AT(HttpHeaderField, request.head.header_fields, i);
+		const HttpHeaderField entry = TVEC_AT(HttpHeaderField, request.head.header_fields, i);
 
 		STRING_BUILDER_APPENDF(
 		    body, return NULL;

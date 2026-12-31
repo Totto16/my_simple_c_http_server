@@ -793,7 +793,7 @@ static ANY ws_listener_function_impl(WebSocketListenerArg* argument) {
 
 		while(true) {
 
-			WebSocketRawMessageResult raw_message_result =
+			 WebSocketRawMessageResult raw_message_result =
 			    read_raw_message(connection, pipeline_receive_settings);
 
 #define FREE_WS_RAW_MESSAGE() \
@@ -963,7 +963,7 @@ static ANY ws_listener_function_impl(WebSocketListenerArg* argument) {
 							return NULL;
 						}
 
-						Utf8Data data = utf8_data_result_get_as_ok(utf8_result)
+						Utf8Data data = simple_http_utf8_data_result_get_as_ok(utf8_result)
 						                    .result; // NOLINT(clang-analyzer-unix.Malloc)
 						// TODO(Totto): do something with this
 						free_utf8_data(data);
@@ -1105,7 +1105,7 @@ static ANY ws_listener_function_impl(WebSocketListenerArg* argument) {
 							return NULL;
 						}
 
-						Utf8Data data = utf8_data_result_get_as_ok(utf8_result).result;
+						Utf8Data data = simple_http_utf8_data_result_get_as_ok(utf8_result).result;
 						// TODO(Totto): do something with this
 						free_utf8_data(data);
 					}
@@ -1220,7 +1220,7 @@ static ANY ws_listener_function_impl(WebSocketListenerArg* argument) {
 							return NULL;
 						}
 
-						Utf8Data data = utf8_data_result_get_as_ok(utf8_result)
+						Utf8Data data = simple_http_utf8_data_result_get_as_ok(utf8_result)
 						                    .result; // NOLINT(clang-analyzer-unix.Malloc)
 						// TODO(Totto): do something with this
 						free_utf8_data(data);
