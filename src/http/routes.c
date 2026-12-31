@@ -144,10 +144,12 @@ static char json_get_random_char(void) {
 }
 
 static JsonString* json_get_random_string(void) {
-	uint32_t random_key_length =
+	const uint32_t random_key_length =
 	    get_random_byte_in_range(6, 30); // NOLINT(readability-magic-numbers)
 
-	char* key = malloc((size_t)random_key_length + 3);
+		const size_t key_size = (size_t)random_key_length +2;
+
+	char* key = malloc(key_size+1);
 
 	key[0] = '"';
 	key[random_key_length + 1] = '"';
@@ -157,22 +159,24 @@ static JsonString* json_get_random_string(void) {
 		key[i] = json_get_random_char();
 	}
 
-	JsonString* const str = json_get_string_from_cstr(key);
+	const tstr owned_key = tstr_own(key, key_size,key_size);
+
+	JsonString* const str = json_get_string_from_tstr(&owned_key);
 
 	return str;
 }
 
 static JsonValue json_get_random_boolean(void) {
-	uint32_t number = get_random_byte();
+	const uint32_t number = get_random_byte();
 
-	JsonBoolean bool_val = { .value = number % 2 != 0 };
+	const  JsonBoolean bool_val = { .value = number % 2 != 0 };
 
 	return new_json_value_boolean(bool_val);
 }
 
 static JsonValue json_get_random_number(void) {
 
-	uint32_t number = get_random_byte();
+	const  uint32_t number = get_random_byte();
 
 	const JsonNumber num = { .value = (double)number };
 
@@ -184,7 +188,7 @@ static JsonValue json_get_null(void) {
 }
 
 static JsonValue json_get_random_primitive_value(void) {
-	uint32_t random_type = get_random_byte_in_range(0, 4); // NOLINT(readability-magic-numbers)
+	const  uint32_t random_type = get_random_byte_in_range(0, 4); // NOLINT(readability-magic-numbers)
 
 	switch(random_type) {
 		case 0: return new_json_value_string_rc(json_get_random_string());
@@ -202,16 +206,16 @@ static JsonString* json_get_random_key(void) {
 static void add_random_object_key_and_value(JsonObject* const object) {
 	JsonString* key_moved = json_get_random_key();
 
-	JsonValue value = json_get_random_primitive_value();
+	const JsonValue value = json_get_random_primitive_value();
 
-	tstr_static result = json_object_add_entry(object, &key_moved, value);
+	const tstr_static result = json_object_add_entry_moved(object, &key_moved, value);
 
 	ASSERT(tstr_static_is_null(result));
 }
 
 static void add_random_json_object_to_array(JsonArray* const array) {
 
-	uint32_t random_key_amount =
+	const uint32_t random_key_amount =
 	    get_random_byte_in_range(4, 20); // NOLINT(readability-magic-numbers)
 
 	JsonObject* const object = json_object_get_empty();
@@ -220,7 +224,7 @@ static void add_random_json_object_to_array(JsonArray* const array) {
 		add_random_object_key_and_value(object);
 	}
 
-	tstr_static result = json_array_add_entry(array, new_json_value_object_rc(object));
+	const tstr_static result = json_array_add_entry(array, new_json_value_object_rc(object));
 
 	ASSERT(tstr_static_is_null(result));
 }
@@ -232,12 +236,12 @@ static JsonValue get_random_json_value(const JsonSerializeOptions options) {
 	{
 
 		// for compression tests, has to be at least  1 MB big, so that it can be tested accordingly
-		size_t minimum_size = 1 << 20; // NOLINT(readability-magic-numbers)
+		const size_t minimum_size = 1 << 20; // NOLINT(readability-magic-numbers)
 
 		while(true) {
 
 			{
-				JsonValue temp = new_json_value_array_rc(array);
+				const JsonValue temp = new_json_value_array_rc(array);
 
 				tstr serialized = json_value_to_string_advanced(&temp, options);
 
@@ -254,7 +258,7 @@ static JsonValue get_random_json_value(const JsonSerializeOptions options) {
 		}
 	}
 
-	JsonValue value = new_json_value_array_rc(array);
+	const JsonValue value = new_json_value_array_rc(array);
 
 	return value;
 }
@@ -273,7 +277,7 @@ static HTTPResponseToSend huge_executor_fn(ParsedURLPath path, const bool send_b
 	tstr json_str = json_value_to_string_advanced(&json_value, options);
 	free_json_value(&json_value);
 
-	HTTPResponseToSend result = { .status = HttpStatusOk,
+	const HTTPResponseToSend result = { .status = HttpStatusOk,
 		                          .body = http_response_body_from_tstr(&json_str, send_body),
 		                          .mime_type = MIME_TYPE_JSON,
 		                          .additional_headers = TVEC_EMPTY(HttpHeaderField) };
@@ -295,7 +299,7 @@ static HTTPResponseToSend auth_executor_fn(ParsedURLPath /* path */, AuthUserWit
 	                                  get_name_for_auth_provider_type(user.provider_type));
 	string_builder_append_single(string_builder, "\"}");
 
-	HTTPResponseToSend result = { .status = HttpStatusOk,
+	const HTTPResponseToSend result = { .status = HttpStatusOk,
 		                          .body = http_response_body_from_string_builder(&string_builder,
 		                                                                         send_body),
 		                          .mime_type = MIME_TYPE_JSON,
@@ -320,7 +324,7 @@ HTTPRoutes* get_default_routes(void) {
 	{
 		// shutdown
 
-		HTTPRoute shutdown = {
+		const HTTPRoute shutdown = {
 			.method = HTTPRequestRouteMethodGet,
 			.path =
 			    (HTTPRoutePath){
@@ -341,7 +345,7 @@ HTTPRoutes* get_default_routes(void) {
 	{
 		// index (/)
 
-		HTTPRoute index = {
+		const HTTPRoute index = {
 			.method = HTTPRequestRouteMethodGet,
 			.path =
 			    (HTTPRoutePath){
@@ -368,7 +372,7 @@ HTTPRoutes* get_default_routes(void) {
 	{
 		// ws
 
-		HTTPRoute ws_route = {
+		const HTTPRoute ws_route = {
 			.method = HTTPRequestRouteMethodGet,
 			.path =
 			    (HTTPRoutePath){
@@ -388,7 +392,7 @@ HTTPRoutes* get_default_routes(void) {
 	{
 		// json
 
-		HTTPRoute json = {
+		const HTTPRoute json = {
 			.method = HTTPRequestRouteMethodGet,
 			.path =
 			    (HTTPRoutePath){
@@ -414,7 +418,7 @@ HTTPRoutes* get_default_routes(void) {
 	{
 		// static
 
-		HTTPRoute json = {
+		const HTTPRoute json = {
 			.method = HTTPRequestRouteMethodGet,
 			.path =
 			    (HTTPRoutePath){
@@ -437,7 +441,7 @@ HTTPRoutes* get_default_routes(void) {
 	{
 		// huge
 
-		HTTPRoute json = {
+		const HTTPRoute json = {
 			.method = HTTPRequestRouteMethodGet,
 			.path =
 			    (HTTPRoutePath){
@@ -460,7 +464,7 @@ HTTPRoutes* get_default_routes(void) {
 	{
 		// authenticated
 
-		HTTPRoute json = {
+		const HTTPRoute json = {
 			.method = HTTPRequestRouteMethodGet,
 			.path =
 			    (HTTPRoutePath){
