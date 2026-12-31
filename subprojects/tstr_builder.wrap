@@ -1,7 +1,7 @@
 [wrap-git]
 directory = tstr_builder
 url = https://github.com/Totto16/tstr_builder.git
-revision = 2f00d979adc98c69d3f1d275bf4b1a5c98303e7d
+revision = a944a28ec12cb194d41527111c0e0ba901d721bc
 depth = 1
 
 [provide]

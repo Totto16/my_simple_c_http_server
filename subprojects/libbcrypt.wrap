@@ -9,3 +9,4 @@ diff_files = libbcrypt_macos.diff
 
 [provide]
 libbcrypt = libbcrypt_dep
+#TODO: update to 1.1.0

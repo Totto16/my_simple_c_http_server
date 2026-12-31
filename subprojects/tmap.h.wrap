@@ -1,7 +1,7 @@
 [wrap-git]
 directory = tmap.h
 url = https://github.com/Totto16/tmap.h.git
-revision = abd83bd18858341ea9048ec2f06d8670685d0c3b
+revision = 2c042616434ff969cc0bf70fa23e10237f1c7bb3
 depth = 1
 
 [provide]

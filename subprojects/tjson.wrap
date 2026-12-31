@@ -1,7 +1,7 @@
 [wrap-git]
 directory = tjson
 url = https://github.com/Totto16/tjson.git
-revision = 4ae4d37aba2eb9ec3bb686e922bb8fb332edc558
+revision = 7dc145ac62bffd1fc05170a9675595af21c71560
 depth = 1
 
 [provide]

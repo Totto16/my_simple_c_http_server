@@ -1,7 +1,7 @@
 [wrap-git]
 directory = c_variant_generator
 url = https://github.com/Totto16/c_variant_generator.git
-revision = c3deff49979d70b2892926fd4082ad89332a27a8
+revision = 67ef03ee34c691aa028ae45641cca315b2c65b59
 depth = 1
 
 [provide]
