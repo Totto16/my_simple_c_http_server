@@ -36,10 +36,10 @@ send_failed_handshake_message_upgrade_required(const ConnectionDescriptor* const
 		                      TSTR_LIT("upgrade"));
 	}
 
-	HTTPResponseToSend to_send = { .status = HttpStatusUpgradeRequired,
-		                           .body = http_response_body_from_string_builder(&message, true),
-		                           .mime_type = MIME_TYPE_TEXT,
-		                           .additional_headers = additional_headers };
+	HTTPResponseToSend to_send = {.status = HttpStatusUpgradeRequired,
+	                              .body = http_response_body_from_string_builder(&message, true),
+	                              .mime_type = MIME_TYPE_TEXT,
+	                              .additional_headers = additional_headers};
 
 	const GenericResult result =
 	    send_http_message_to_connection(general_context, descriptor, to_send, send_settings);
@@ -67,10 +67,10 @@ send_failed_handshake_message(const ConnectionDescriptor* const descriptor,
 	STRING_BUILDER_APPENDF(message, return GENERIC_RES_ERR_UNIQUE();
 	                       , "Error: The client handshake was invalid: %s", error_reason);
 
-	HTTPResponseToSend to_send = { .status = HttpStatusBadRequest,
-		                           .body = http_response_body_from_string_builder(&message, true),
-		                           .mime_type = MIME_TYPE_TEXT,
-		                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+	HTTPResponseToSend to_send = {.status = HttpStatusBadRequest,
+	                              .body = http_response_body_from_string_builder(&message, true),
+	                              .mime_type = MIME_TYPE_TEXT,
+	                              .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 	free_string_builder(message);
 
@@ -229,8 +229,8 @@ GenericResult handle_ws_handshake(const HttpRequest http_request,
 			found_list |= HandshakeHeaderHeaderUpgrade;
 
 			WsHeaderProcessArg process_arg = {
-				.field_name = TSTR_STATIC_LIT("websocket"),
-				.success = false,
+			    .field_name = TSTR_STATIC_LIT("websocket"),
+			    .success = false,
 			};
 
 			RTTIAnnotatedValue process_value =
@@ -248,8 +248,8 @@ GenericResult handle_ws_handshake(const HttpRequest http_request,
 			found_list |= HandshakeHeaderHeaderConnection;
 
 			WsHeaderProcessArg process_arg = {
-				.field_name = HTTP_HEADER_NAME(upgrade),
-				.success = false,
+			    .field_name = HTTP_HEADER_NAME(upgrade),
+			    .success = false,
 			};
 
 			RTTIAnnotatedValue process_value =
@@ -361,10 +361,10 @@ GenericResult handle_ws_handshake(const HttpRequest http_request,
 		}
 	}
 
-	HTTPResponseToSend to_send = { .status = HttpStatusSwitchingProtocols,
-		                           .body = http_response_body_empty(),
-		                           .mime_type = tstr_null(),
-		                           .additional_headers = additional_headers };
+	HTTPResponseToSend to_send = {.status = HttpStatusSwitchingProtocols,
+	                              .body = http_response_body_empty(),
+	                              .mime_type = tstr_null(),
+	                              .additional_headers = additional_headers};
 
 	return send_http_message_to_connection(general_context, descriptor, to_send, send_settings);
 }
@@ -410,7 +410,7 @@ NODISCARD WsConnectionArgs get_ws_args_from_http_request(ParsedURLPath path,
 	const ParsedSearchPathEntry* trace_paramater =
 	    find_search_key(path.search_path, TSTR_STATIC_LIT("trace"));
 
-	return (WsConnectionArgs){ .fragment_option = get_ws_fragment_args_from_http_request(path),
-		                       .extensions = extensions,
-		                       .trace = trace_paramater != NULL };
+	return (WsConnectionArgs){.fragment_option = get_ws_fragment_args_from_http_request(path),
+	                          .extensions = extensions,
+	                          .trace = trace_paramater != NULL};
 }

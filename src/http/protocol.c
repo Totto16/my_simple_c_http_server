@@ -181,8 +181,8 @@ static CompressionType get_best_compression_that_is_supported(void) {
 
 	// This are sorted by compression ratio, not by speed , but this may be inaccurate
 	CompressionType supported_compressions[COMPRESSIONS_SIZE] = {
-		CompressionTypeBr,      CompressionTypeZstd,     CompressionTypeGzip,
-		CompressionTypeDeflate, CompressionTypeCompress,
+	    CompressionTypeBr,      CompressionTypeZstd,     CompressionTypeGzip,
+	    CompressionTypeDeflate, CompressionTypeCompress,
 	};
 
 	for(size_t i = 0; i < COMPRESSIONS_SIZE; ++i) {
@@ -218,8 +218,8 @@ compare_function_entries(const CompressionEntry* // NOLINT(bugprone-easily-swapp
 SendSettings get_send_settings(const RequestSettings request_settings) {
 
 	SendSettings result = {
-		.compression_to_use = CompressionTypeNone,
-		.protocol_data = request_settings.protocol_data,
+	    .compression_to_use = CompressionTypeNone,
+	    .protocol_data = request_settings.protocol_data,
 	};
 
 	CompressionEntries entries = request_settings.compression_settings.entries;
@@ -283,7 +283,7 @@ void free_http_header_fields(HttpHeaderFields* header_fields) {
 void add_http_header_field(HttpHeaderFields* const header_fields, const tstr key,
                            const tstr value) {
 
-	HttpHeaderField field = { .key = key, .value = value };
+	HttpHeaderField field = {.key = key, .value = value};
 
 	const TvecResult push_res = TVEC_PUSH(HttpHeaderField, header_fields, field);
 	OOM_ASSERT(push_res == TvecResultOk, "Vec push error");

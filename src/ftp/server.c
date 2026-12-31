@@ -293,8 +293,8 @@ bool ftp_process_command(ConnectionDescriptor* const descriptor, FTPAddrField se
 					return true;
 				}
 
-				const AccountOkData ok_data = { .permissions = AccountPermissionsRead,
-					                            .username = duped_username };
+				const AccountOkData ok_data = {.permissions = AccountPermissionsRead,
+				                               .username = duped_username};
 
 				free_account_data(state->account);
 				*state->account = new_account_info_ok(ok_data);
@@ -366,8 +366,8 @@ bool ftp_process_command(ConnectionDescriptor* const descriptor, FTPAddrField se
 						return true;
 					}
 
-					const AccountOkData ok_data = { .permissions = AccountPermissionsReadWrite,
-						                            .username = duped_username };
+					const AccountOkData ok_data = {.permissions = AccountPermissionsReadWrite,
+					                               .username = duped_username};
 
 					free_account_data(state->account);
 
@@ -559,7 +559,7 @@ bool ftp_process_command(ConnectionDescriptor* const descriptor, FTPAddrField se
 				return true;
 			}
 
-			FTPConnectAddr data_addr = { .addr = server_addr, .port = reserved_port };
+			FTPConnectAddr data_addr = {.addr = server_addr, .port = reserved_port};
 
 			char* port_desc = make_address_port_desc(data_addr);
 
@@ -1840,10 +1840,10 @@ ftp_data_orchestrator_thread_function_impl(FTPDataOrchestratorArgument* argument
 		}
 
 		*data_thread_argument = (FTPDataThreadArgument){
-			.data_controller = argument->data_controller,
-			.port = port,
-			.port_index = i,
-			.fd = sock_fd,
+		    .data_controller = argument->data_controller,
+		    .port = port,
+		    .port_index = i,
+		    .fd = sock_fd,
 		};
 
 		// creating the data thread
@@ -2059,9 +2059,8 @@ ExitCode start_ftp_server(const FTPPortField control_port, tstr folder,
 		return ExitCodeFailure;
 	}
 
-	*data_thread_argument = (FTPDataOrchestratorArgument){ .data_controller = data_controller,
-		                                                   .port_amount = port_amount,
-		                                                   .ports = ports };
+	*data_thread_argument = (FTPDataOrchestratorArgument){
+	    .data_controller = data_controller, .port_amount = port_amount, .ports = ports};
 
 	// creating the data thread
 	int result2 = pthread_create(&data_orchestrator_thread, NULL,
@@ -2078,14 +2077,14 @@ ExitCode start_ftp_server(const FTPPortField control_port, tstr folder,
 	}
 
 	*control_thread_argument = (FTPControlThreadArgument){
-		.pool = &control_pool,
-		.job_id_queue = &control_job_id_queue,
-		.contexts = control_contexts,
-		.socket_fd = control_socket_fd,
-		.global_folder = folder,
-		.data_controller = data_controller,
-		.data_orchestrator = data_orchestrator_thread,
-		.auth_providers = auth_providers,
+	    .pool = &control_pool,
+	    .job_id_queue = &control_job_id_queue,
+	    .contexts = control_contexts,
+	    .socket_fd = control_socket_fd,
+	    .global_folder = folder,
+	    .data_controller = data_controller,
+	    .data_orchestrator = data_orchestrator_thread,
+	    .auth_providers = auth_providers,
 	};
 
 	// creating the control thread

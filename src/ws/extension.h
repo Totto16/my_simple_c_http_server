@@ -4,8 +4,8 @@
 #include "./types.h"
 #include "utils/utils.h"
 
-#include <tvec.h>
 #include <trtti.h>
+#include <tvec.h>
 
 /**
  * @enum value

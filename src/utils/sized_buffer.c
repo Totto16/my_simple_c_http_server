@@ -6,7 +6,7 @@ void free_sized_buffer(SizedBuffer buffer) {
 }
 
 NODISCARD SizedBuffer get_empty_sized_buffer(void) {
-	return (SizedBuffer){ .data = NULL, .size = 0 };
+	return (SizedBuffer){.data = NULL, .size = 0};
 }
 
 NODISCARD SizedBuffer allocate_sized_buffer(size_t size) {
@@ -14,14 +14,14 @@ NODISCARD SizedBuffer allocate_sized_buffer(size_t size) {
 	GenericData data = malloc(size);
 
 	if(data == NULL) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
-	return (SizedBuffer){ .data = data, .size = size };
+	return (SizedBuffer){.data = data, .size = size};
 }
 
 NODISCARD SizedBuffer sized_buffer_get_exact_clone(SizedBuffer buffer) {
-	return (SizedBuffer){ .data = buffer.data, .size = buffer.size };
+	return (SizedBuffer){.data = buffer.data, .size = buffer.size};
 }
 
 NODISCARD static bool buffer_eq_impl(const GenericDataConst data1, const size_t size1,
@@ -48,18 +48,18 @@ NODISCARD static SizedBuffer sized_buffer_dup_impl(const GenericDataConst data, 
 	}
 
 	if(size == 0) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	GenericData new_data = malloc(size);
 
 	if(new_data == NULL) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	memcpy(new_data, data, size);
 
-	return (SizedBuffer){ .data = new_data, .size = size };
+	return (SizedBuffer){.data = new_data, .size = size};
 }
 
 NODISCARD SizedBuffer sized_buffer_dup(const SizedBuffer buffer) {
@@ -67,23 +67,23 @@ NODISCARD SizedBuffer sized_buffer_dup(const SizedBuffer buffer) {
 }
 
 NODISCARD tstr_view tstr_view_from_buffer(const SizedBuffer buffer) {
-	return (tstr_view){ .data = buffer.data, .len = buffer.size };
+	return (tstr_view){.data = buffer.data, .len = buffer.size};
 }
 
 NODISCARD tstr_view tstr_view_from_readonly_buffer(const ReadonlyBuffer buffer) {
-	return (tstr_view){ .data = buffer.data, .len = buffer.size };
+	return (tstr_view){.data = buffer.data, .len = buffer.size};
 }
 
 NODISCARD ReadonlyBuffer readonly_buffer_from_sized_buffer(const SizedBuffer buffer) {
-	return (ReadonlyBuffer){ .data = (GenericDataConst)buffer.data, .size = buffer.size };
+	return (ReadonlyBuffer){.data = (GenericDataConst)buffer.data, .size = buffer.size};
 }
 
 NODISCARD ReadonlyBuffer readonly_buffer_from_tstr(const tstr* const str) {
-	return (ReadonlyBuffer){ .data = tstr_cstr(str), .size = tstr_len(str) };
+	return (ReadonlyBuffer){.data = tstr_cstr(str), .size = tstr_len(str)};
 }
 
 NODISCARD SizedBuffer sized_buffer_from_tstr(tstr* const str) {
-	return (SizedBuffer){ .data = tstr_data(str), .size = tstr_len(str) };
+	return (SizedBuffer){.data = tstr_data(str), .size = tstr_len(str)};
 }
 
 NODISCARD SizedBuffer sized_buffer_allocate_from_readonly_buffer(const ReadonlyBuffer buffer) {

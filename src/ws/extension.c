@@ -135,14 +135,12 @@ NODISCARD static WSExtension parse_ws_extension_value(const tstr_view value,
 	if(tstr_view_eq(name, "permessage-deflate")) {
 
 		WSExtension extension = {
-			.type = WSExtensionTypePerMessageDeflate,
-			.data = { .deflate = { .client = { .no_context_takeover =
-			                                       DEFAULT_CONTEXT_TAKEOVER_CLIENT_VALUE,
-			                                   .max_window_bits = DEFAULT_MAX_WINDOW_BITS },
-			                       .server = { .no_context_takeover =
-			                                       DEFAULT_CONTEXT_TAKEOVER_SERVER_VALUE,
-			                                   .max_window_bits = DEFAULT_MAX_WINDOW_BITS } } }
-		};
+		    .type = WSExtensionTypePerMessageDeflate,
+		    .data = {
+		        .deflate = {.client = {.no_context_takeover = DEFAULT_CONTEXT_TAKEOVER_CLIENT_VALUE,
+		                               .max_window_bits = DEFAULT_MAX_WINDOW_BITS},
+		                    .server = {.no_context_takeover = DEFAULT_CONTEXT_TAKEOVER_SERVER_VALUE,
+		                               .max_window_bits = DEFAULT_MAX_WINDOW_BITS}}}};
 
 		if(params.len != 0) {
 			bool res =
@@ -323,7 +321,7 @@ struct ExtensionMessageReceiveStateImpl {
 };
 
 NODISCARD static ExtensionReceivePipelineSettings get_pipeline_settings(WSExtensions extensions) {
-	ExtensionReceivePipelineSettings settings = { .allowed_rsv_bytes = 0 };
+	ExtensionReceivePipelineSettings settings = {.allowed_rsv_bytes = 0};
 
 	for(size_t i = 0; i < TVEC_LENGTH(WSExtension, extensions); ++i) {
 		WSExtension extension = TVEC_AT(WSExtension, extensions, i);
@@ -428,7 +426,7 @@ static char* decompress_ws_message(WebSocketMessage* message, WsDeflateOptions* 
 	// steps from: https://datatracker.ietf.org/doc/html/rfc7692#section-7.2.2
 
 	// 1. Append 4 octets of 0x00 0x00 0xff 0xff to the tail end of the payload of the message.
-	const uint8_t ws_trailer_data[WS_DECOMPRESS_TAIL_LENGTH] = { 0x00, 0x00, 0xff, 0xff };
+	const uint8_t ws_trailer_data[WS_DECOMPRESS_TAIL_LENGTH] = {0x00, 0x00, 0xff, 0xff};
 	uint8_t* new_buf =
 	    (uint8_t*)realloc(input_buffer.data, input_buffer.size + WS_DECOMPRESS_TAIL_LENGTH);
 	if(!new_buf) {
@@ -568,9 +566,9 @@ NODISCARD ExtensionPipeline* get_extension_pipeline(WSExtensions extensions) {
 				RTTIAnnotatedValue arg_value =
 				    TRTTI_ANNOTATED_VALUE_GET(WsDeflateOptions, &(extension->data.deflate));
 
-				process_fn = (WsProcessFn){ .receive_fn = permessage_deflate_process_receive_fn,
-					                        .send_fn = permessage_deflate_process_send_fn,
-					                        .arg = arg_value };
+				process_fn = (WsProcessFn){.receive_fn = permessage_deflate_process_receive_fn,
+				                           .send_fn = permessage_deflate_process_send_fn,
+				                           .arg = arg_value};
 				extension_pipeline->extension_mask =
 				    extension_pipeline->extension_mask | WsExtensionMaskPerMessageDeflate;
 				break;

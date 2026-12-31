@@ -80,11 +80,11 @@ NODISCARD AuthenticationProvider* initialize_simple_authentication_provider(void
 	}
 
 	*auth_provider = new_authentication_provider_simple(
-	    (SimpleAuthenticationProviderData){ .entries = TMAP_INIT(SimpleAccountEntryHashMap),
-	                                        .settings = {
-	                                            .work_factor = BCRYPT_DEFAULT_WORK_FACTOR,
-	                                            .use_sha512 = true,
-	                                        } });
+	    (SimpleAuthenticationProviderData){.entries = TMAP_INIT(SimpleAccountEntryHashMap),
+	                                       .settings = {
+	                                           .work_factor = BCRYPT_DEFAULT_WORK_FACTOR,
+	                                           .use_sha512 = true,
+	                                       }});
 
 	return auth_provider;
 #endif
@@ -155,7 +155,7 @@ NODISCARD bool add_user_to_simple_authentication_provider_data_password_hash_sal
 	SimpleAuthenticationProviderData* const data =
 	    authentication_provider_get_as_simple_mut_ref(simple_authentication_provider);
 
-	const SimpleAccountEntry entry = { .hash_salted_password = hash_salted_password, .role = role };
+	const SimpleAccountEntry entry = {.hash_salted_password = hash_salted_password, .role = role};
 
 	tstr username_dup = tstr_dup(username);
 
@@ -269,10 +269,10 @@ NODISCARD static AuthenticationFindResult authentication_provider_simple_find_us
 	}
 
 	// TODO(Totto): maybe don't allocate this?
-	const AuthUser user = { .username = tstr_dup(&(entry->key)), .role = entry->value.role };
+	const AuthUser user = {.username = tstr_dup(&(entry->key)), .role = entry->value.role};
 
 	return new_authentication_find_result_ok(
-	    (AuthUserWithContext){ .provider_type = AuthenticationProviderTypeSimple, .user = user });
+	    (AuthUserWithContext){.provider_type = AuthenticationProviderTypeSimple, .user = user});
 }
 
 #endif
@@ -301,7 +301,7 @@ NODISCARD MAYBE_UNUSED static LinuxUserResponse check_for_user_linux(const char*
 
 	struct passwd* result_ptr = NULL;
 
-	SizedBuffer buffer = { .data = NULL, .size = 0 };
+	SizedBuffer buffer = {.data = NULL, .size = 0};
 
 	LibCLong initial_size = sysconf(_SC_GETPW_R_SIZE_MAX);
 
@@ -358,7 +358,7 @@ NODISCARD static char* get_group_name(const gid_t group_id) {
 
 	struct group* result_ptr = NULL;
 
-	SizedBuffer buffer = { .data = NULL, .size = 0 };
+	SizedBuffer buffer = {.data = NULL, .size = 0};
 
 	LibCLong initial_size = sysconf(_SC_GETGR_R_SIZE_MAX);
 
@@ -544,10 +544,9 @@ NODISCARD static PamUserResponse pam_is_user_password_combo_ok(
 
 	pam_handle_t* pamh = NULL;
 
-	PamAppdata app_data = { .password = password };
+	PamAppdata app_data = {.password = password};
 
-	const struct pam_conv conv = { .conv = pam_conversation_for_password,
-		                           .appdata_ptr = &app_data };
+	const struct pam_conv conv = {.conv = pam_conversation_for_password, .appdata_ptr = &app_data};
 
 	LibCInt res = pam_start("check_user", username, &conv, &pamh);
 
@@ -600,9 +599,8 @@ authentication_provider_system_find_user_with_password_linux(
 	UNUSED(username);
 	UNUSED(password);
 	return (AuthenticationFindResult){
-		.validity = AuthenticationValidityError,
-		.data = { .error = { .error_message = "not compiled with pam, not possible to do" } }
-	};
+	    .validity = AuthenticationValidityError,
+	    .data = {.error = {.error_message = "not compiled with pam, not possible to do"}}};
 	#else
 
 	gid_t group_id = 0;
@@ -645,10 +643,10 @@ authentication_provider_system_find_user_with_password_linux(
 	const UserRole role = get_role_for_linux_user(tstr_cstr(username), group_id);
 
 	// TODO(Totto): maybe don't allocate this?
-	const AuthUser user = { .username = tstr_dup(username), .role = role };
+	const AuthUser user = {.username = tstr_dup(username), .role = role};
 
 	return new_authentication_find_result_ok(
-	    (AuthUserWithContext){ .provider_type = AuthenticationProviderTypeSystem, .user = user });
+	    (AuthUserWithContext){.provider_type = AuthenticationProviderTypeSystem, .user = user});
 
 	#endif
 }

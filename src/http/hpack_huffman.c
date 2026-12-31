@@ -48,13 +48,13 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 	memset(values, '\0', memory_size);
 
 	// the index gets the bit at position of that index
-	const uint8_t bit_pos_mask[8] = { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
+	const uint8_t bit_pos_mask[8] = {0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01};
 
 	const uint8_t* const data = (const uint8_t*)buffer.data;
 
 	size_t values_idx = 0;
 
-	BitPos current_pos = { .pos = 0, .bits_pos = 0 };
+	BitPos current_pos = {.pos = 0, .bits_pos = 0};
 
 	BitPos last_pos = current_pos;
 
@@ -149,7 +149,7 @@ huffman_return_ok:
 		    TSTR_STATIC_LIT("realloc to smaller size failed, LOL, you really got unlucky xD"));
 	}
 
-	return new_huffman_decode_result_ok((SizedBuffer){ .data = new_values, .size = values_idx });
+	return new_huffman_decode_result_ok((SizedBuffer){.data = new_values, .size = values_idx});
 }
 
 typedef struct {
@@ -159,7 +159,7 @@ typedef struct {
 
 GlobalHpackHuffmanData
     g_huffman_data = // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
-    { .tree = NULL, .map = NULL };
+    {.tree = NULL, .map = NULL};
 
 void global_initialize_http2_hpack_huffman_data(void) {
 	if(g_huffman_data.tree == NULL) {
@@ -232,7 +232,7 @@ hpack_huffman_encode_value_fixed_size_impl(const HuffmanEncodeMap* const map,
 
 	const uint8_t* const str_ptr = (const uint8_t*)tstr_cstr(str);
 
-	BitPos current_pos = { .pos = 0, .bits_pos = 0 };
+	BitPos current_pos = {.pos = 0, .bits_pos = 0};
 
 	for(size_t i = 0; i < str_len; ++i) {
 		const uint8_t char_val = str_ptr[i];
@@ -294,7 +294,7 @@ hpack_huffman_encode_value_impl(const HuffmanEncodeMap* const map, const tstr* s
 	const size_t size = hpack_huffman_get_encoded_size(str);
 
 	if(size == 0) {
-		return new_huffman_encode_result_ok((SizedBuffer){ .data = NULL, .size = 0 });
+		return new_huffman_encode_result_ok((SizedBuffer){.data = NULL, .size = 0});
 	}
 
 	uint8_t* const values = malloc(size);
@@ -319,7 +319,7 @@ hpack_huffman_encode_value_impl(const HuffmanEncodeMap* const map, const tstr* s
 		    TSTR_STATIC_LIT("Size that got calculated not exact"));
 	}
 
-	const SizedBuffer result = { .data = values, .size = size };
+	const SizedBuffer result = {.data = values, .size = size};
 
 	return new_huffman_encode_result_ok(result);
 }

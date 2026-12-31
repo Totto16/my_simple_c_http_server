@@ -2,24 +2,24 @@
 
 NODISCARD HpackHeaderDynamicTable hpack_dynamic_table_get_empty(void) {
 	return (HpackHeaderDynamicTable){
-		.entries = NULL,
-		.count = 0,
-		.capacity = 0,
-		.start = 0,
+	    .entries = NULL,
+	    .count = 0,
+	    .capacity = 0,
+	    .start = 0,
 	};
 }
 
 NODISCARD HpackHeaderDynamicEntryResult
 hpack_dynamic_table_at(const HpackHeaderDynamicTable* const dynamic_table, const size_t index) {
 	if(index >= dynamic_table->count) {
-		return (HpackHeaderDynamicEntryResult){ .ok = false,
-			                                    .entry = (HpackHeaderDynamicEntry){
-			                                        .key = tstr_null(), .value = tstr_null() } };
+		return (HpackHeaderDynamicEntryResult){
+		    .ok = false,
+		    .entry = (HpackHeaderDynamicEntry){.key = tstr_null(), .value = tstr_null()}};
 	}
 
 	size_t idx = (dynamic_table->start + index) % dynamic_table->capacity;
 
-	return (HpackHeaderDynamicEntryResult){ .ok = true, .entry = dynamic_table->entries[idx] };
+	return (HpackHeaderDynamicEntryResult){.ok = true, .entry = dynamic_table->entries[idx]};
 }
 
 NODISCARD size_t hpack_dynamic_table_size(const HpackHeaderDynamicTable* const dynamic_table) {
@@ -124,14 +124,14 @@ NODISCARD HpackHeaderDynamicEntryResult
 hpack_dynamic_table_pop_at_end(HpackHeaderDynamicTable* const dynamic_table) {
 
 	if(dynamic_table->count == 0) {
-		return (HpackHeaderDynamicEntryResult){ .ok = false,
-			                                    .entry = (HpackHeaderDynamicEntry){
-			                                        .key = tstr_null(), .value = tstr_null() } };
+		return (HpackHeaderDynamicEntryResult){
+		    .ok = false,
+		    .entry = (HpackHeaderDynamicEntry){.key = tstr_null(), .value = tstr_null()}};
 	}
 
 	size_t last_idx = (dynamic_table->start + dynamic_table->count - 1) % dynamic_table->capacity;
-	const HpackHeaderDynamicEntryResult result = { .ok = true,
-		                                           .entry = (dynamic_table->entries[last_idx]) };
+	const HpackHeaderDynamicEntryResult result = {.ok = true,
+	                                              .entry = (dynamic_table->entries[last_idx])};
 
 	// don't free, the caller has to free the result!
 
@@ -140,8 +140,8 @@ hpack_dynamic_table_pop_at_end(HpackHeaderDynamicTable* const dynamic_table) {
 #if DYNAMIC_HPACK_TABLE_FORTIFIED == 1
 	{ // only for debug purposes, set the retrieved entry to null
 		dynamic_table->entries[last_idx] = (HpackHeaderDynamicEntry){
-			.key = tstr_null(),
-			.value = tstr_null(),
+		    .key = tstr_null(),
+		    .value = tstr_null(),
 		};
 	}
 #endif
@@ -183,8 +183,8 @@ hpack_dynamic_table_pop_at_end(HpackHeaderDynamicTable* const dynamic_table) {
 #if DYNAMIC_HPACK_TABLE_FORTIFIED == 1
 				{ // only for debug purposes, reset to tstr_null entries
 					dynamic_table->entries[old_idx] = (HpackHeaderDynamicEntry){
-						.key = tstr_null(),
-						.value = tstr_null(),
+					    .key = tstr_null(),
+					    .value = tstr_null(),
 					};
 				}
 #endif
@@ -220,8 +220,8 @@ hpack_dynamic_table_pop_at_end(HpackHeaderDynamicTable* const dynamic_table) {
 #if DYNAMIC_HPACK_TABLE_FORTIFIED == 1
 				{ // only for debug purposes, reset to tstr_null entries
 					dynamic_table->entries[old_idx] = (HpackHeaderDynamicEntry){
-						.key = tstr_null(),
-						.value = tstr_null(),
+					    .key = tstr_null(),
+					    .value = tstr_null(),
 					};
 				}
 #endif
@@ -298,8 +298,8 @@ NODISCARD bool hpack_dynamic_table_insert_at_start(HpackHeaderDynamicTable* cons
 #if DYNAMIC_HPACK_TABLE_FORTIFIED == 1
 					{ // only for debug purposes, reset to tstr_null entries
 						dynamic_table->entries[i] = (HpackHeaderDynamicEntry){
-							.key = tstr_null(),
-							.value = tstr_null(),
+						    .key = tstr_null(),
+						    .value = tstr_null(),
 						};
 					}
 #endif
@@ -321,8 +321,8 @@ NODISCARD bool hpack_dynamic_table_insert_at_start(HpackHeaderDynamicTable* cons
 				const size_t idx = (start_idx + i) % dynamic_table->capacity;
 
 				dynamic_table->entries[idx] = (HpackHeaderDynamicEntry){
-					.key = tstr_null(),
-					.value = tstr_null(),
+				    .key = tstr_null(),
+				    .value = tstr_null(),
 				};
 			}
 		}

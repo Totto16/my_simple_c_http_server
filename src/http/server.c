@@ -63,11 +63,11 @@ NODISCARD static GenericResult process_http_error(const HttpRequestError error,
 		LOG_MESSAGE(LogLevelError, "An advanced error occurred: " TSTR_FMT "\n",
 		            TSTR_STATIC_FMT_ARGS(error.value.advanced));
 
-		HTTPResponseToSend to_send = { .status = HttpStatusBadRequest,
-			                           .body = http_response_body_from_string_builder(
-			                               &string_builder, send_body),
-			                           .mime_type = MIME_TYPE_TEXT,
-			                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+		HTTPResponseToSend to_send = {
+		    .status = HttpStatusBadRequest,
+		    .body = http_response_body_from_string_builder(&string_builder, send_body),
+		    .mime_type = MIME_TYPE_TEXT,
+		    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 		return send_http_message_to_connection(general_context, descriptor, to_send, send_settings);
 	}
@@ -99,11 +99,11 @@ NODISCARD static GenericResult process_http_error(const HttpRequestError error,
 				}
 			}
 
-			HTTPResponseToSend to_send = { .status = HttpStatusHttpVersionNotSupported,
-				                           .body = http_response_body_from_static_string(
-				                               "Only HTTP/1.1 is supported atm", send_body),
-				                           .mime_type = MIME_TYPE_TEXT,
-				                           .additional_headers = additional_headers };
+			HTTPResponseToSend to_send = {.status = HttpStatusHttpVersionNotSupported,
+			                              .body = http_response_body_from_static_string(
+			                                  "Only HTTP/1.1 is supported atm", send_body),
+			                              .mime_type = MIME_TYPE_TEXT,
+			                              .additional_headers = additional_headers};
 
 			return send_http_message_to_connection(general_context, descriptor, to_send,
 			                                       send_settings);
@@ -137,26 +137,24 @@ NODISCARD static GenericResult process_http_error(const HttpRequestError error,
 				}
 			}
 
-			HTTPResponseToSend to_send = {
-				.status = HttpStatusMethodNotAllowed,
-				.body = http_response_body_from_static_string(
-				    "This primitive HTTP Server only supports GET, POST, "
-				    "HEAD, OPTIONS and CONNECT requests",
-				    send_body),
-				.mime_type = MIME_TYPE_TEXT,
-				.additional_headers = additional_headers
-			};
+			HTTPResponseToSend to_send = {.status = HttpStatusMethodNotAllowed,
+			                              .body = http_response_body_from_static_string(
+			                                  "This primitive HTTP Server only supports GET, POST, "
+			                                  "HEAD, OPTIONS and CONNECT requests",
+			                                  send_body),
+			                              .mime_type = MIME_TYPE_TEXT,
+			                              .additional_headers = additional_headers};
 
 			return send_http_message_to_connection(general_context, descriptor, to_send,
 			                                       send_settings);
 		}
 		case HttpRequestErrorTypeInvalidNonEmptyBody: {
-			HTTPResponseToSend to_send = { .status = HttpStatusBadRequest,
-				                           .body = http_response_body_from_static_string(
-				                               "A GET, HEAD or OPTIONS Request can't have a body",
-				                               send_body),
-				                           .mime_type = MIME_TYPE_TEXT,
-				                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+			HTTPResponseToSend to_send = {
+			    .status = HttpStatusBadRequest,
+			    .body = http_response_body_from_static_string(
+			        "A GET, HEAD or OPTIONS Request can't have a body", send_body),
+			    .mime_type = MIME_TYPE_TEXT,
+			    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 			return send_http_message_to_connection(general_context, descriptor, to_send,
 			                                       send_settings);
@@ -167,41 +165,41 @@ NODISCARD static GenericResult process_http_error(const HttpRequestError error,
 			    Http2ErrorCodeProtocolError, TSTR_STATIC_LIT("invalid http2 preface"));
 		}
 		case HttpRequestErrorTypeLengthRequired: {
-			HTTPResponseToSend to_send = { .status = HttpStatusLengthRequired,
-				                           .body = http_response_body_empty(),
-				                           .mime_type = MIME_TYPE_TEXT,
-				                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+			HTTPResponseToSend to_send = {.status = HttpStatusLengthRequired,
+			                              .body = http_response_body_empty(),
+			                              .mime_type = MIME_TYPE_TEXT,
+			                              .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 			return send_http_message_to_connection(general_context, descriptor, to_send,
 			                                       send_settings);
 		}
 		case HttpRequestErrorTypeProtocolError: {
-			HTTPResponseToSend to_send = { .status = HttpStatusBadRequest,
-				                           .body = http_response_body_from_static_string(
-				                               "Protocol Error", send_body),
-				                           .mime_type = MIME_TYPE_TEXT,
-				                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+			HTTPResponseToSend to_send = {
+			    .status = HttpStatusBadRequest,
+			    .body = http_response_body_from_static_string("Protocol Error", send_body),
+			    .mime_type = MIME_TYPE_TEXT,
+			    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 			return send_http_message_to_connection(general_context, descriptor, to_send,
 			                                       send_settings);
 		}
 		case HttpRequestErrorTypeNotSupported: {
-			HTTPResponseToSend to_send = { .status = HttpStatusBadRequest,
-				                           .body = http_response_body_from_static_string(
-				                               "Not Supported", send_body),
-				                           .mime_type = MIME_TYPE_TEXT,
-				                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+			HTTPResponseToSend to_send = {
+			    .status = HttpStatusBadRequest,
+			    .body = http_response_body_from_static_string("Not Supported", send_body),
+			    .mime_type = MIME_TYPE_TEXT,
+			    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 			return send_http_message_to_connection(general_context, descriptor, to_send,
 			                                       send_settings);
 			break;
 		}
 		default: {
-			HTTPResponseToSend to_send = { .status = HttpStatusInternalServerError,
-				                           .body = http_response_body_from_static_string(
-				                               "Internal Server Error 2", send_body),
-				                           .mime_type = MIME_TYPE_TEXT,
-				                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+			HTTPResponseToSend to_send = {
+			    .status = HttpStatusInternalServerError,
+			    .body = http_response_body_from_static_string("Internal Server Error 2", send_body),
+			    .mime_type = MIME_TYPE_TEXT,
+			    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 			return send_http_message_to_connection(general_context, descriptor, to_send,
 			                                       send_settings);
@@ -244,11 +242,11 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 			case HTTPRequestMethodPost:
 			case HTTPRequestMethodHead: {
 
-				HTTPResponseToSend to_send = { .status = HttpStatusNotFound,
-					                           .body = http_response_body_from_static_string(
-					                               "File not Found", send_body),
-					                           .mime_type = MIME_TYPE_TEXT,
-					                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+				HTTPResponseToSend to_send = {
+				    .status = HttpStatusNotFound,
+				    .body = http_response_body_from_static_string("File not Found", send_body),
+				    .mime_type = MIME_TYPE_TEXT,
+				    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 				result = send_http_message_to_connection(general_context, descriptor, to_send,
 				                                         send_settings);
@@ -282,10 +280,10 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 					}
 				}
 
-				HTTPResponseToSend to_send = { .status = HttpStatusOk,
-					                           .body = http_response_body_empty(),
-					                           .mime_type = tstr_null(),
-					                           .additional_headers = additional_headers };
+				HTTPResponseToSend to_send = {.status = HttpStatusOk,
+				                              .body = http_response_body_empty(),
+				                              .mime_type = tstr_null(),
+				                              .additional_headers = additional_headers};
 
 				result = send_http_message_to_connection(general_context, descriptor, to_send,
 				                                         send_settings);
@@ -320,10 +318,10 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 					}
 				}
 
-				HTTPResponseToSend to_send = { .status = HttpStatusOk,
-					                           .body = http_response_body_empty(),
-					                           .mime_type = tstr_null(),
-					                           .additional_headers = additional_headers };
+				HTTPResponseToSend to_send = {.status = HttpStatusOk,
+				                              .body = http_response_body_empty(),
+				                              .mime_type = tstr_null(),
+				                              .additional_headers = additional_headers};
 
 				result = send_http_message_to_connection(general_context, descriptor, to_send,
 				                                         send_settings);
@@ -331,11 +329,11 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 				break;
 			}
 			default: {
-				HTTPResponseToSend to_send = { .status = HttpStatusInternalServerError,
-					                           .body = http_response_body_from_static_string(
-					                               "Internal Server Error 1", send_body),
-					                           .mime_type = MIME_TYPE_TEXT,
-					                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+				HTTPResponseToSend to_send = {.status = HttpStatusInternalServerError,
+				                              .body = http_response_body_from_static_string(
+				                                  "Internal Server Error 1", send_body),
+				                              .mime_type = MIME_TYPE_TEXT,
+				                              .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 				result = send_http_message_to_connection(general_context, descriptor, to_send,
 				                                         send_settings);
@@ -390,12 +388,11 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 						}
 
 						HTTPResponseToSend to_send = {
-							.status = HttpStatusMethodNotAllowed,
-							.body = http_response_body_from_static_string(
-							    "Only GET and HEAD supported to this URL", send_body),
-							.mime_type = MIME_TYPE_TEXT,
-							.additional_headers = additional_headers
-						};
+						    .status = HttpStatusMethodNotAllowed,
+						    .body = http_response_body_from_static_string(
+						        "Only GET and HEAD supported to this URL", send_body),
+						    .mime_type = MIME_TYPE_TEXT,
+						    .additional_headers = additional_headers};
 
 						result = send_http_message_to_connection(general_context, descriptor,
 						                                         to_send, send_settings);
@@ -405,10 +402,10 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 
 					LOG_MESSAGE_SIMPLE(LogLevelInfo, "Shutdown requested!\n");
 
-					HTTPResponseToSend to_send = { .status = HttpStatusOk,
-						                           .body = body,
-						                           .mime_type = MIME_TYPE_TEXT,
-						                           .additional_headers = additional_headers };
+					HTTPResponseToSend to_send = {.status = HttpStatusOk,
+					                              .body = body,
+					                              .mime_type = MIME_TYPE_TEXT,
+					                              .additional_headers = additional_headers};
 
 					result = send_http_message_to_connection(general_context, descriptor, to_send,
 					                                         send_settings);
@@ -437,12 +434,11 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 						}
 
 						HTTPResponseToSend to_send = {
-							.status = HttpStatusMethodNotAllowed,
-							.body = http_response_body_from_static_string(
-							    "Only GET supported to this URL", send_body),
-							.mime_type = MIME_TYPE_TEXT,
-							.additional_headers = additional_headers
-						};
+						    .status = HttpStatusMethodNotAllowed,
+						    .body = http_response_body_from_static_string(
+						        "Only GET supported to this URL", send_body),
+						    .mime_type = MIME_TYPE_TEXT,
+						    .additional_headers = additional_headers};
 
 						result = send_http_message_to_connection(general_context, descriptor,
 						                                         to_send, send_settings);
@@ -524,12 +520,11 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 
 			if(serve_folder_result == NULL) {
 				HTTPResponseToSend to_send = {
-					.status = HttpStatusInternalServerError,
-					.body = http_response_body_from_static_string(
-					    "Internal Server Error: Folder Server Request failed", send_body),
-					.mime_type = MIME_TYPE_TEXT,
-					.additional_headers = TVEC_EMPTY(HttpHeaderField)
-				};
+				    .status = HttpStatusInternalServerError,
+				    .body = http_response_body_from_static_string(
+				        "Internal Server Error: Folder Server Request failed", send_body),
+				    .mime_type = MIME_TYPE_TEXT,
+				    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 				result = send_http_message_to_connection(general_context, descriptor, to_send,
 				                                         send_settings);
@@ -558,10 +553,10 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 					}
 
 					// TODO(Totto): send a info page
-					HTTPResponseToSend to_send = { .status = HttpStatusNotFound,
-						                           .body = http_response_body_empty(),
-						                           .mime_type = MIME_TYPE_TEXT,
-						                           .additional_headers = additional_headers };
+					HTTPResponseToSend to_send = {.status = HttpStatusNotFound,
+					                              .body = http_response_body_empty(),
+					                              .mime_type = MIME_TYPE_TEXT,
+					                              .additional_headers = additional_headers};
 
 					result = send_http_message_to_connection(general_context, descriptor, to_send,
 					                                         send_settings);
@@ -570,12 +565,12 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 				}
 				case ServeFolderResultTypeServerError: {
 
-					HTTPResponseToSend to_send = { .status = HttpStatusInternalServerError,
-						                           .body = http_response_body_from_static_string(
-						                               "Internal Server Error: 3", send_body),
-						                           .mime_type = MIME_TYPE_TEXT,
-						                           .additional_headers =
-						                               TVEC_EMPTY(HttpHeaderField) };
+					HTTPResponseToSend to_send = {
+					    .status = HttpStatusInternalServerError,
+					    .body = http_response_body_from_static_string("Internal Server Error: 3",
+					                                                  send_body),
+					    .mime_type = MIME_TYPE_TEXT,
+					    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 					result = send_http_message_to_connection(general_context, descriptor, to_send,
 					                                         send_settings);
@@ -637,10 +632,10 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 					HTTPResponseBody body = http_response_body_from_data(
 					    file.file_content.data, file.file_content.size, send_body);
 
-					HTTPResponseToSend to_send = { .status = HttpStatusOk,
-						                           .body = body,
-						                           .mime_type = file.mime_type,
-						                           .additional_headers = additional_headers };
+					HTTPResponseToSend to_send = {.status = HttpStatusOk,
+					                              .body = body,
+					                              .mime_type = file.mime_type,
+					                              .additional_headers = additional_headers};
 
 					// TODO(Totto): files on nginx send also this:
 					//  we also need to accapt range request (detect the header field),
@@ -673,14 +668,13 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 
 					if(http_properties.type != HTTPPropertyTypeNormal) {
 						HTTPResponseToSend to_send = {
-							.status = HttpStatusInternalServerError,
-							.body = http_response_body_from_static_string(
-							    "Internal Server Error: Not allowed internal type: "
-							    "HTTPPropertyType",
-							    send_body),
-							.mime_type = MIME_TYPE_TEXT,
-							.additional_headers = TVEC_EMPTY(HttpHeaderField)
-						};
+						    .status = HttpStatusInternalServerError,
+						    .body = http_response_body_from_static_string(
+						        "Internal Server Error: Not allowed internal type: "
+						        "HTTPPropertyType",
+						        send_body),
+						    .mime_type = MIME_TYPE_TEXT,
+						    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 						result = send_http_message_to_connection(general_context, descriptor,
 						                                         to_send, send_settings);
@@ -693,13 +687,12 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 					    folder_content_to_html(folder_info, &normal_data.path);
 
 					if(html_string_builder == NULL) {
-						HTTPResponseToSend to_send = {
-							.status = HttpStatusInternalServerError,
-							.body = http_response_body_from_static_string(
-							    "Internal Server Error: 4", send_body),
-							.mime_type = MIME_TYPE_TEXT,
-							.additional_headers = TVEC_EMPTY(HttpHeaderField)
-						};
+						HTTPResponseToSend to_send = {.status = HttpStatusInternalServerError,
+						                              .body = http_response_body_from_static_string(
+						                                  "Internal Server Error: 4", send_body),
+						                              .mime_type = MIME_TYPE_TEXT,
+						                              .additional_headers =
+						                                  TVEC_EMPTY(HttpHeaderField)};
 
 						result = send_http_message_to_connection(general_context, descriptor,
 						                                         to_send, send_settings);
@@ -712,11 +705,11 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 							body.send_body_data = false;
 						}
 
-						HTTPResponseToSend to_send = { .status = HttpStatusOk,
-							                           .body = body,
-							                           .mime_type = MIME_TYPE_HTML,
-							                           .additional_headers =
-							                               TVEC_EMPTY(HttpHeaderField) };
+						HTTPResponseToSend to_send = {.status = HttpStatusOk,
+						                              .body = body,
+						                              .mime_type = MIME_TYPE_HTML,
+						                              .additional_headers =
+						                                  TVEC_EMPTY(HttpHeaderField)};
 
 						result = send_http_message_to_connection(general_context, descriptor,
 						                                         to_send, send_settings);
@@ -724,12 +717,12 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 					break;
 				}
 				default: {
-					HTTPResponseToSend to_send = { .status = HttpStatusInternalServerError,
-						                           .body = http_response_body_from_static_string(
-						                               "Internal Server Error: 5", send_body),
-						                           .mime_type = MIME_TYPE_TEXT,
-						                           .additional_headers =
-						                               TVEC_EMPTY(HttpHeaderField) };
+					HTTPResponseToSend to_send = {
+					    .status = HttpStatusInternalServerError,
+					    .body = http_response_body_from_static_string("Internal Server Error: 5",
+					                                                  send_body),
+					    .mime_type = MIME_TYPE_TEXT,
+					    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 					result = send_http_message_to_connection(general_context, descriptor, to_send,
 					                                         send_settings);
@@ -742,11 +735,11 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 			break;
 		}
 		default: {
-			HTTPResponseToSend to_send = { .status = HttpStatusInternalServerError,
-				                           .body = http_response_body_from_static_string(
-				                               "Internal error: Implementation error", send_body),
-				                           .mime_type = MIME_TYPE_TEXT,
-				                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+			HTTPResponseToSend to_send = {.status = HttpStatusInternalServerError,
+			                              .body = http_response_body_from_static_string(
+			                                  "Internal error: Implementation error", send_body),
+			                              .mime_type = MIME_TYPE_TEXT,
+			                              .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 			result = send_http_message_to_connection(general_context, descriptor, to_send,
 			                                         send_settings);
 			break;
@@ -813,11 +806,11 @@ NODISCARD static JobError http_socket_connection_handler_impl(HTTPConnectionArgu
 	HTTPReader* http_reader = initialize_http_reader_from_connection(descriptor);
 
 	if(!http_reader) {
-		HTTPResponseToSend to_send = { .status = HttpStatusInternalServerError,
-			                           .body = http_response_body_from_static_string(
-			                               "Internal Server Error: 0x1", true),
-			                           .mime_type = MIME_TYPE_TEXT,
-			                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+		HTTPResponseToSend to_send = {
+		    .status = HttpStatusInternalServerError,
+		    .body = http_response_body_from_static_string("Internal Server Error: 0x1", true),
+		    .mime_type = MIME_TYPE_TEXT,
+		    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 		const GenericResult result =
 		    send_http_message_to_connection(NULL, // not yet available!
@@ -846,8 +839,8 @@ NODISCARD static JobError http_socket_connection_handler_impl(HTTPConnectionArgu
 			case HttpRequestResultTypeError: {
 
 				SendSettings default_send_settings = {
-					.compression_to_use = CompressionTypeNone,
-					.protocol_data = DEFAULT_RESPONSE_PROTOCOL_DATA,
+				    .compression_to_use = CompressionTypeNone,
+				    .protocol_data = DEFAULT_RESPONSE_PROTOCOL_DATA,
 				};
 
 				const GenericResult result =
@@ -1006,8 +999,7 @@ http_listener_thread_function_impl(HTTPThreadArgument* const argument) {
 
 		IPAddress address = from_ipv4(client_addr.sin_addr);
 
-		HTTPConnectionArgument* connection_argument =
-		    TRTTI_ALLOC(HTTPConnectionArgument);
+		HTTPConnectionArgument* connection_argument = TRTTI_ALLOC(HTTPConnectionArgument);
 
 		if(!connection_argument) {
 			LOG_MESSAGE_SIMPLE(COMBINE_LOG_FLAGS(LogLevelWarn, LogPrintLocation),
@@ -1410,13 +1402,13 @@ ExitCode start_http_server(const uint16_t port, SecureOptions* const options,
 		return ExitCodeFailure;
 	}
 
-	*thread_argument = (HTTPThreadArgument){ .pool = &pool,
-		                                     .job_id_queue = &job_id_queue,
-		                                     .contexts = contexts,
-		                                     .socket_fd = socket_fd,
-		                                     .web_socket_manager = web_socket_manager,
-		                                     .route_manager = route_manager,
-		                                     .fns = { .startup_fn = NULL, .shutdown_fn = NULL } };
+	*thread_argument = (HTTPThreadArgument){.pool = &pool,
+	                                        .job_id_queue = &job_id_queue,
+	                                        .contexts = contexts,
+	                                        .socket_fd = socket_fd,
+	                                        .web_socket_manager = web_socket_manager,
+	                                        .route_manager = route_manager,
+	                                        .fns = {.startup_fn = NULL, .shutdown_fn = NULL}};
 
 	// creating the thread
 	result = pthread_create(&listener_thread, NULL, http_listener_thread_function, thread_argument);

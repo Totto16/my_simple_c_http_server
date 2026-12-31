@@ -36,20 +36,20 @@ static HTTPResponseToSend index_executor_fn_extended(SendSettings send_settings,
 
 	if(html_string_builder == NULL) {
 
-		HTTPResponseToSend result = { .status = HttpStatusInternalServerError,
-			                          .body = http_response_body_from_static_string(
-			                              "Internal Server Error  6", send_body),
-			                          .mime_type = MIME_TYPE_TEXT,
-			                          .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+		HTTPResponseToSend result = {
+		    .status = HttpStatusInternalServerError,
+		    .body = http_response_body_from_static_string("Internal Server Error  6", send_body),
+		    .mime_type = MIME_TYPE_TEXT,
+		    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 		return result;
 	}
 
 	HTTPResponseToSend result = {
-		.status = HttpStatusOk,
-		.body = http_response_body_from_string_builder(&html_string_builder, send_body),
-		.mime_type = MIME_TYPE_HTML,
-		.additional_headers = TVEC_EMPTY(HttpHeaderField),
+	    .status = HttpStatusOk,
+	    .body = http_response_body_from_string_builder(&html_string_builder, send_body),
+	    .mime_type = MIME_TYPE_HTML,
+	    .additional_headers = TVEC_EMPTY(HttpHeaderField),
 	};
 
 	return result;
@@ -70,29 +70,29 @@ well_known_folder_fn_extended(SendSettings /* send_settings */, const HttpReques
 
 		if(builder == NULL) {
 
-			HTTPResponseToSend to_send = { .status = HttpStatusInternalServerError,
-				                           .body = http_response_body_from_static_string(
-				                               "Internal Server Error: 71", send_body),
-				                           .mime_type = MIME_TYPE_TEXT,
-				                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+			HTTPResponseToSend to_send = {.status = HttpStatusInternalServerError,
+			                              .body = http_response_body_from_static_string(
+			                                  "Internal Server Error: 71", send_body),
+			                              .mime_type = MIME_TYPE_TEXT,
+			                              .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 			return to_send;
 		}
 
-		HTTPResponseToSend to_send = { .status = HttpStatusOk,
-			                           .body = http_response_body_from_string_builder(&builder,
-			                                                                          send_body),
-			                           .mime_type = MIME_TYPE_TEXT,
-			                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+		HTTPResponseToSend to_send = {
+		    .status = HttpStatusOk,
+		    .body = http_response_body_from_string_builder(&builder, send_body),
+		    .mime_type = MIME_TYPE_TEXT,
+		    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 		return to_send;
 	}
 
-	HTTPResponseToSend to_send = { .status = HttpStatusNotFound,
-		                           .body = http_response_body_from_static_string(
-		                               "Well Known entry not found", send_body),
-		                           .mime_type = MIME_TYPE_TEXT,
-		                           .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+	HTTPResponseToSend to_send = {
+	    .status = HttpStatusNotFound,
+	    .body = http_response_body_from_static_string("Well Known entry not found", send_body),
+	    .mime_type = MIME_TYPE_TEXT,
+	    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 	return to_send;
 }
@@ -117,21 +117,21 @@ static HTTPResponseToSend json_executor_fn_extended(SendSettings send_settings,
 	    http_request_to_json(http_request, is_secure_context(context), send_settings);
 
 	HTTPResponseToSend result = {
-		.status = HttpStatusOk,
-		.body = http_response_body_from_tstr(&json_string, send_body),
-		.mime_type = MIME_TYPE_JSON,
-		.additional_headers = TVEC_EMPTY(HttpHeaderField),
+	    .status = HttpStatusOk,
+	    .body = http_response_body_from_tstr(&json_string, send_body),
+	    .mime_type = MIME_TYPE_JSON,
+	    .additional_headers = TVEC_EMPTY(HttpHeaderField),
 	};
 	return result;
 }
 
 static HTTPResponseToSend static_executor_fn(ParsedURLPath /* path */, bool send_body) {
 
-	HTTPResponseToSend result = { .status = HttpStatusOk,
-		                          .body = http_response_body_from_static_string("{\"static\":true}",
-		                                                                        send_body),
-		                          .mime_type = MIME_TYPE_JSON,
-		                          .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+	HTTPResponseToSend result = {
+	    .status = HttpStatusOk,
+	    .body = http_response_body_from_static_string("{\"static\":true}", send_body),
+	    .mime_type = MIME_TYPE_JSON,
+	    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 	return result;
 }
 
@@ -147,9 +147,9 @@ static JsonString* json_get_random_string(void) {
 	const uint32_t random_key_length =
 	    get_random_byte_in_range(6, 30); // NOLINT(readability-magic-numbers)
 
-		const size_t key_size = (size_t)random_key_length +2;
+	const size_t key_size = (size_t)random_key_length + 2;
 
-	char* key = malloc(key_size+1);
+	char* key = malloc(key_size + 1);
 
 	key[0] = '"';
 	key[random_key_length + 1] = '"';
@@ -159,7 +159,7 @@ static JsonString* json_get_random_string(void) {
 		key[i] = json_get_random_char();
 	}
 
-	const tstr owned_key = tstr_own(key, key_size,key_size);
+	const tstr owned_key = tstr_own(key, key_size, key_size);
 
 	JsonString* const str = json_get_string_from_tstr(&owned_key);
 
@@ -169,16 +169,16 @@ static JsonString* json_get_random_string(void) {
 static JsonValue json_get_random_boolean(void) {
 	const uint32_t number = get_random_byte();
 
-	const  JsonBoolean bool_val = { .value = number % 2 != 0 };
+	const JsonBoolean bool_val = {.value = number % 2 != 0};
 
 	return new_json_value_boolean(bool_val);
 }
 
 static JsonValue json_get_random_number(void) {
 
-	const  uint32_t number = get_random_byte();
+	const uint32_t number = get_random_byte();
 
-	const JsonNumber num = { .value = (double)number };
+	const JsonNumber num = {.value = (double)number};
 
 	return new_json_value_number(num);
 }
@@ -188,7 +188,8 @@ static JsonValue json_get_null(void) {
 }
 
 static JsonValue json_get_random_primitive_value(void) {
-	const  uint32_t random_type = get_random_byte_in_range(0, 4); // NOLINT(readability-magic-numbers)
+	const uint32_t random_type =
+	    get_random_byte_in_range(0, 4); // NOLINT(readability-magic-numbers)
 
 	switch(random_type) {
 		case 0: return new_json_value_string_rc(json_get_random_string());
@@ -269,18 +270,18 @@ static HTTPResponseToSend huge_executor_fn(ParsedURLPath path, const bool send_b
 	    find_search_key(path.search_path, TSTR_STATIC_LIT("pretty"));
 
 	const JsonSerializeOptions options = pretty_key == NULL
-	                                         ? (JsonSerializeOptions){ .indent_size = 0 }
-	                                         : (JsonSerializeOptions){ .indent_size = 2 };
+	                                         ? (JsonSerializeOptions){.indent_size = 0}
+	                                         : (JsonSerializeOptions){.indent_size = 2};
 
 	JsonValue json_value = get_random_json_value(options);
 
 	tstr json_str = json_value_to_string_advanced(&json_value, options);
 	free_json_value(&json_value);
 
-	const HTTPResponseToSend result = { .status = HttpStatusOk,
-		                          .body = http_response_body_from_tstr(&json_str, send_body),
-		                          .mime_type = MIME_TYPE_JSON,
-		                          .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+	const HTTPResponseToSend result = {.status = HttpStatusOk,
+	                                   .body = http_response_body_from_tstr(&json_str, send_body),
+	                                   .mime_type = MIME_TYPE_JSON,
+	                                   .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
 	return result;
 }
@@ -299,11 +300,11 @@ static HTTPResponseToSend auth_executor_fn(ParsedURLPath /* path */, AuthUserWit
 	                                  get_name_for_auth_provider_type(user.provider_type));
 	string_builder_append_single(string_builder, "\"}");
 
-	const HTTPResponseToSend result = { .status = HttpStatusOk,
-		                          .body = http_response_body_from_string_builder(&string_builder,
-		                                                                         send_body),
-		                          .mime_type = MIME_TYPE_JSON,
-		                          .additional_headers = TVEC_EMPTY(HttpHeaderField) };
+	const HTTPResponseToSend result = {
+	    .status = HttpStatusOk,
+	    .body = http_response_body_from_string_builder(&string_builder, send_body),
+	    .mime_type = MIME_TYPE_JSON,
+	    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 	return result;
 }
 
@@ -316,27 +317,25 @@ HTTPRoutes* get_default_routes(void) {
 	}
 
 	*routes = (HTTPRoutes){
-		.routes = TVEC_EMPTY(HTTPRoute),
-		.free_fns = TVEC_EMPTY(HTTPFreeFn),
-		.proxies = TVEC_EMPTY(HTTPRequestProxy),
+	    .routes = TVEC_EMPTY(HTTPRoute),
+	    .free_fns = TVEC_EMPTY(HTTPFreeFn),
+	    .proxies = TVEC_EMPTY(HTTPRequestProxy),
 	};
 
 	{
 		// shutdown
 
 		const HTTPRoute shutdown = {
-			.method = HTTPRequestRouteMethodGet,
-			.path =
-			    (HTTPRoutePath){
-			        .type = HTTPRoutePathTypeExact,
-			        .data = "/shutdown",
-			    },
-			.data =
-			    (HTTPRouteData){
-			        .type = HTTPRouteTypeSpecial,
-			        .value = { .special = { .type = HTTPRouteSpecialDataTypeShutdown } } },
-			.auth = { .type = HTTPAuthorizationTypeNone }
-		};
+		    .method = HTTPRequestRouteMethodGet,
+		    .path =
+		        (HTTPRoutePath){
+		            .type = HTTPRoutePathTypeExact,
+		            .data = "/shutdown",
+		        },
+		    .data =
+		        (HTTPRouteData){.type = HTTPRouteTypeSpecial,
+		                        .value = {.special = {.type = HTTPRouteSpecialDataTypeShutdown}}},
+		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, shutdown);
 		UNUSED(_);
@@ -346,24 +345,23 @@ HTTPRoutes* get_default_routes(void) {
 		// index (/)
 
 		const HTTPRoute index = {
-			.method = HTTPRequestRouteMethodGet,
-			.path =
-			    (HTTPRoutePath){
-			        .type = HTTPRoutePathTypeExact,
-			        .data = "/",
-			    },
-			.data =
-			    (HTTPRouteData){
-			        .type = HTTPRouteTypeNormal,
-			        .value = { .normal =
-			                       (HTTPRouteFn){
-			                           .type = HTTPRouteFnTypeExecutorExtended,
-			                           .value = { .extended_data = { .executor_extended =
-			                                                             index_executor_fn_extended,
-			                                                         .data = NULL } },
-			                       } } },
-			.auth = { .type = HTTPAuthorizationTypeNone }
-		};
+		    .method = HTTPRequestRouteMethodGet,
+		    .path =
+		        (HTTPRoutePath){
+		            .type = HTTPRoutePathTypeExact,
+		            .data = "/",
+		        },
+		    .data =
+		        (HTTPRouteData){
+		            .type = HTTPRouteTypeNormal,
+		            .value = {.normal =
+		                          (HTTPRouteFn){
+		                              .type = HTTPRouteFnTypeExecutorExtended,
+		                              .value = {.extended_data = {.executor_extended =
+		                                                              index_executor_fn_extended,
+		                                                          .data = NULL}},
+		                          }}},
+		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, index);
 		UNUSED(_);
@@ -373,17 +371,15 @@ HTTPRoutes* get_default_routes(void) {
 		// ws
 
 		const HTTPRoute ws_route = {
-			.method = HTTPRequestRouteMethodGet,
-			.path =
-			    (HTTPRoutePath){
-			        .type = HTTPRoutePathTypeExact,
-			        .data = "/ws",
-			    },
-			.data =
-			    (HTTPRouteData){ .type = HTTPRouteTypeSpecial,
-			                     .value = { .special = { .type = HTTPRouteSpecialDataTypeWs } } },
-			.auth = { .type = HTTPAuthorizationTypeNone }
-		};
+		    .method = HTTPRequestRouteMethodGet,
+		    .path =
+		        (HTTPRoutePath){
+		            .type = HTTPRoutePathTypeExact,
+		            .data = "/ws",
+		        },
+		    .data = (HTTPRouteData){.type = HTTPRouteTypeSpecial,
+		                            .value = {.special = {.type = HTTPRouteSpecialDataTypeWs}}},
+		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, ws_route);
 		UNUSED(_);
@@ -393,23 +389,22 @@ HTTPRoutes* get_default_routes(void) {
 		// json
 
 		const HTTPRoute json = {
-			.method = HTTPRequestRouteMethodGet,
-			.path =
-			    (HTTPRoutePath){
-			        .type = HTTPRoutePathTypeExact,
-			        .data = "/json",
-			    },
-			.data =
-			    (HTTPRouteData){
-			        .type = HTTPRouteTypeNormal,
-			        .value = { .normal =
-			                       (HTTPRouteFn){
-			                           .type = HTTPRouteFnTypeExecutorExtended,
-			                           .value = { .extended_data = { .executor_extended =
-			                                                             json_executor_fn_extended,
-			                                                         .data = NULL } } } } },
-			.auth = { .type = HTTPAuthorizationTypeNone }
-		};
+		    .method = HTTPRequestRouteMethodGet,
+		    .path =
+		        (HTTPRoutePath){
+		            .type = HTTPRoutePathTypeExact,
+		            .data = "/json",
+		        },
+		    .data =
+		        (HTTPRouteData){
+		            .type = HTTPRouteTypeNormal,
+		            .value = {.normal =
+		                          (HTTPRouteFn){
+		                              .type = HTTPRouteFnTypeExecutorExtended,
+		                              .value = {.extended_data = {.executor_extended =
+		                                                              json_executor_fn_extended,
+		                                                          .data = NULL}}}}},
+		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, json);
 		UNUSED(_);
@@ -419,20 +414,19 @@ HTTPRoutes* get_default_routes(void) {
 		// static
 
 		const HTTPRoute json = {
-			.method = HTTPRequestRouteMethodGet,
-			.path =
-			    (HTTPRoutePath){
-			        .type = HTTPRoutePathTypeExact,
-			        .data = "/static",
-			    },
-			.data =
-			    (HTTPRouteData){
-			        .type = HTTPRouteTypeNormal,
-			        .value = { .normal = (HTTPRouteFn){ .type = HTTPRouteFnTypeExecutor,
-			                                            .value = { .fn_executor =
-			                                                           static_executor_fn } } } },
-			.auth = { .type = HTTPAuthorizationTypeNone }
-		};
+		    .method = HTTPRequestRouteMethodGet,
+		    .path =
+		        (HTTPRoutePath){
+		            .type = HTTPRoutePathTypeExact,
+		            .data = "/static",
+		        },
+		    .data =
+		        (HTTPRouteData){
+		            .type = HTTPRouteTypeNormal,
+		            .value = {.normal =
+		                          (HTTPRouteFn){.type = HTTPRouteFnTypeExecutor,
+		                                        .value = {.fn_executor = static_executor_fn}}}},
+		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, json);
 		UNUSED(_);
@@ -442,20 +436,18 @@ HTTPRoutes* get_default_routes(void) {
 		// huge
 
 		const HTTPRoute json = {
-			.method = HTTPRequestRouteMethodGet,
-			.path =
-			    (HTTPRoutePath){
-			        .type = HTTPRoutePathTypeExact,
-			        .data = "/huge",
-			    },
-			.data =
-			    (HTTPRouteData){
-			        .type = HTTPRouteTypeNormal,
-			        .value = { .normal = (HTTPRouteFn){ .type = HTTPRouteFnTypeExecutor,
-			                                            .value = { .fn_executor =
-			                                                           huge_executor_fn } } } },
-			.auth = { .type = HTTPAuthorizationTypeNone }
-		};
+		    .method = HTTPRequestRouteMethodGet,
+		    .path =
+		        (HTTPRoutePath){
+		            .type = HTTPRoutePathTypeExact,
+		            .data = "/huge",
+		        },
+		    .data =
+		        (HTTPRouteData){
+		            .type = HTTPRouteTypeNormal,
+		            .value = {.normal = (HTTPRouteFn){.type = HTTPRouteFnTypeExecutor,
+		                                              .value = {.fn_executor = huge_executor_fn}}}},
+		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, json);
 		UNUSED(_);
@@ -465,20 +457,18 @@ HTTPRoutes* get_default_routes(void) {
 		// authenticated
 
 		const HTTPRoute json = {
-			.method = HTTPRequestRouteMethodGet,
-			.path =
-			    (HTTPRoutePath){
-			        .type = HTTPRoutePathTypeExact,
-			        .data = "/auth",
-			    },
-			.data =
-			    (HTTPRouteData){
-			        .type = HTTPRouteTypeNormal,
-			        .value = { .normal = (HTTPRouteFn){ .type = HTTPRouteFnTypeExecutorAuth,
-			                                            .value = { .fn_executor_auth =
-			                                                           auth_executor_fn } } } },
-			.auth = { .type = HTTPAuthorizationTypeSimple }
-		};
+		    .method = HTTPRequestRouteMethodGet,
+		    .path =
+		        (HTTPRoutePath){
+		            .type = HTTPRoutePathTypeExact,
+		            .data = "/auth",
+		        },
+		    .data = (HTTPRouteData){.type = HTTPRouteTypeNormal,
+		                            .value = {.normal =
+		                                          (HTTPRouteFn){.type = HTTPRouteFnTypeExecutorAuth,
+		                                                        .value = {.fn_executor_auth =
+		                                                                      auth_executor_fn}}}},
+		    .auth = {.type = HTTPAuthorizationTypeSimple}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, json);
 		UNUSED(_);
@@ -510,27 +500,25 @@ NODISCARD HTTPRoutes* get_webserver_test_routes(void) {
 	}
 
 	*routes = (HTTPRoutes){
-		.routes = TVEC_EMPTY(HTTPRoute),
-		.free_fns = TVEC_EMPTY(HTTPFreeFn),
-		.proxies = TVEC_EMPTY(HTTPRequestProxy),
+	    .routes = TVEC_EMPTY(HTTPRoute),
+	    .free_fns = TVEC_EMPTY(HTTPFreeFn),
+	    .proxies = TVEC_EMPTY(HTTPRequestProxy),
 	};
 
 	{
 		// shutdown
 
 		HTTPRoute shutdown = {
-			.method = HTTPRequestRouteMethodGet,
-			.path =
-			    (HTTPRoutePath){
-			        .type = HTTPRoutePathTypeExact,
-			        .data = "/_special/shutdown",
-			    },
-			.data =
-			    (HTTPRouteData){
-			        .type = HTTPRouteTypeSpecial,
-			        .value = { .special = { .type = HTTPRouteSpecialDataTypeShutdown } } },
-			.auth = { .type = HTTPAuthorizationTypeNone }
-		};
+		    .method = HTTPRequestRouteMethodGet,
+		    .path =
+		        (HTTPRoutePath){
+		            .type = HTTPRoutePathTypeExact,
+		            .data = "/_special/shutdown",
+		        },
+		    .data =
+		        (HTTPRouteData){.type = HTTPRouteTypeSpecial,
+		                        .value = {.special = {.type = HTTPRouteSpecialDataTypeShutdown}}},
+		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, shutdown);
 		UNUSED(_);
@@ -544,16 +532,17 @@ NODISCARD HTTPRoutes* get_webserver_test_routes(void) {
 		LOG_MESSAGE(LogLevelWarn, "Failed to initialize log collector: %s\n", "<unknown error>")
 	} else {
 
-		HTTPRequestProxy logs_collector_proxy = { .type = HTTPRequestProxyTypePost,
-			                                      .value = {
-			                                          .post = log_collector_collect_fn,
-			                                      },
-												.data = log_collector };
+		HTTPRequestProxy logs_collector_proxy = {.type = HTTPRequestProxyTypePost,
+		                                         .value =
+		                                             {
+		                                                 .post = log_collector_collect_fn,
+		                                             },
+		                                         .data = log_collector};
 		const TvecResult push_res =
 		    TVEC_PUSH(HTTPRequestProxy, &routes->proxies, logs_collector_proxy);
 		OOM_ASSERT(push_res == TvecResultOk, "Vec push error");
 
-		HTTPFreeFn free_route = { .data = log_collector, .fn = free_log_collector_generic };
+		HTTPFreeFn free_route = {.data = log_collector, .fn = free_log_collector_generic};
 
 		const TvecResult push_res1 = TVEC_PUSH(HTTPFreeFn, &routes->free_fns, free_route);
 		OOM_ASSERT(push_res1 == TvecResultOk, "Vec push error");
@@ -563,25 +552,24 @@ NODISCARD HTTPRoutes* get_webserver_test_routes(void) {
 		// see https://www.rfc-editor.org/rfc/rfc8615
 
 		HTTPRoute well_known_folder = {
-			.method = HTTPRequestRouteMethodGet,
-			.path =
-			    (HTTPRoutePath){
-			        .type = HTTPRoutePathTypeStartsWith,
-			        .data = "/.well-known/",
-			    },
-			.data =
-			    (HTTPRouteData){
-			        .type = HTTPRouteTypeNormal,
-			        .value = { .normal =
-			                       (HTTPRouteFn){
-			                           .type = HTTPRouteFnTypeExecutorExtended,
-			                           .value = { .extended_data = { .executor_extended =
-			                                                             well_known_folder_fn_extended,
-			                                                         .data = log_collector } },
+		    .method = HTTPRequestRouteMethodGet,
+		    .path =
+		        (HTTPRoutePath){
+		            .type = HTTPRoutePathTypeStartsWith,
+		            .data = "/.well-known/",
+		        },
+		    .data =
+		        (HTTPRouteData){
+		            .type = HTTPRouteTypeNormal,
+		            .value = {.normal =
+		                          (HTTPRouteFn){
+		                              .type = HTTPRouteFnTypeExecutorExtended,
+		                              .value = {.extended_data = {.executor_extended =
+		                                                              well_known_folder_fn_extended,
+		                                                          .data = log_collector}},
 
-			                       } } },
-			.auth = { .type = HTTPAuthorizationTypeNone }
-		};
+		                          }}},
+		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		const TvecResult push_res2 = TVEC_PUSH(HTTPRoute, &routes->routes, well_known_folder);
 		OOM_ASSERT(push_res2 == TvecResultOk, "Vec push error");
@@ -614,25 +602,24 @@ NODISCARD HTTPRoutes* get_webserver_test_routes(void) {
 		}
 
 		HTTPRoute serve_route = {
-			.method = HTTPRequestRouteMethodGet,
-			.path =
-			    (HTTPRoutePath){
-			        .type = HTTPRoutePathTypeStartsWith,
-			        .data = "/",
-			    },
-			.data = (HTTPRouteData){ .type = HTTPRouteTypeServeFolder,
-			                         .value = { .serve_folder =
-			                                        (HTTPRouteServeFolder){
-			                                            .type = HTTPRouteServeFolderTypeRelative,
-			                                            .folder_path = folder_path_resolved,
-			                                        } } },
-			.auth = { .type = HTTPAuthorizationTypeNone }
-		};
+		    .method = HTTPRequestRouteMethodGet,
+		    .path =
+		        (HTTPRoutePath){
+		            .type = HTTPRoutePathTypeStartsWith,
+		            .data = "/",
+		        },
+		    .data = (HTTPRouteData){.type = HTTPRouteTypeServeFolder,
+		                            .value = {.serve_folder =
+		                                          (HTTPRouteServeFolder){
+		                                              .type = HTTPRouteServeFolderTypeRelative,
+		                                              .folder_path = folder_path_resolved,
+		                                          }}},
+		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		const TvecResult push_res = TVEC_PUSH(HTTPRoute, &routes->routes, serve_route);
 		OOM_ASSERT(push_res == TvecResultOk, "Vec push error");
 
-		HTTPFreeFn free_route = { .data = folder_path_impl, .fn = free };
+		HTTPFreeFn free_route = {.data = folder_path_impl, .fn = free};
 
 		const TvecResult push_res1 = TVEC_PUSH(HTTPFreeFn, &routes->free_fns, free_route);
 		OOM_ASSERT(push_res1 == TvecResultOk, "Vec push error");
@@ -803,16 +790,16 @@ static void free_http_auth_header_value(HttpAuthHeaderValue* const value) {
 NODISCARD static HttpAuthHeaderValue parse_authorization_value(const tstr_view value) {
 
 	if(value.len == 0) {
-		return (HttpAuthHeaderValue){ .type = HttpAuthHeaderValueTypeError,
-			                          .data = { .error = "empty header value" } };
+		return (HttpAuthHeaderValue){.type = HttpAuthHeaderValueTypeError,
+		                             .data = {.error = "empty header value"}};
 	}
 
 	// Syntax:  Authorization: <auth-scheme> <authorization-parameters>))
 	const tstr_split_result split_res = tstr_split(value, " ");
 
 	if(!split_res.ok) {
-		return (HttpAuthHeaderValue){ .type = HttpAuthHeaderValueTypeError,
-			                          .data = { .error = "no auth-params specified" } };
+		return (HttpAuthHeaderValue){.type = HttpAuthHeaderValueTypeError,
+		                             .data = {.error = "no auth-params specified"}};
 	}
 
 	const tstr_view auth_scheme = split_res.first;
@@ -825,16 +812,16 @@ NODISCARD static HttpAuthHeaderValue parse_authorization_value(const tstr_view v
 		// see https://datatracker.ietf.org/doc/html/rfc7617
 
 		if(auth_param.len == 0) {
-			return (HttpAuthHeaderValue){ .type = HttpAuthHeaderValueTypeError,
-				                          .data = { .error = "data was empty" } };
+			return (HttpAuthHeaderValue){.type = HttpAuthHeaderValueTypeError,
+			                             .data = {.error = "data was empty"}};
 		}
 
-		SizedBuffer decoded = base64_decode_buffer(
-		    (ReadonlyBuffer){ .data = auth_param.data, .size = auth_param.len });
+		SizedBuffer decoded =
+		    base64_decode_buffer((ReadonlyBuffer){.data = auth_param.data, .size = auth_param.len});
 
 		if(!decoded.data) {
-			return (HttpAuthHeaderValue){ .type = HttpAuthHeaderValueTypeError,
-				                          .data = { .error = "base64 decoding failed" } };
+			return (HttpAuthHeaderValue){.type = HttpAuthHeaderValueTypeError,
+			                             .data = {.error = "base64 decoding failed"}};
 		}
 
 		// TODO(Totto): support utf8 here, for the user and the username, but tha needs to be
@@ -851,19 +838,19 @@ NODISCARD static HttpAuthHeaderValue parse_authorization_value(const tstr_view v
 		    split_res2.ok ? split_res2.second // NOLINT(readability-implicit-bool-conversion)
 		                  : TSTR_EMPTY_VIEW;
 
-		HttpAuthHeaderBasic basic = { .username = tstr_from_view(username),
-			                          .password = tstr_from_view(password) };
+		HttpAuthHeaderBasic basic = {.username = tstr_from_view(username),
+		                             .password = tstr_from_view(password)};
 
 		free_sized_buffer(decoded);
 
-		return (HttpAuthHeaderValue){ .type = HttpAuthHeaderValueTypeBasic,
-			                          .data = {
-			                              .basic = basic,
-			                          } };
+		return (HttpAuthHeaderValue){.type = HttpAuthHeaderValueTypeBasic,
+		                             .data = {
+		                                 .basic = basic,
+		                             }};
 	}
 
-	return (HttpAuthHeaderValue){ .type = HttpAuthHeaderValueTypeError,
-		                          .data = { .error = "invalid auth-scheme specified" } };
+	return (HttpAuthHeaderValue){.type = HttpAuthHeaderValueTypeError,
+	                             .data = {.error = "invalid auth-scheme specified"}};
 }
 
 /**
@@ -902,9 +889,8 @@ handle_http_authorization_impl(const AuthenticationProviders* auth_providers,
 
 	if(authorization_field == NULL) {
 		return (HttpAuthStatus){
-			.type = HttpAuthStatusTypeUnauthorized,
-			.data = { .unauthorized = { .reason = TSTR_LIT("Authorization header missing") } }
-		};
+		    .type = HttpAuthStatusTypeUnauthorized,
+		    .data = {.unauthorized = {.reason = TSTR_LIT("Authorization header missing")}}};
 	}
 
 	HttpAuthHeaderValue result =
@@ -914,8 +900,8 @@ handle_http_authorization_impl(const AuthenticationProviders* auth_providers,
 		LOG_MESSAGE(LogLevelError, "Error in parsing the authorization header: %s\n",
 		            result.data.error);
 
-		return (HttpAuthStatus){ .type = HttpAuthStatusTypeError,
-			                     .data = { .error = { .error_message = "Header parse error" } } };
+		return (HttpAuthStatus){.type = HttpAuthStatusTypeError,
+		                        .data = {.error = {.error_message = "Header parse error"}}};
 	}
 
 	// note: this potential memory leak is not one, as it is just returned and than later freed by
@@ -929,14 +915,13 @@ handle_http_authorization_impl(const AuthenticationProviders* auth_providers,
 			username = basic.username;
 			password = basic.password;
 			result.data.basic =
-			    (HttpAuthHeaderBasic){ .username = tstr_null(), .password = tstr_null() };
+			    (HttpAuthHeaderBasic){.username = tstr_null(), .password = tstr_null()};
 			break;
 		}
 		case HttpAuthHeaderValueTypeError:
 		default: {
-			return (
-			    HttpAuthStatus){ .type = HttpAuthStatusTypeError,
-				                 .data = { .error = { .error_message = "Implementation error" } } };
+			return (HttpAuthStatus){.type = HttpAuthStatusTypeError,
+			                        .data = {.error = {.error_message = "Implementation error"}}};
 		}
 	}
 
@@ -951,38 +936,34 @@ handle_http_authorization_impl(const AuthenticationProviders* auth_providers,
 	SWITCH_AUTHENTICATION_FIND_RESULT(find_result) {
 		CASE_AUTHENTICATION_FIND_RESULT_IS_NO_SUCH_USER() {
 
-			return (HttpAuthStatus){ .type = HttpAuthStatusTypeUnauthorized,
-				                     .data = {
-				                         .unauthorized = { .reason = TSTR_LIT("no such user") } } };
+			return (HttpAuthStatus){.type = HttpAuthStatusTypeUnauthorized,
+			                        .data = {.unauthorized = {.reason = TSTR_LIT("no such user")}}};
 		}
 		VARIANT_CASE_END();
 		CASE_AUTHENTICATION_FIND_RESULT_IS_WRONG_PASSWORD() {
 
-			return (HttpAuthStatus){ .type = HttpAuthStatusTypeUnauthorized,
-				                     .data = { .unauthorized = {
-				                                   .reason = TSTR_LIT("wrong password") } } };
+			return (HttpAuthStatus){
+			    .type = HttpAuthStatusTypeUnauthorized,
+			    .data = {.unauthorized = {.reason = TSTR_LIT("wrong password")}}};
 		}
 		VARIANT_CASE_END();
 		CASE_AUTHENTICATION_FIND_RESULT_IS_OK_CONST(find_result) {
 
-			return (HttpAuthStatus){ .type = HttpAuthStatusTypeAuthorized,
-				                     .data = { .authorized = ok } };
+			return (HttpAuthStatus){.type = HttpAuthStatusTypeAuthorized,
+			                        .data = {.authorized = ok}};
 		}
 		VARIANT_CASE_END();
 		CASE_AUTHENTICATION_FIND_RESULT_IS_ERROR_CONST(find_result) {
 			LOG_MESSAGE(LogLevelError, "Error in account find operation: " TSTR_FMT "\n",
 			            TSTR_STATIC_FMT_ARGS(error.message));
 			return (HttpAuthStatus){
-				.type = HttpAuthStatusTypeAuthorizationError,
-				.data = { .error = { .error_message =
-				                         "Underlying authentication provider error" } }
-			};
+			    .type = HttpAuthStatusTypeAuthorizationError,
+			    .data = {.error = {.error_message = "Underlying authentication provider error"}}};
 		}
 		VARIANT_CASE_END();
 		default: {
-			return (
-			    HttpAuthStatus){ .type = HttpAuthStatusTypeError,
-				                 .data = { .error = { .error_message = "Implementation error" } } };
+			return (HttpAuthStatus){.type = HttpAuthStatusTypeError,
+			                        .data = {.error = {.error_message = "Implementation error"}}};
 		}
 	}
 
@@ -996,9 +977,8 @@ handle_http_authorization(const AuthenticationProviders* auth_providers, const H
 
 	switch(auth.type) {
 		case HTTPAuthorizationTypeNone: {
-			return (
-			    HttpAuthStatus){ .type = HttpAuthStatusTypeError,
-				                 .data = { .error = { .error_message = "Implementation error" } } };
+			return (HttpAuthStatus){.type = HttpAuthStatusTypeError,
+			                        .data = {.error = {.error_message = "Implementation error"}}};
 		}
 		case HTTPAuthorizationTypeSimple: {
 			return handle_http_authorization_impl(auth_providers, request, NULL);
@@ -1007,9 +987,8 @@ handle_http_authorization(const AuthenticationProviders* auth_providers, const H
 			return handle_http_authorization_impl(auth_providers, request, &auth.data.complicated);
 		}
 		default: {
-			return (
-			    HttpAuthStatus){ .type = HttpAuthStatusTypeError,
-				                 .data = { .error = { .error_message = "Implementation error" } } };
+			return (HttpAuthStatus){.type = HttpAuthStatusTypeError,
+			                        .data = {.error = {.error_message = "Implementation error"}}};
 		}
 	}
 }
@@ -1063,13 +1042,13 @@ NODISCARD static SelectedRoute* process_matched_route(const RouteManager* const 
 
 #endif
 
-				HTTPResponseToSend to_send = { .status = HttpStatusUnauthorized,
-					                           .body = http_response_body_empty(),
-					                           .mime_type = MIME_TYPE_TEXT,
-					                           .additional_headers = additional_headers };
+				HTTPResponseToSend to_send = {.status = HttpStatusUnauthorized,
+				                              .body = http_response_body_empty(),
+				                              .mime_type = MIME_TYPE_TEXT,
+				                              .additional_headers = additional_headers};
 
-				HTTPRouteData route_data = { .type = HTTPRouteTypeInternal,
-					                         .value = { .internal = { .send = to_send } } };
+				HTTPRouteData route_data = {.type = HTTPRouteTypeInternal,
+				                            .value = {.internal = {.send = to_send}}};
 				return selected_route_from_data(route_data, route.path.data, normal_data,
 				                                auth_user);
 			}
@@ -1077,15 +1056,15 @@ NODISCARD static SelectedRoute* process_matched_route(const RouteManager* const 
 				auth_user = malloc(sizeof(AuthUserWithContext));
 
 				if(!auth_user) {
-					HTTPResponseToSend to_send = { .status = HttpStatusInternalServerError,
-						                           .body = http_response_body_from_static_string(
-						                               "Internal error: OOM", send_body),
-						                           .mime_type = MIME_TYPE_TEXT,
-						                           .additional_headers =
-						                               TVEC_EMPTY(HttpHeaderField) };
+					HTTPResponseToSend to_send = {
+					    .status = HttpStatusInternalServerError,
+					    .body =
+					        http_response_body_from_static_string("Internal error: OOM", send_body),
+					    .mime_type = MIME_TYPE_TEXT,
+					    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
-					HTTPRouteData route_data = { .type = HTTPRouteTypeInternal,
-						                         .value = { .internal = { .send = to_send } } };
+					HTTPRouteData route_data = {.type = HTTPRouteTypeInternal,
+					                            .value = {.internal = {.send = to_send}}};
 					return selected_route_from_data(route_data, route.path.data, normal_data,
 					                                auth_user);
 				}
@@ -1100,16 +1079,15 @@ NODISCARD static SelectedRoute* process_matched_route(const RouteManager* const 
 				            auth_status.data.auth_error.error);
 
 				HTTPResponseToSend to_send = {
-					.status = HttpStatusInternalServerError,
-					.body = http_response_body_from_static_string(
-					    "Internal implementation error in authorization process, type 0",
-					    send_body),
-					.mime_type = MIME_TYPE_TEXT,
-					.additional_headers = TVEC_EMPTY(HttpHeaderField)
-				};
+				    .status = HttpStatusInternalServerError,
+				    .body = http_response_body_from_static_string(
+				        "Internal implementation error in authorization process, type 0",
+				        send_body),
+				    .mime_type = MIME_TYPE_TEXT,
+				    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
-				HTTPRouteData route_data = { .type = HTTPRouteTypeInternal,
-					                         .value = { .internal = { .send = to_send } } };
+				HTTPRouteData route_data = {.type = HTTPRouteTypeInternal,
+				                            .value = {.internal = {.send = to_send}}};
 				return selected_route_from_data(route_data, route.path.data, normal_data,
 				                                auth_user);
 			}
@@ -1119,31 +1097,29 @@ NODISCARD static SelectedRoute* process_matched_route(const RouteManager* const 
 				            auth_status.data.error.error_message);
 
 				HTTPResponseToSend to_send = {
-					.status = HttpStatusInternalServerError,
-					.body = http_response_body_from_static_string(
-					    "Internal implementation error in authorization process, type 1",
-					    send_body),
-					.mime_type = MIME_TYPE_TEXT,
-					.additional_headers = TVEC_EMPTY(HttpHeaderField)
-				};
+				    .status = HttpStatusInternalServerError,
+				    .body = http_response_body_from_static_string(
+				        "Internal implementation error in authorization process, type 1",
+				        send_body),
+				    .mime_type = MIME_TYPE_TEXT,
+				    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
-				HTTPRouteData route_data = { .type = HTTPRouteTypeInternal,
-					                         .value = { .internal = { .send = to_send } } };
+				HTTPRouteData route_data = {.type = HTTPRouteTypeInternal,
+				                            .value = {.internal = {.send = to_send}}};
 				return selected_route_from_data(route_data, route.path.data, normal_data,
 				                                auth_user);
 			}
 			default: {
 				HTTPResponseToSend to_send = {
-					.status = HttpStatusInternalServerError,
-					.body = http_response_body_from_static_string(
-					    "Internal implementation error in authorization process, type 2",
-					    send_body),
-					.mime_type = MIME_TYPE_TEXT,
-					.additional_headers = TVEC_EMPTY(HttpHeaderField)
-				};
+				    .status = HttpStatusInternalServerError,
+				    .body = http_response_body_from_static_string(
+				        "Internal implementation error in authorization process, type 2",
+				        send_body),
+				    .mime_type = MIME_TYPE_TEXT,
+				    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
-				HTTPRouteData route_data = { .type = HTTPRouteTypeInternal,
-					                         .value = { .internal = { .send = to_send } } };
+				HTTPRouteData route_data = {.type = HTTPRouteTypeInternal,
+				                            .value = {.internal = {.send = to_send}}};
 				return selected_route_from_data(route_data, route.path.data, normal_data,
 				                                auth_user);
 			}
@@ -1189,10 +1165,10 @@ route_manager_get_route_for_request(const RouteManager* const route_manager,
 
 NODISCARD HTTPSelectedRoute get_selected_route_data(const SelectedRoute* const route) {
 
-	return (HTTPSelectedRoute){ .data = route->route_data,
-		                        .path = route->path,
-		                        .original_path = route->original_path,
-		                        .auth_user = route->auth_user };
+	return (HTTPSelectedRoute){.data = route->route_data,
+	                           .path = route->path,
+	                           .original_path = route->original_path,
+	                           .auth_user = route->auth_user};
 }
 
 NODISCARD
@@ -1216,13 +1192,12 @@ route_manager_execute_route(const RouteManager* const route_manager, HTTPRouteFn
 		case HTTPRouteFnTypeExecutorAuth: {
 			if(auth_user == NULL) {
 				response = (HTTPResponseToSend){
-					.status = HttpStatusInternalServerError,
-					.body = http_response_body_from_static_string(
-					    "Internal error: Authentication required by route, but none given",
-					    send_body),
-					.mime_type = MIME_TYPE_TEXT,
-					.additional_headers = TVEC_EMPTY(HttpHeaderField)
-				};
+				    .status = HttpStatusInternalServerError,
+				    .body = http_response_body_from_static_string(
+				        "Internal error: Authentication required by route, but none given",
+				        send_body),
+				    .mime_type = MIME_TYPE_TEXT,
+				    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 				break;
 			}
 

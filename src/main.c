@@ -129,7 +129,7 @@ NODISCARD static AuthenticationProviders* initialize_default_authentication_prov
 	} else {
 
 		const SimpleUserEntry entries[] = {
-			{ .username = TSTR_LIT("admin"), .password = TSTR_LIT("admin"), .role = UserRoleAdmin },
+		    {.username = TSTR_LIT("admin"), .password = TSTR_LIT("admin"), .role = UserRoleAdmin},
 		};
 
 		for(size_t i = 0; i < sizeof(entries) / sizeof(*entries); ++i) {
@@ -177,7 +177,7 @@ typedef struct {
 
 static inline ProgramArgs advance_program_args(const ProgramArgs args, const size_t amount) {
 	ASSERT(args.size >= amount);
-	return (ProgramArgs){ .size = args.size - amount, .data = args.data + amount };
+	return (ProgramArgs){.size = args.size - amount, .data = args.data + amount};
 }
 
 /**
@@ -577,6 +577,6 @@ int main(const LibCInt argc, const LibCChar* const* const argv) {
 		return 42;
 	}
 
-	const ProgramArgs args = { .size = (size_t)argc, .data = argv };
+	const ProgramArgs args = {.size = (size_t)argc, .data = argv};
 	return rich_main(args);
 }

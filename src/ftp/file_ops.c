@@ -302,7 +302,7 @@ NODISCARD SendProgress* setup_send_progress(const SendData* const data, SendMode
 	}
 
 	progress->finished = false;
-	progress->data = (SendProgressData){ .total_count = 0, .sent_count = 0 };
+	progress->data = (SendProgressData){.total_count = 0, .sent_count = 0};
 
 	size_t original_data_count = 0;
 
@@ -371,16 +371,16 @@ NODISCARD static FilePermissions permissions_from_mode(mode_t mode) {
 
 	char special_type = get_type_from_mode(mode);
 
-	FilePermissions file_permissions = { .special_type = special_type, .permissions = {} };
+	FilePermissions file_permissions = {.special_type = special_type, .permissions = {}};
 
-	mode_t masks[3] = { S_IRWXU, S_IRWXG, S_IRWXO };
+	mode_t masks[3] = {S_IRWXU, S_IRWXG, S_IRWXO};
 	for(size_t i = 0; i < 3; ++i) {
 		mode_t mask = masks[i];
 		mode_t value =
 		    (mode & mask) >> ((2 - i) * 3); // NOLINT(readability-implicit-bool-conversion)
-		file_permissions.permissions[i] = (OnePermission){ .read = (value & 0b100) != 0,
-			                                               .write = (value & 0b010) != 0,
-			                                               .execute = (value & 0b001) != 0 };
+		file_permissions.permissions[i] = (OnePermission){.read = (value & 0b100) != 0,
+		                                                  .write = (value & 0b010) != 0,
+		                                                  .execute = (value & 0b001) != 0};
 	}
 
 	return file_permissions;
@@ -501,7 +501,7 @@ NODISCARD FileWithMetadata* get_metadata_for_file(
 		return NULL;
 	}
 
-	Owners owners = { .user = stat_result.st_uid, .group = stat_result.st_gid };
+	Owners owners = {.user = stat_result.st_uid, .group = stat_result.st_gid};
 
 	size_t name_len = strlen(name);
 
@@ -599,7 +599,7 @@ NODISCARD static MultipleFiles* get_files_in_folder(const char* const folder,
 	}
 
 	result->files = TVEC_EMPTY(FileWithMetadataPtr);
-	result->sizes = (MaxSize){ .link = 0, .user = 0, .group = 0, .size = 0 };
+	result->sizes = (MaxSize){.link = 0, .user = 0, .group = 0, .size = 0};
 	result->format = format;
 
 	DIR* dir = opendir(folder);
@@ -722,7 +722,7 @@ NODISCARD SendData* get_data_to_send_for_retr(const char* path) {
 		return NULL;
 	}
 
-	SizedBuffer raw_data = { .data = file_data, .size = file_size };
+	SizedBuffer raw_data = {.data = file_data, .size = file_size};
 
 	*data = new_send_data_raw_data(raw_data);
 

@@ -14,8 +14,8 @@ GenericResult send_data_to_connection(const ConnectionDescriptor* const descript
 	// write bytes until all are written
 	while(true) {
 		const ssize_t wrote_bytes = write_to_descriptor(
-		    descriptor, (ReadonlyBuffer){ .data = ((const uint8_t*)to_send) + already_written,
-		                                  .size = remaining_length });
+		    descriptor, (ReadonlyBuffer){.data = ((const uint8_t*)to_send) + already_written,
+		                                 .size = remaining_length});
 
 		if(wrote_bytes < 0) {
 			LOG_MESSAGE(LogLevelError, "Couldn't write to a connection: %s\n", strerror(errno));

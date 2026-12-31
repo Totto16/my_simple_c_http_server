@@ -33,7 +33,7 @@ NODISCARD static Http2Identifier deserialize_identifier(const uint8_t* const byt
 
 	const uint32_t identifier = deserialize_u32_be_to_host(bytes) & 0x7fffffffULL;
 
-	return (Http2Identifier){ .identifier = identifier };
+	return (Http2Identifier){.identifier = identifier};
 }
 
 NODISCARD static SerializeResult32 serialize_identifier(const Http2Identifier identifier) {
@@ -44,7 +44,7 @@ NODISCARD static SerializeResult32 serialize_identifier(const Http2Identifier id
 }
 NODISCARD static uint32_t special_impl_deserialize_u24_be_to_host(const uint8_t* bytes) {
 
-	const uint8_t actual_value[4] = { 0, bytes[0], bytes[1], bytes[2] };
+	const uint8_t actual_value[4] = {0, bytes[0], bytes[1], bytes[2]};
 
 	return deserialize_u32_be_to_host(actual_value);
 }
@@ -64,10 +64,10 @@ NODISCARD static Http2RawHeader parse_http2_raw_header(const uint8_t* const head
 	// bool reserved = ((stream_identifier_raw >> 31) & 1) == 1;
 
 	Http2RawHeader result = (Http2RawHeader){
-		.length = length,
-		.type = type,
-		.flags = flags,
-		.stream_identifier = stream_identifier,
+	    .length = length,
+	    .type = type,
+	    .flags = flags,
+	    .stream_identifier = stream_identifier,
 	};
 
 	return result;
@@ -100,36 +100,36 @@ typedef enum C_23_NARROW_ENUM_TO(uint8_t) {
 
 NODISCARD inline static Http2Settings http2_default_settings(void) {
 	return (Http2Settings){
-		.header_table_size = DEFAULT_HEADER_TABLE_SIZE,
-		.enable_push = true,
-		.max_concurrent_streams = DEFAULT_MAX_CONCURRENT_STREAMS,
-		.initial_window_size = DEFAULT_INITIAL_WINDOW_SIZE,
-		.max_frame_size = DEFAULT_SETTINGS_MAX_FRAME_SIZE,
-		.max_header_list_size = DEFAULT_MAX_HEADER_LIST_SIZE,
+	    .header_table_size = DEFAULT_HEADER_TABLE_SIZE,
+	    .enable_push = true,
+	    .max_concurrent_streams = DEFAULT_MAX_CONCURRENT_STREAMS,
+	    .initial_window_size = DEFAULT_INITIAL_WINDOW_SIZE,
+	    .max_frame_size = DEFAULT_SETTINGS_MAX_FRAME_SIZE,
+	    .max_header_list_size = DEFAULT_MAX_HEADER_LIST_SIZE,
 	};
 }
 
 NODISCARD static Http2HpackState get_default_hpack_state(size_t max_dynamic_table_byte_size) {
 	return (Http2HpackState){
-		.decompress_state = get_default_hpack_decompress_state(max_dynamic_table_byte_size),
-		.compress_state = get_default_hpack_compress_state(max_dynamic_table_byte_size),
+	    .decompress_state = get_default_hpack_decompress_state(max_dynamic_table_byte_size),
+	    .compress_state = get_default_hpack_compress_state(max_dynamic_table_byte_size),
 	};
 }
 
 NODISCARD inline static Http2ContextState http2_default_context_state(void) {
 	return (Http2ContextState){
-		.last_stream_id = { .identifier = 0 },
-		.state = (Http2State){ .type = Http2StateTypeOpen },
-		.hpack_state = get_default_hpack_state(DEFAULT_HEADER_TABLE_SIZE),
+	    .last_stream_id = {.identifier = 0},
+	    .state = (Http2State){.type = Http2StateTypeOpen},
+	    .hpack_state = get_default_hpack_state(DEFAULT_HEADER_TABLE_SIZE),
 	};
 }
 
 NODISCARD HTTP2Context http2_default_context(void) {
 
 	return (HTTP2Context){
-		.settings = http2_default_settings(),
-		.streams = TMAP_EMPTY(Http2StreamMap),
-		.state = http2_default_context_state(),
+	    .settings = http2_default_settings(),
+	    .streams = TMAP_EMPTY(Http2StreamMap),
+	    .state = http2_default_context_state(),
 	};
 }
 
@@ -186,7 +186,7 @@ NODISCARD static GenericResult http2_send_raw_frame(const ConnectionDescriptor* 
 
 #define HTTP2_FRAME_GOAWAY_BASE_SIZE ((32 + 32) / 8)
 
-#define HTTP2_CONNECTION_STREAM_IDENTIFIER ((Http2Identifier){ .identifier = 0 })
+#define HTTP2_CONNECTION_STREAM_IDENTIFIER ((Http2Identifier){.identifier = 0})
 
 NODISCARD static GenericResult http2_send_goaway_frame(const ConnectionDescriptor* const descriptor,
                                                        const Http2Identifier last_stream_id,
@@ -196,10 +196,10 @@ NODISCARD static GenericResult http2_send_goaway_frame(const ConnectionDescripto
 	uint32_t length = (uint32_t)additional_debug_data.size + HTTP2_FRAME_GOAWAY_BASE_SIZE;
 
 	Http2RawHeader header = {
-		.length = length,
-		.type = Http2FrameTypeGoaway,
-		.flags = 0,
-		.stream_identifier = HTTP2_CONNECTION_STREAM_IDENTIFIER,
+	    .length = length,
+	    .type = Http2FrameTypeGoaway,
+	    .flags = 0,
+	    .stream_identifier = HTTP2_CONNECTION_STREAM_IDENTIFIER,
 	};
 
 	SizedBuffer frame_as_data = allocate_sized_buffer(length);
@@ -250,10 +250,10 @@ http2_send_rst_stream_frame(const ConnectionDescriptor* const descriptor,
                             const Http2RstStreamFrame frame) {
 
 	Http2RawHeader header = {
-		.length = HTTP2_RST_STREAM_SIZE,
-		.type = Http2FrameTypeRstStream,
-		.flags = 0,
-		.stream_identifier = frame.identifier,
+	    .length = HTTP2_RST_STREAM_SIZE,
+	    .type = Http2FrameTypeRstStream,
+	    .flags = 0,
+	    .stream_identifier = frame.identifier,
 	};
 
 	uint8_t frame_as_data_raw[HTTP2_RST_STREAM_SIZE] = ZERO_ARRAY();
@@ -273,7 +273,7 @@ http2_send_rst_stream_frame(const ConnectionDescriptor* const descriptor,
 		assert(i == HTTP2_RST_STREAM_SIZE && "implemented rst stream serialization incorrectly");
 	}
 
-	SizedBuffer frame_as_data = { .data = frame_as_data_raw, .size = HTTP2_RST_STREAM_SIZE };
+	SizedBuffer frame_as_data = {.data = frame_as_data_raw, .size = HTTP2_RST_STREAM_SIZE};
 
 	const GenericResult result = http2_send_raw_frame(descriptor, header, frame_as_data);
 
@@ -298,10 +298,10 @@ http2_send_settings_frame(const ConnectionDescriptor* const descriptor, Http2Set
 	    frame.ack ? Http2SettingsFrameFlagAck : 0; // NOLINT(readability-implicit-bool-conversion)
 
 	Http2RawHeader header = {
-		.length = length,
-		.type = Http2FrameTypeSettings,
-		.flags = flags,
-		.stream_identifier = HTTP2_CONNECTION_STREAM_IDENTIFIER,
+	    .length = length,
+	    .type = Http2FrameTypeSettings,
+	    .flags = flags,
+	    .stream_identifier = HTTP2_CONNECTION_STREAM_IDENTIFIER,
 	};
 
 	if(frame.ack && length != 0) { // NOLINT(readability-implicit-bool-conversion)
@@ -362,10 +362,10 @@ NODISCARD static GenericResult http2_send_ping_frame(const ConnectionDescriptor*
 	    frame.ack ? Http2PingFrameFlagAck : 0; // NOLINT(readability-implicit-bool-conversion)
 
 	Http2RawHeader header = {
-		.length = HTTP2_PING_FRAME_SIZE,
-		.type = Http2FrameTypePing,
-		.flags = flags,
-		.stream_identifier = HTTP2_CONNECTION_STREAM_IDENTIFIER,
+	    .length = HTTP2_PING_FRAME_SIZE,
+	    .type = Http2FrameTypePing,
+	    .flags = flags,
+	    .stream_identifier = HTTP2_CONNECTION_STREAM_IDENTIFIER,
 	};
 
 	if(frame.opaque_data.size != HTTP2_PING_FRAME_SIZE) {
@@ -379,7 +379,7 @@ NODISCARD static GenericResult http2_send_ping_frame(const ConnectionDescriptor*
 		memcpy(frame_as_data_raw, frame.opaque_data.data, HTTP2_PING_FRAME_SIZE);
 	}
 
-	SizedBuffer frame_as_data = { .data = frame_as_data_raw, .size = HTTP2_PING_FRAME_SIZE };
+	SizedBuffer frame_as_data = {.data = frame_as_data_raw, .size = HTTP2_PING_FRAME_SIZE};
 
 	const GenericResult result = http2_send_raw_frame(descriptor, header, frame_as_data);
 
@@ -400,12 +400,12 @@ NODISCARD static GenericResult http2_send_data_frame(const ConnectionDescriptor*
                                                      const Http2DataFrame frame) {
 
 	Http2RawHeader header = {
-		.length = (uint32_t)frame.content.size,
-		.type = Http2FrameTypeData,
-		.flags = frame.is_end // NOLINT(readability-implicit-bool-conversion)
-		             ? Http2DataFrameFlagEndStream
-		             : 0,
-		.stream_identifier = frame.identifier,
+	    .length = (uint32_t)frame.content.size,
+	    .type = Http2FrameTypeData,
+	    .flags = frame.is_end // NOLINT(readability-implicit-bool-conversion)
+	                 ? Http2DataFrameFlagEndStream
+	                 : 0,
+	    .stream_identifier = frame.identifier,
 	};
 
 	const GenericResult result = http2_send_raw_frame(descriptor, header, frame.content);
@@ -450,10 +450,10 @@ http2_send_headers_frame(const ConnectionDescriptor* const descriptor,
 	}
 
 	Http2RawHeader header = {
-		.length = (uint32_t)frame.block_fragment.size,
-		.type = Http2FrameTypeHeaders,
-		.flags = flags,
-		.stream_identifier = frame.identifier,
+	    .length = (uint32_t)frame.block_fragment.size,
+	    .type = Http2FrameTypeHeaders,
+	    .flags = flags,
+	    .stream_identifier = frame.identifier,
 	};
 
 	const GenericResult result = http2_send_raw_frame(descriptor, header, frame.block_fragment);
@@ -474,12 +474,12 @@ NODISCARD static GenericResult
 http2_send_continuation_frame(const ConnectionDescriptor* const descriptor,
                               const Http2ContinuationFrame frame) {
 	Http2RawHeader header = {
-		.length = (uint32_t)frame.block_fragment.size,
-		.type = Http2FrameTypeContinuation,
-		.flags = frame.end_headers ? // NOLINT(readability-implicit-bool-conversion)
-		             Http2ContinuationFrameFlagEndHeaders
-		                           : 0,
-		.stream_identifier = frame.identifier,
+	    .length = (uint32_t)frame.block_fragment.size,
+	    .type = Http2FrameTypeContinuation,
+	    .flags = frame.end_headers ? // NOLINT(readability-implicit-bool-conversion)
+	                 Http2ContinuationFrameFlagEndHeaders
+	                               : 0,
+	    .stream_identifier = frame.identifier,
 	};
 
 	const GenericResult result = http2_send_raw_frame(descriptor, header, frame.block_fragment);
@@ -494,11 +494,11 @@ NODISCARD GenericResult http2_send_connection_error(const ConnectionDescriptor* 
 
 	if(tstr_static_is_null(error)) {
 		return http2_send_connection_error_with_data(descriptor, context, error_code,
-		                                             (ReadonlyBuffer){ .data = NULL, .size = 0 });
+		                                             (ReadonlyBuffer){.data = NULL, .size = 0});
 	};
 
 	return http2_send_connection_error_with_data(
-	    descriptor, context, error_code, (ReadonlyBuffer){ .data = error.ptr, .size = error.len });
+	    descriptor, context, error_code, (ReadonlyBuffer){.data = error.ptr, .size = error.len});
 }
 
 NODISCARD GenericResult http2_send_connection_error_with_data(
@@ -514,8 +514,8 @@ NODISCARD GenericResult http2_send_stream_error(const ConnectionDescriptor* desc
                                                 Http2Identifier stream_identifier) {
 
 	Http2RstStreamFrame frame = {
-		.error_code = error_code,
-		.identifier = stream_identifier,
+	    .error_code = error_code,
+	    .identifier = stream_identifier,
 	};
 
 	return http2_send_rst_stream_frame(descriptor, frame);
@@ -645,12 +645,12 @@ NODISCARD static Http2FrameResult parse_http2_data_frame(BufferedReader* const r
 	}
 
 	const Http2DataFrame data_frame = {
-		.content = frame_data_result,
-		.is_end = (http2_raw_header.flags & Http2DataFrameFlagEndStream) != 0,
-		.identifier = http2_raw_header.stream_identifier,
+	    .content = frame_data_result,
+	    .is_end = (http2_raw_header.flags & Http2DataFrameFlagEndStream) != 0,
+	    .identifier = http2_raw_header.stream_identifier,
 	};
 
-	Http2Frame frame = { .type = Http2FrameTypeData, .value = { .data = data_frame } };
+	Http2Frame frame = {.type = Http2FrameTypeData, .value = {.data = data_frame}};
 
 	return new_http2_frame_result_ok(frame);
 }
@@ -673,9 +673,9 @@ get_http2_priority_info_from_raw_data(const ReadonlyBuffer raw_data) {
 	uint8_t weight = priority_data_raw[4];
 
 	Http2FramePriority priority = {
-		.exclusive = exclusive,
-		.dependency_identifier = dependency_identifier,
-		.weight = weight,
+	    .exclusive = exclusive,
+	    .dependency_identifier = dependency_identifier,
+	    .weight = weight,
 	};
 
 	return priority;
@@ -685,9 +685,9 @@ get_http2_priority_info_from_raw_data(const ReadonlyBuffer raw_data) {
 #define DEFAULT_STREAM_PRIORITY_WEIGHT 16
 
 #define DEFAULT_STREAM_PRIORITY_EXT(identifier) \
-	((Http2FramePriority){ .exclusive = false, \
-	                       .dependency_identifier = (identifier), \
-	                       .weight = DEFAULT_STREAM_PRIORITY_WEIGHT })
+	((Http2FramePriority){.exclusive = false, \
+	                      .dependency_identifier = (identifier), \
+	                      .weight = DEFAULT_STREAM_PRIORITY_WEIGHT})
 
 #define DEFAULT_STREAM_PRIORITY DEFAULT_STREAM_PRIORITY_EXT(0x00)
 
@@ -759,9 +759,8 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 	}
 
 	Http2FramePriorityOptional priority_opt = {
-		.has_priority = (http2_raw_header.flags & Http2HeadersFrameFlagPriority) != 0,
-		.priority = DEFAULT_STREAM_PRIORITY
-	};
+	    .has_priority = (http2_raw_header.flags & Http2HeadersFrameFlagPriority) != 0,
+	    .priority = DEFAULT_STREAM_PRIORITY};
 
 	if(priority_opt.has_priority) {
 		if(payload_length < HTTP2_PRIORITY_INFO_SIZE) {
@@ -854,14 +853,14 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 	}
 
 	Http2HeadersFrame headers_frame = {
-		.priority_opt = priority_opt,
-		.block_fragment = block_fragment_result,
-		.identifier = http2_raw_header.stream_identifier,
-		.end_stream = (http2_raw_header.flags & Http2HeadersFrameFlagEndStream) != 0,
-		.end_headers = (http2_raw_header.flags & Http2HeadersFrameFlagEndHeaders) != 0,
+	    .priority_opt = priority_opt,
+	    .block_fragment = block_fragment_result,
+	    .identifier = http2_raw_header.stream_identifier,
+	    .end_stream = (http2_raw_header.flags & Http2HeadersFrameFlagEndStream) != 0,
+	    .end_headers = (http2_raw_header.flags & Http2HeadersFrameFlagEndHeaders) != 0,
 	};
 
-	Http2Frame frame = { .type = Http2FrameTypeHeaders, .value = { .headers = headers_frame } };
+	Http2Frame frame = {.type = Http2FrameTypeHeaders, .value = {.headers = headers_frame}};
 
 	return new_http2_frame_result_ok(frame);
 }
@@ -924,13 +923,13 @@ NODISCARD static Http2FrameResult parse_http2_priority_frame(BufferedReader* con
 	Http2FramePriority priority = get_http2_priority_info_from_raw_data(priority_data);
 
 	Http2PriorityFrame priority_frame = {
-		.priority = priority,
-		.identifier = http2_raw_header.stream_identifier,
+	    .priority = priority,
+	    .identifier = http2_raw_header.stream_identifier,
 	};
 
 	Http2Frame frame = {
-		.type = Http2FrameTypePriority,
-		.value = { .priority = priority_frame },
+	    .type = Http2FrameTypePriority,
+	    .value = {.priority = priority_frame},
 	};
 
 	return new_http2_frame_result_ok(frame);
@@ -994,13 +993,13 @@ NODISCARD static Http2FrameResult parse_http2_rst_stream_frame(BufferedReader* c
 	const uint32_t error_code = deserialize_u32_be_to_host((const uint8_t*)error_code_data.data);
 
 	Http2RstStreamFrame rst_stream_frame = {
-		.error_code = error_code,
-		.identifier = http2_raw_header.stream_identifier,
+	    .error_code = error_code,
+	    .identifier = http2_raw_header.stream_identifier,
 	};
 
 	Http2Frame frame = {
-		.type = Http2FrameTypeRstStream,
-		.value = { .rst_stream = rst_stream_frame },
+	    .type = Http2FrameTypeRstStream,
+	    .value = {.rst_stream = rst_stream_frame},
 	};
 
 	return new_http2_frame_result_ok(frame);
@@ -1023,8 +1022,8 @@ NODISCARD static Http2FrameResult parse_raw_http2_settings_frame(const SizedBuff
                                                                  const bool ack) {
 
 	Http2SettingsFrame settings_frame = {
-		.ack = ack,
-		.entries = TVEC_EMPTY(Http2SettingSingleValue),
+	    .ack = ack,
+	    .entries = TVEC_EMPTY(Http2SettingSingleValue),
 	};
 
 	if((input.size % HTTP2_SETTINGS_FRAME_SINGLE_SIZE) != 0) {
@@ -1109,7 +1108,7 @@ NODISCARD static Http2FrameResult parse_raw_http2_settings_frame(const SizedBuff
 				}
 			}
 
-			Http2SettingSingleValue entry = { .identifier = identifier, .value = value };
+			Http2SettingSingleValue entry = {.identifier = identifier, .value = value};
 
 			const TvecResult push_res =
 			    TVEC_PUSH(Http2SettingSingleValue, &settings_frame.entries, entry);
@@ -1121,10 +1120,10 @@ NODISCARD static Http2FrameResult parse_raw_http2_settings_frame(const SizedBuff
 		}
 	}
 
-	Http2Frame frame = { .type = Http2FrameTypeSettings,
-		                 .value = {
-		                     .settings = settings_frame,
-		                 } };
+	Http2Frame frame = {.type = Http2FrameTypeSettings,
+	                    .value = {
+	                        .settings = settings_frame,
+	                    }};
 
 	return new_http2_frame_result_ok(frame);
 }
@@ -1166,14 +1165,14 @@ NODISCARD static Http2FrameResult parse_http2_settings_frame(BufferedReader* con
 			return new_http2_frame_result_error(error);
 		}
 
-		Http2Frame frame = { .type = Http2FrameTypeSettings,
-			                 .value = {
-			                     .settings =
-			                         (Http2SettingsFrame){
-			                             .ack = ack,
-			                             .entries = TVEC_EMPTY(Http2SettingSingleValue),
-			                         },
-			                 } };
+		Http2Frame frame = {.type = Http2FrameTypeSettings,
+		                    .value = {
+		                        .settings =
+		                            (Http2SettingsFrame){
+		                                .ack = ack,
+		                                .entries = TVEC_EMPTY(Http2SettingSingleValue),
+		                            },
+		                    }};
 		return new_http2_frame_result_ok(frame);
 	}
 
@@ -1386,16 +1385,16 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 	}
 
 	Http2PushPromiseFrame push_promise_frame = {
-		.promised_stream_identifier = promised_stream_identifier,
-		.block_fragment = block_fragment_result,
-		.identifier = http2_raw_header.stream_identifier,
-		.end_headers = (http2_raw_header.flags & Http2PushPromiseFrameFlagEndHeaders) != 0,
+	    .promised_stream_identifier = promised_stream_identifier,
+	    .block_fragment = block_fragment_result,
+	    .identifier = http2_raw_header.stream_identifier,
+	    .end_headers = (http2_raw_header.flags & Http2PushPromiseFrameFlagEndHeaders) != 0,
 	};
 
-	Http2Frame frame = { .type = Http2FrameTypePushPromise,
-		                 .value = {
-		                     .push_promise = push_promise_frame,
-		                 } };
+	Http2Frame frame = {.type = Http2FrameTypePushPromise,
+	                    .value = {
+	                        .push_promise = push_promise_frame,
+	                    }};
 
 	return new_http2_frame_result_ok(frame);
 }
@@ -1457,13 +1456,13 @@ NODISCARD static Http2FrameResult parse_http2_ping_frame(BufferedReader* const r
 	}
 
 	Http2PingFrame ping_frame = {
-		.ack = (http2_raw_header.flags & Http2PingFrameFlagAck) != 0,
-		.opaque_data = opaque_data,
+	    .ack = (http2_raw_header.flags & Http2PingFrameFlagAck) != 0,
+	    .opaque_data = opaque_data,
 	};
 
 	Http2Frame frame = {
-		.type = Http2FrameTypePing,
-		.value = { .ping = ping_frame },
+	    .type = Http2FrameTypePing,
+	    .value = {.ping = ping_frame},
 	};
 
 	return new_http2_frame_result_ok(frame);
@@ -1532,7 +1531,7 @@ NODISCARD static Http2FrameResult parse_http2_goaway_frame(BufferedReader* const
 
 	uint32_t error_code = deserialize_u32_be_to_host(data + sizeof(last_stream_id));
 
-	SizedBuffer additional_debug_data = { .data = NULL, .size = 0 };
+	SizedBuffer additional_debug_data = {.data = NULL, .size = 0};
 
 	if(additional_data_size > 0) {
 
@@ -1562,15 +1561,15 @@ NODISCARD static Http2FrameResult parse_http2_goaway_frame(BufferedReader* const
 	}
 
 	Http2GoawayFrame goaway_frame = {
-		.last_stream_id = last_stream_id,
-		.error_code = error_code,
-		.additional_debug_data = additional_debug_data,
+	    .last_stream_id = last_stream_id,
+	    .error_code = error_code,
+	    .additional_debug_data = additional_debug_data,
 	};
 
-	Http2Frame frame = { .type = Http2FrameTypeGoaway,
-		                 .value = {
-		                     .goaway = goaway_frame,
-		                 } };
+	Http2Frame frame = {.type = Http2FrameTypeGoaway,
+	                    .value = {
+	                        .goaway = goaway_frame,
+	                    }};
 
 	return new_http2_frame_result_ok(frame);
 }
@@ -1628,14 +1627,14 @@ NODISCARD static Http2FrameResult parse_http2_window_update_frame(BufferedReader
 	const uint32_t window_size_increment = deserialize_u32_be_to_host(data) & 0x7fffffffULL;
 
 	Http2WindowUpdateFrame window_update_frame = {
-		.window_size_increment = window_size_increment,
-		.identifier = http2_raw_header.stream_identifier,
+	    .window_size_increment = window_size_increment,
+	    .identifier = http2_raw_header.stream_identifier,
 	};
 
-	Http2Frame frame = { .type = Http2FrameTypeWindowUpdate,
-		                 .value = {
-		                     .window_update = window_update_frame,
-		                 } };
+	Http2Frame frame = {.type = Http2FrameTypeWindowUpdate,
+	                    .value = {
+	                        .window_update = window_update_frame,
+	                    }};
 
 	return new_http2_frame_result_ok(frame);
 }
@@ -1695,13 +1694,13 @@ NODISCARD static Http2FrameResult parse_http2_continuation_frame(BufferedReader*
 	}
 
 	Http2ContinuationFrame continuation_frame = {
-		.block_fragment = block_fragment_result,
-		.identifier = http2_raw_header.stream_identifier,
-		.end_headers = (http2_raw_header.flags & Http2ContinuationFrameFlagEndHeaders) != 0,
+	    .block_fragment = block_fragment_result,
+	    .identifier = http2_raw_header.stream_identifier,
+	    .end_headers = (http2_raw_header.flags & Http2ContinuationFrameFlagEndHeaders) != 0,
 	};
 
-	Http2Frame frame = { .type = Http2FrameTypeContinuation,
-		                 .value = { .continuation = continuation_frame } };
+	Http2Frame frame = {.type = Http2FrameTypeContinuation,
+	                    .value = {.continuation = continuation_frame}};
 
 	return new_http2_frame_result_ok(frame);
 }
@@ -1949,61 +1948,59 @@ NODISCARD static Http2FrameCategory get_http2_frame_category(const Http2Frame fr
 		case Http2FrameTypeData: {
 			const Http2DataFrame data_frame = frame.value.data;
 
-			return (Http2FrameCategory){ .is_associated_with_stream = true,
-				                         .value = { .stream_identifier = data_frame.identifier } };
+			return (Http2FrameCategory){.is_associated_with_stream = true,
+			                            .value = {.stream_identifier = data_frame.identifier}};
 		}
 		case Http2FrameTypeHeaders: {
 			const Http2HeadersFrame headers_frame = frame.value.headers;
 
-			return (
-			    Http2FrameCategory){ .is_associated_with_stream = true,
-				                     .value = { .stream_identifier = headers_frame.identifier } };
+			return (Http2FrameCategory){.is_associated_with_stream = true,
+			                            .value = {.stream_identifier = headers_frame.identifier}};
 		}
 		case Http2FrameTypePriority: {
 			const Http2PriorityFrame priority_frame = frame.value.priority;
 
-			return (
-			    Http2FrameCategory){ .is_associated_with_stream = true,
-				                     .value = { .stream_identifier = priority_frame.identifier } };
+			return (Http2FrameCategory){.is_associated_with_stream = true,
+			                            .value = {.stream_identifier = priority_frame.identifier}};
 		}
 		case Http2FrameTypeRstStream: {
 			const Http2RstStreamFrame rst_stream_frame = frame.value.rst_stream;
 
-			return (Http2FrameCategory){ .is_associated_with_stream = true,
-				                         .value = { .stream_identifier =
-				                                        rst_stream_frame.identifier } };
+			return (Http2FrameCategory){
+			    .is_associated_with_stream = true,
+			    .value = {.stream_identifier = rst_stream_frame.identifier}};
 		}
 		case Http2FrameTypeSettings: {
-			return (Http2FrameCategory){ .is_associated_with_stream = false };
+			return (Http2FrameCategory){.is_associated_with_stream = false};
 		}
 		case Http2FrameTypePushPromise: {
 			const Http2PushPromiseFrame push_promise_frame = frame.value.push_promise;
 
-			return (Http2FrameCategory){ .is_associated_with_stream = true,
-				                         .value = { .stream_identifier =
-				                                        push_promise_frame.identifier } };
+			return (Http2FrameCategory){
+			    .is_associated_with_stream = true,
+			    .value = {.stream_identifier = push_promise_frame.identifier}};
 		}
 		case Http2FrameTypePing:
 		case Http2FrameTypeGoaway: {
-			return (Http2FrameCategory){ .is_associated_with_stream = false };
+			return (Http2FrameCategory){.is_associated_with_stream = false};
 		}
 		case Http2FrameTypeWindowUpdate: {
 			const Http2WindowUpdateFrame window_update_frame = frame.value.window_update;
 
 			if(window_update_frame.identifier.identifier == 0) {
-				return (Http2FrameCategory){ .is_associated_with_stream = false };
+				return (Http2FrameCategory){.is_associated_with_stream = false};
 			}
 
-			return (Http2FrameCategory){ .is_associated_with_stream = true,
-				                         .value = { .stream_identifier =
-				                                        window_update_frame.identifier } };
+			return (Http2FrameCategory){
+			    .is_associated_with_stream = true,
+			    .value = {.stream_identifier = window_update_frame.identifier}};
 		}
 		case Http2FrameTypeContinuation: {
 			const Http2ContinuationFrame continuation_frame = frame.value.continuation;
 
-			return (Http2FrameCategory){ .is_associated_with_stream = true,
-				                         .value = { .stream_identifier =
-				                                        continuation_frame.identifier } };
+			return (Http2FrameCategory){
+			    .is_associated_with_stream = true,
+			    .value = {.stream_identifier = continuation_frame.identifier}};
 		}
 		default: {
 			UNREACHABLE();
@@ -2041,9 +2038,9 @@ NODISCARD static bool add_new_http2_stream(HTTP2Context* const context,
 }
 
 #define EMPTY_STREAM_HEADERS \
-	((Http2StreamHeaders){ .finished = false, .header_blocks = TVEC_EMPTY(SizedBuffer) })
+	((Http2StreamHeaders){.finished = false, .header_blocks = TVEC_EMPTY(SizedBuffer)})
 #define EMPTY_STREAM_CONTENT \
-	((Http2StreamContent){ .finished = false, .data_blocks = TVEC_EMPTY(SizedBuffer) })
+	((Http2StreamContent){.finished = false, .data_blocks = TVEC_EMPTY(SizedBuffer)})
 
 NODISCARD static bool http2_stream_add_header_block(Http2Stream* const stream,
                                                     SizedBuffer* const header_block,
@@ -2058,7 +2055,7 @@ NODISCARD static bool http2_stream_add_header_block(Http2Stream* const stream,
 		return false;
 	}
 
-	*header_block = (SizedBuffer){ .data = NULL, .size = 0 };
+	*header_block = (SizedBuffer){.data = NULL, .size = 0};
 	stream->headers.finished = finished;
 
 	return true;
@@ -2077,7 +2074,7 @@ NODISCARD static bool http2_stream_add_content_block(Http2Stream* const stream,
 		return false;
 	}
 
-	*content_block = (SizedBuffer){ .data = NULL, .size = 0 };
+	*content_block = (SizedBuffer){.data = NULL, .size = 0};
 	stream->end_stream = end_stream;
 
 	return true;
@@ -2155,11 +2152,12 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				http2_close_stream_by_identifier(context, stream_identifier);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = {
-						.is_connection_error = false,
-						.message = error,
-					} },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error =
+				                  {
+				                      .is_connection_error = false,
+				                      .message = error,
+				                  }},
 				};
 			}
 
@@ -2172,8 +2170,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				UNUSED(_);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = true, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = true, .message = error}},
 				};
 			}
 
@@ -2187,8 +2185,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				http2_close_stream(stream);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = false, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = false, .message = error}},
 				};
 			}
 
@@ -2202,8 +2200,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				http2_close_stream(stream);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = false, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = false, .message = error}},
 				};
 			}
 
@@ -2211,13 +2209,13 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 			// doesn't clear the buffer!
 			if(!http2_stream_add_content_block(stream, &(data_frame->content),
 			                                   data_frame->is_end)) {
-				return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeError,
-					                              .value = {
-					                                  .error = { .is_connection_error = true,
-					                                             .message = TSTR_STATIC_LIT(
-					                                                 "stream content block add "
-					                                                 "error") },
-					                              } };
+				return (Http2ProcessFrameResult){
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {
+				        .error = {.is_connection_error = true,
+				                  .message = TSTR_STATIC_LIT("stream content block add "
+				                                             "error")},
+				    }};
 			}
 
 			if(stream->end_stream) {
@@ -2225,16 +2223,15 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				// TODO(Totto): maybe set some special flag or state in the stream?
 				stream->state = Http2StreamStateHalfClosed;
 
-				return (Http2ProcessFrameResult){ .type =
-					                                  Http2ProcessFrameResultTypeNewFinishedRequest,
-					                              .value = {
-					                                  .request =
-					                                      (Http2ProcessFrameFinishedRequest){
-					                                          .identifier = stream_identifier },
-					                              } };
+				return (Http2ProcessFrameResult){
+				    .type = Http2ProcessFrameResultTypeNewFinishedRequest,
+				    .value = {
+				        .request =
+				            (Http2ProcessFrameFinishedRequest){.identifier = stream_identifier},
+				    }};
 			}
 
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeOk };
+			return (Http2ProcessFrameResult){.type = Http2ProcessFrameResultTypeOk};
 		}
 		case Http2FrameTypeHeaders: {
 			Http2HeadersFrame* headers_frame = &(frame->value.headers);
@@ -2249,8 +2246,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				http2_close_stream_by_identifier(context, stream_identifier);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = false, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = false, .message = error}},
 				};
 			}
 
@@ -2266,8 +2263,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				http2_close_stream_by_identifier(context, stream_identifier);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = false, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = false, .message = error}},
 				};
 			}
 
@@ -2276,11 +2273,11 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 			if(stream == NULL) {
 
 				Http2Stream new_stream = {
-					.state = Http2StreamStateOpen,
-					.headers = EMPTY_STREAM_HEADERS,
-					.content = EMPTY_STREAM_CONTENT,
-					.end_stream = headers_frame->end_stream,
-					.priority = DEFAULT_STREAM_PRIORITY,
+				    .state = Http2StreamStateOpen,
+				    .headers = EMPTY_STREAM_HEADERS,
+				    .content = EMPTY_STREAM_CONTENT,
+				    .end_stream = headers_frame->end_stream,
+				    .priority = DEFAULT_STREAM_PRIORITY,
 				};
 
 				if(headers_frame->priority_opt.has_priority) {
@@ -2288,12 +2285,12 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				}
 
 				if(!add_new_http2_stream(context, stream_identifier, new_stream)) {
-					return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeError,
-						                              .value = {
-						                                  .error = { .is_connection_error = true,
-						                                             .message = TSTR_STATIC_LIT(
-						                                                 "stream insert error") },
-						                              } };
+					return (Http2ProcessFrameResult){
+					    .type = Http2ProcessFrameResultTypeError,
+					    .value = {
+					        .error = {.is_connection_error = true,
+					                  .message = TSTR_STATIC_LIT("stream insert error")},
+					    }};
 				}
 
 				stream = get_http2_stream(context, stream_identifier);
@@ -2306,8 +2303,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 					UNUSED(_);
 
 					return (Http2ProcessFrameResult){
-						.type = Http2ProcessFrameResultTypeError,
-						.value = { .error = { .is_connection_error = true, .message = error } },
+					    .type = Http2ProcessFrameResultTypeError,
+					    .value = {.error = {.is_connection_error = true, .message = error}},
 					};
 				}
 			} else {
@@ -2330,8 +2327,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 					http2_close_stream(stream);
 
 					return (Http2ProcessFrameResult){
-						.type = Http2ProcessFrameResultTypeError,
-						.value = { .error = { .is_connection_error = false, .message = error } },
+					    .type = Http2ProcessFrameResultTypeError,
+					    .value = {.error = {.is_connection_error = false, .message = error}},
 					};
 				}
 			}
@@ -2340,13 +2337,12 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 			// doesn't clear the buffer!
 			if(!http2_stream_add_header_block(stream, &(headers_frame->block_fragment),
 			                                  headers_frame->end_headers)) {
-				return (
-				    Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeError,
-					                          .value = {
-					                              .error = { .is_connection_error = true,
-					                                         .message = TSTR_STATIC_LIT(
-					                                             "stream header block add error") },
-					                          } };
+				return (Http2ProcessFrameResult){
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {
+				        .error = {.is_connection_error = true,
+				                  .message = TSTR_STATIC_LIT("stream header block add error")},
+				    }};
 			}
 
 			// NOTE: headers frames can end a stream, if this header frame has set the
@@ -2357,16 +2353,15 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				// TODO(Totto): maybe set some special flag or state in the stream?
 				stream->state = Http2StreamStateHalfClosed;
 
-				return (Http2ProcessFrameResult){ .type =
-					                                  Http2ProcessFrameResultTypeNewFinishedRequest,
-					                              .value = {
-					                                  .request =
-					                                      (Http2ProcessFrameFinishedRequest){
-					                                          .identifier = stream_identifier },
-					                              } };
+				return (Http2ProcessFrameResult){
+				    .type = Http2ProcessFrameResultTypeNewFinishedRequest,
+				    .value = {
+				        .request =
+				            (Http2ProcessFrameFinishedRequest){.identifier = stream_identifier},
+				    }};
 			}
 
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeOk };
+			return (Http2ProcessFrameResult){.type = Http2ProcessFrameResultTypeOk};
 		}
 		case Http2FrameTypePriority: {
 			const Http2PriorityFrame priority_frame = frame->value.priority;
@@ -2376,26 +2371,26 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 			if(stream == NULL) {
 
 				Http2Stream new_stream = {
-					.state = Http2StreamStateIdle,
-					.headers = EMPTY_STREAM_HEADERS,
-					.content = EMPTY_STREAM_CONTENT,
-					.end_stream = false,
-					.priority = priority_frame.priority,
+				    .state = Http2StreamStateIdle,
+				    .headers = EMPTY_STREAM_HEADERS,
+				    .content = EMPTY_STREAM_CONTENT,
+				    .end_stream = false,
+				    .priority = priority_frame.priority,
 				};
 
 				if(!add_new_http2_stream(context, stream_identifier, new_stream)) {
-					return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeError,
-						                              .value = {
-						                                  .error = { .is_connection_error = true,
-						                                             .message = TSTR_STATIC_LIT(
-						                                                 "stream insert error") },
-						                              } };
+					return (Http2ProcessFrameResult){
+					    .type = Http2ProcessFrameResultTypeError,
+					    .value = {
+					        .error = {.is_connection_error = true,
+					                  .message = TSTR_STATIC_LIT("stream insert error")},
+					    }};
 				}
 			} else {
 				stream->priority = priority_frame.priority;
 			}
 
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeOk };
+			return (Http2ProcessFrameResult){.type = Http2ProcessFrameResultTypeOk};
 		}
 		case Http2FrameTypeRstStream: {
 			const Http2RstStreamFrame rst_stream_frame = frame->value.rst_stream;
@@ -2415,8 +2410,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				http2_close_stream_by_identifier(context, stream_identifier);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = false, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = false, .message = error}},
 				};
 			}
 
@@ -2429,8 +2424,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				UNUSED(_);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = true, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = true, .message = error}},
 				};
 			}
 
@@ -2440,7 +2435,7 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				stream->state = Http2StreamStateHalfClosed;
 			}
 
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeOk };
+			return (Http2ProcessFrameResult){.type = Http2ProcessFrameResultTypeOk};
 		}
 		case Http2FrameTypePushPromise: {
 			Http2PushPromiseFrame* push_promise_frame = &(frame->value.push_promise);
@@ -2455,17 +2450,17 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				http2_close_stream_by_identifier(context, stream_identifier);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = false, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = false, .message = error}},
 				};
 			}
 
 			Http2Stream new_stream = {
-				.state = Http2StreamStateReserved,
-				.headers = EMPTY_STREAM_HEADERS,
-				.content = EMPTY_STREAM_CONTENT,
-				.end_stream = false,
-				.priority = DEFAULT_STREAM_PRIORITY_EXT(stream_identifier.identifier),
+			    .state = Http2StreamStateReserved,
+			    .headers = EMPTY_STREAM_HEADERS,
+			    .content = EMPTY_STREAM_CONTENT,
+			    .end_stream = false,
+			    .priority = DEFAULT_STREAM_PRIORITY_EXT(stream_identifier.identifier),
 			};
 
 			if(push_promise_frame->block_fragment.size > 0) {
@@ -2473,28 +2468,28 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				// freeing doesn't clear the buffer!
 				if(!http2_stream_add_header_block(&new_stream, &push_promise_frame->block_fragment,
 				                                  push_promise_frame->end_headers)) {
-					return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeError,
-						                              .value = {
-						                                  .error = { .is_connection_error = true,
-						                                             .message = TSTR_STATIC_LIT(
-						                                                 "stream header "
-						                                                 "block add error") },
-						                              } };
+					return (Http2ProcessFrameResult){
+					    .type = Http2ProcessFrameResultTypeError,
+					    .value = {
+					        .error = {.is_connection_error = true,
+					                  .message = TSTR_STATIC_LIT("stream header "
+					                                             "block add error")},
+					    }};
 				}
 			}
 
 			if(!add_new_http2_stream(context, push_promise_frame->promised_stream_identifier,
 			                         new_stream)) {
-				return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeError,
-					                              .value = {
-					                                  .error = { .is_connection_error = true,
-					                                             .message = TSTR_STATIC_LIT(
-					                                                 "stream insert error") },
-					                              } };
+				return (Http2ProcessFrameResult){
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {
+				        .error = {.is_connection_error = true,
+				                  .message = TSTR_STATIC_LIT("stream insert error")},
+				    }};
 			}
 
 			// NOTE: push promises can newer end a stream!
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeOk };
+			return (Http2ProcessFrameResult){.type = Http2ProcessFrameResultTypeOk};
 		}
 		case Http2FrameTypeWindowUpdate: {
 			const Http2WindowUpdateFrame window_update_frame = frame->value.window_update;
@@ -2502,7 +2497,7 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 			// also for the entire connection)
 			UNUSED(window_update_frame);
 
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeOk };
+			return (Http2ProcessFrameResult){.type = Http2ProcessFrameResultTypeOk};
 		}
 		case Http2FrameTypeContinuation: {
 			Http2ContinuationFrame* continuation_frame = &(frame->value.continuation);
@@ -2517,8 +2512,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				http2_close_stream_by_identifier(context, stream_identifier);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = false, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = false, .message = error}},
 				};
 			}
 
@@ -2531,8 +2526,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				UNUSED(_);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = true, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = true, .message = error}},
 				};
 			}
 
@@ -2546,8 +2541,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				http2_close_stream(stream);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = false, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = false, .message = error}},
 				};
 			}
 
@@ -2561,21 +2556,23 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				http2_close_stream(stream);
 
 				return (Http2ProcessFrameResult){
-					.type = Http2ProcessFrameResultTypeError,
-					.value = { .error = { .is_connection_error = false, .message = error } },
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {.error = {.is_connection_error = false, .message = error}},
 				};
 			}
 			// this pushes the block, sets it in the frame to NULL, so that the frame freeing
 			// doesn't clear the buffer!
 			if(!http2_stream_add_header_block(stream, &continuation_frame->block_fragment,
 			                                  continuation_frame->end_headers)) {
-				return (
-				    Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeError,
-					                          .value = {
-					                              .error = { .is_connection_error = true,
-					                                         .message =
-					                                             TSTR_STATIC_LIT("stream header block add error") ,},
-					                          } };
+				return (Http2ProcessFrameResult){
+				    .type = Http2ProcessFrameResultTypeError,
+				    .value = {
+				        .error =
+				            {
+				                .is_connection_error = true,
+				                .message = TSTR_STATIC_LIT("stream header block add error"),
+				            },
+				    }};
 			}
 
 			// NOTE: continuation frames can end a stream, if the starting header frame has set
@@ -2586,35 +2583,34 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				// TODO(Totto): maybe set some special flag or state in the stream?
 				stream->state = Http2StreamStateHalfClosed;
 
-				return (Http2ProcessFrameResult){ .type =
-					                                  Http2ProcessFrameResultTypeNewFinishedRequest,
-					                              .value = {
-					                                  .request =
-					                                      (Http2ProcessFrameFinishedRequest){
-					                                          .identifier = stream_identifier },
-					                              } };
+				return (Http2ProcessFrameResult){
+				    .type = Http2ProcessFrameResultTypeNewFinishedRequest,
+				    .value = {
+				        .request =
+				            (Http2ProcessFrameFinishedRequest){.identifier = stream_identifier},
+				    }};
 			}
 
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeOk };
+			return (Http2ProcessFrameResult){.type = Http2ProcessFrameResultTypeOk};
 		}
 		case Http2FrameTypeSettings:
 		case Http2FrameTypePing:
 		case Http2FrameTypeGoaway: {
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeError,
-				                              .value = {
-				                                  .error = { .is_connection_error = true,
-				                                             .message = TSTR_STATIC_LIT(
-				                                                 "invalid frame type to "
-				                                                 "process for a stream") },
-				                              } };
+			return (Http2ProcessFrameResult){
+			    .type = Http2ProcessFrameResultTypeError,
+			    .value = {
+			        .error = {.is_connection_error = true,
+			                  .message = TSTR_STATIC_LIT("invalid frame type to "
+			                                             "process for a stream")},
+			    }};
 		}
 		default: {
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeError,
-				                              .value = {
-				                                  .error = { .is_connection_error = true,
-				                                             .message = TSTR_STATIC_LIT(
-				                                                 "unkown frame type to process") },
-				                              } };
+			return (Http2ProcessFrameResult){
+			    .type = Http2ProcessFrameResultTypeError,
+			    .value = {
+			        .error = {.is_connection_error = true,
+			                  .message = TSTR_STATIC_LIT("unkown frame type to process")},
+			    }};
 		}
 	}
 }
@@ -2630,35 +2626,33 @@ process_http2_frame_for_connection(HTTP2Context* const context, const Http2Frame
 			if(!settings_frame.ack) {
 				http2_apply_settings_frame(context, settings_frame);
 				Http2SettingsFrame frame_to_send = {
-					.ack = true,
-					.entries = TVEC_EMPTY(Http2SettingSingleValue),
+				    .ack = true,
+				    .entries = TVEC_EMPTY(Http2SettingSingleValue),
 				};
 				const GenericResult _ = http2_send_settings_frame(descriptor, frame_to_send);
 				UNUSED(_);
 			}
 
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeOk };
+			return (Http2ProcessFrameResult){.type = Http2ProcessFrameResultTypeOk};
 		}
 
 		case Http2FrameTypePing: {
 			const Http2PingFrame ping_frame = frame->value.ping;
 
 			if(!ping_frame.ack) {
-				Http2PingFrame frame_to_send = { .ack = true,
-					                             .opaque_data = ping_frame.opaque_data };
+				Http2PingFrame frame_to_send = {.ack = true, .opaque_data = ping_frame.opaque_data};
 
 				const GenericResult _ = http2_send_ping_frame(descriptor, frame_to_send);
 				UNUSED(_);
 			}
 
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeOk };
+			return (Http2ProcessFrameResult){.type = Http2ProcessFrameResultTypeOk};
 		}
 		case Http2FrameTypeGoaway: {
 			const Http2GoawayFrame goaway_frame = frame->value.goaway;
 
-			context->state.state =
-			    (Http2State){ .type = Http2StateTypeClosed,
-				              .value = { .closed_reason = goaway_frame.error_code } };
+			context->state.state = (Http2State){
+			    .type = Http2StateTypeClosed, .value = {.closed_reason = goaway_frame.error_code}};
 
 			if(goaway_frame.error_code != Http2ErrorCodeNoError) {
 
@@ -2670,7 +2664,7 @@ process_http2_frame_for_connection(HTTP2Context* const context, const Http2Frame
 				}
 			}
 
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeCloseConnection };
+			return (Http2ProcessFrameResult){.type = Http2ProcessFrameResultTypeCloseConnection};
 		}
 		case Http2FrameTypeWindowUpdate: {
 			const Http2WindowUpdateFrame window_update_frame = frame->value.window_update;
@@ -2679,7 +2673,7 @@ process_http2_frame_for_connection(HTTP2Context* const context, const Http2Frame
 			// TODO(Totto): use this frame (it is for the entire connection)
 			UNUSED(window_update_frame);
 
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeOk };
+			return (Http2ProcessFrameResult){.type = Http2ProcessFrameResultTypeOk};
 		}
 		case Http2FrameTypeData:
 		case Http2FrameTypeHeaders:
@@ -2687,22 +2681,21 @@ process_http2_frame_for_connection(HTTP2Context* const context, const Http2Frame
 		case Http2FrameTypeRstStream:
 		case Http2FrameTypePushPromise:
 		case Http2FrameTypeContinuation: {
-			return (
-			    Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeError,
-				                          .value = {
-				                              .error = { .is_connection_error = true,
-				                                         .message = TSTR_STATIC_LIT(
-				                                             "invalid frame type to process for "
-				                                             "a connection") },
-				                          } };
+			return (Http2ProcessFrameResult){
+			    .type = Http2ProcessFrameResultTypeError,
+			    .value = {
+			        .error = {.is_connection_error = true,
+			                  .message = TSTR_STATIC_LIT("invalid frame type to process for "
+			                                             "a connection")},
+			    }};
 		}
 		default: {
-			return (Http2ProcessFrameResult){ .type = Http2ProcessFrameResultTypeError,
-				                              .value = {
-				                                  .error = { .is_connection_error = true,
-				                                             TSTR_STATIC_LIT(
-				                                                 "unkown frame type to process") },
-				                              } };
+			return (Http2ProcessFrameResult){
+			    .type = Http2ProcessFrameResultTypeError,
+			    .value = {
+			        .error = {.is_connection_error = true,
+			                  TSTR_STATIC_LIT("unkown frame type to process")},
+			    }};
 		}
 	}
 }
@@ -2756,8 +2749,8 @@ NODISCARD static ConcatDataBlocksResult http2_concat_data_blocks(const DataBlock
 
 	if(size == 0) {
 		return (ConcatDataBlocksResult){
-			.is_ok = true,
-			.result = (SizedBuffer){ .data = NULL, .size = 0 },
+		    .is_ok = true,
+		    .result = (SizedBuffer){.data = NULL, .size = 0},
 		};
 	}
 
@@ -2765,8 +2758,8 @@ NODISCARD static ConcatDataBlocksResult http2_concat_data_blocks(const DataBlock
 
 	if(result.data == NULL) {
 		return (ConcatDataBlocksResult){
-			.is_ok = false,
-			.result = (SizedBuffer){ .data = NULL, .size = 0 },
+		    .is_ok = false,
+		    .result = (SizedBuffer){.data = NULL, .size = 0},
 		};
 	}
 
@@ -2783,8 +2776,8 @@ NODISCARD static ConcatDataBlocksResult http2_concat_data_blocks(const DataBlock
 	}
 
 	return (ConcatDataBlocksResult){
-		.is_ok = true,
-		.result = result,
+	    .is_ok = true,
+	    .result = result,
 	};
 }
 
@@ -2826,11 +2819,11 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 	const ConcatDataBlocksResult header_value_res = http2_concat_data_blocks(headers.header_blocks);
 
 	if(!header_value_res.is_ok) {
-		return (Http2RequestHeadersResult){ .type = Http2RequestHeadersResultTypeError,
-			                                .data = {
-			                                    .error = TSTR_STATIC_LIT(
-			                                        "error in constructing the header data"),
-			                                } };
+		return (Http2RequestHeadersResult){
+		    .type = Http2RequestHeadersResultTypeError,
+		    .data = {
+		        .error = TSTR_STATIC_LIT("error in constructing the header data"),
+		    }};
 	}
 	const SizedBuffer header_value = header_value_res.result;
 
@@ -2840,36 +2833,36 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 	free_sized_buffer(header_value);
 
 	IF_HTTP2_HPACK_DECOMPRESS_RESULT_IS_ERROR_CONST(header_result) {
-		return (Http2RequestHeadersResult){ .type = Http2RequestHeadersResultTypeError,
-			                                .data = {
-			                                    .error = error.error,
-			                                } };
+		return (Http2RequestHeadersResult){.type = Http2RequestHeadersResultTypeError,
+		                                   .data = {
+		                                       .error = error.error,
+		                                   }};
 	}
 
 	MUT HttpHeaderFields http2_headers = http2_hpack_decompress_result_get_as_ok(header_result);
 
 	HttpRequestHead result = {
-		.request_line =
-		    (HttpRequestLine){
-		        .protocol_data = { .version = HTTPProtocolVersion2,
-		                           .value = { .v2 = { .stream_identifier = stream_identifier } } },
-		        .uri =
-		            (ParsedRequestURI){
-		                .type = ParsedURITypeAbsoluteURI,
-		                .data = { .uri =
-		                              (ParsedURI){
-		                                  .authority =
-		                                      (ParsedAuthority){
-		                                          .host = tstr_null(),
-		                                          .user_info =
-		                                              (URIUserInfo){ .username = tstr_null(),
-		                                                             .password = tstr_null() },
-		                                          .port = 0 },
+	    .request_line =
+	        (HttpRequestLine){
+	            .protocol_data = {.version = HTTPProtocolVersion2,
+	                              .value = {.v2 = {.stream_identifier = stream_identifier}}},
+	            .uri =
+	                (ParsedRequestURI){
+	                    .type = ParsedURITypeAbsoluteURI,
+	                    .data = {.uri =
+	                                 (ParsedURI){
+	                                     .authority =
+	                                         (ParsedAuthority){
+	                                             .host = tstr_null(),
+	                                             .user_info =
+	                                                 (URIUserInfo){.username = tstr_null(),
+	                                                               .password = tstr_null()},
+	                                             .port = 0},
 
-		                              } },
-		            },
-		    },
-		.header_fields = TVEC_EMPTY(HttpHeaderField),
+	                                 }},
+	                },
+	        },
+	    .header_fields = TVEC_EMPTY(HttpHeaderField),
 	};
 
 	// see: https://datatracker.ietf.org/doc/html/rfc7540#section-8.1.2
@@ -2883,12 +2876,12 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 
 		if(tstr_len(&entry.key) > 0 && tstr_cstr(&entry.key)[0] == ':') {
 			if(pseudo_headers_finished) {
-				return (Http2RequestHeadersResult){ .type = Http2RequestHeadersResultTypeError,
-					                                .data = {
-					                                    .error = TSTR_STATIC_LIT(
-					                                        "pseudo header field after normal "
-					                                        "header fields"),
-					                                } };
+				return (Http2RequestHeadersResult){
+				    .type = Http2RequestHeadersResultTypeError,
+				    .data = {
+				        .error = TSTR_STATIC_LIT("pseudo header field after normal "
+				                                 "header fields"),
+				    }};
 			}
 
 			PseudoHeadersForHttp2 new_pseudo_header = PseudoHeadersForHttp2None;
@@ -2901,11 +2894,11 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 				    get_http_method_from_string(tstr_as_view(&entry.value), &success);
 
 				if(!success) {
-					return (Http2RequestHeadersResult){ .type = Http2RequestHeadersResultTypeError,
-						                                .data = {
-						                                    .error = TSTR_STATIC_LIT(
-						                                        "invalid http method"),
-						                                } };
+					return (Http2RequestHeadersResult){
+					    .type = Http2RequestHeadersResultTypeError,
+					    .data = {
+					        .error = TSTR_STATIC_LIT("invalid http method"),
+					    }};
 				}
 
 				result.request_line.method = method;
@@ -2923,23 +2916,23 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 				    parse_authority(tstr_as_view(&entry.value));
 
 				if(!authority_parse_result.ok) {
-					return (Http2RequestHeadersResult){ .type = Http2RequestHeadersResultTypeError,
-						                                .data = {
-						                                    .error = TSTR_STATIC_LIT(
-						                                        "Authority parse error: not a "
-						                                        "valid authority"),
-						                                } };
+					return (Http2RequestHeadersResult){
+					    .type = Http2RequestHeadersResultTypeError,
+					    .data = {
+					        .error = TSTR_STATIC_LIT("Authority parse error: not a "
+					                                 "valid authority"),
+					    }};
 				}
 
 				if(authority_parse_result.after.len != 0) {
 
-					return (Http2RequestHeadersResult){ .type = Http2RequestHeadersResultTypeError,
-						                                .data = {
-						                                    .error = TSTR_STATIC_LIT(
-						                                        "Authority parse error: we "
-						                                        "got more data "
-						                                        "after the authority"),
-						                                } };
+					return (Http2RequestHeadersResult){
+					    .type = Http2RequestHeadersResultTypeError,
+					    .data = {
+					        .error = TSTR_STATIC_LIT("Authority parse error: we "
+					                                 "got more data "
+					                                 "after the authority"),
+					    }};
 				}
 
 				assert(result.request_line.uri.type == ParsedURITypeAbsoluteURI);
@@ -2955,28 +2948,28 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 				new_pseudo_header = PseudoHeadersForHttp2Path;
 
 			} else if(tstr_eq_static_tstr(&entry.key, HTTP_HEADER_NAME(http2_pseudo_status))) {
-				return (Http2RequestHeadersResult){ .type = Http2RequestHeadersResultTypeError,
-					                                .data = {
-					                                    .error = TSTR_STATIC_LIT(
-					                                        "pseudo header status not allowed "
-					                                        "in request"),
-					                                } };
+				return (Http2RequestHeadersResult){
+				    .type = Http2RequestHeadersResultTypeError,
+				    .data = {
+				        .error = TSTR_STATIC_LIT("pseudo header status not allowed "
+				                                 "in request"),
+				    }};
 			} else {
-				return (Http2RequestHeadersResult){ .type = Http2RequestHeadersResultTypeError,
-					                                .data = {
-					                                    .error = TSTR_STATIC_LIT(
-					                                        "pseudo header field not recognized"),
-					                                } };
+				return (Http2RequestHeadersResult){
+				    .type = Http2RequestHeadersResultTypeError,
+				    .data = {
+				        .error = TSTR_STATIC_LIT("pseudo header field not recognized"),
+				    }};
 			}
 
 			assert(new_pseudo_header != PseudoHeadersForHttp2None && "implementation error");
 
 			if((found_pseudo_headers & new_pseudo_header) != 0) {
-				return (Http2RequestHeadersResult){ .type = Http2RequestHeadersResultTypeError,
-					                                .data = {
-					                                    .error = TSTR_STATIC_LIT(
-					                                        "duplicate pseudo header field found"),
-					                                } };
+				return (Http2RequestHeadersResult){
+				    .type = Http2RequestHeadersResultTypeError,
+				    .data = {
+				        .error = TSTR_STATIC_LIT("duplicate pseudo header field found"),
+				    }};
 			}
 
 			found_pseudo_headers =     // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
@@ -2997,18 +2990,17 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 
 	if((found_pseudo_headers & PseudoHeadersForHttp2NeededForRequest) !=
 	   PseudoHeadersForHttp2NeededForRequest) {
-		return (
-		    Http2RequestHeadersResult){ .type = Http2RequestHeadersResultTypeError,
-			                            .data = {
-			                                .error = TSTR_STATIC_LIT(
-			                                    "not all needed pseudo header fields were found"),
-			                            } };
+		return (Http2RequestHeadersResult){
+		    .type = Http2RequestHeadersResultTypeError,
+		    .data = {
+		        .error = TSTR_STATIC_LIT("not all needed pseudo header fields were found"),
+		    }};
 	}
 
-	return (Http2RequestHeadersResult){ .type = Http2RequestHeadersResultTypeOk,
-		                                .data = {
-		                                    .result = result,
-		                                } };
+	return (Http2RequestHeadersResult){.type = Http2RequestHeadersResultTypeOk,
+	                                   .data = {
+	                                       .result = result,
+	                                   }};
 }
 
 NODISCARD static HttpRequestResult
@@ -3022,15 +3014,18 @@ get_http2_request_from_finished_stream(Http2ContextState* const state,
 	if(headers_result.type != Http2RequestHeadersResultTypeOk) {
 		LOG_MESSAGE(LogLevelError, "Error in headers parsing: " TSTR_FMT "\n",
 		            TSTR_STATIC_FMT_ARGS(headers_result.data.error));
-		return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                        .value = {
-				                            .error =
-				                                (HttpRequestError){
-				                                    .is_advanced = true,
-				                                    .value = { .advanced = TSTR_STATIC_LIT("parse error in parsing http2 headers") ,}
+		return (HttpRequestResult){
+		    .type = HttpRequestResultTypeError,
+		    .value = {
+		        .error = (HttpRequestError){.is_advanced = true,
+		                                    .value =
+		                                        {
+		                                            .advanced = TSTR_STATIC_LIT(
+		                                                "parse error in parsing http2 headers"),
+		                                        }
 
-				                                },
-				                        } };
+		        },
+		    }};
 	}
 
 	const HttpRequestHead head = headers_result.data.result;
@@ -3040,30 +3035,33 @@ get_http2_request_from_finished_stream(Http2ContextState* const state,
 	if(!body_res.is_ok) {
 		free_http_request_head(head);
 
-		return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                        .value = {
-				                            .error =
-				                                (HttpRequestError){
-				                                    .is_advanced = true,
-				                                    .value = { .advanced = TSTR_STATIC_LIT("error in constructing the body data") ,}
+		return (HttpRequestResult){
+		    .type = HttpRequestResultTypeError,
+		    .value = {
+		        .error = (HttpRequestError){.is_advanced = true,
+		                                    .value =
+		                                        {
+		                                            .advanced = TSTR_STATIC_LIT(
+		                                                "error in constructing the body data"),
+		                                        }
 
-				                                },
-				                        } };
+		        },
+		    }};
 	}
 
-	const HttpRequest request = { .head = head, .body = body_res.result };
+	const HttpRequest request = {.head = head, .body = body_res.result};
 
 	const RequestSettings settings = get_request_settings(request);
 
 	const HTTPResultOk result_ok = {
-		.request = request,
-		.settings = settings,
+	    .request = request,
+	    .settings = settings,
 	};
 
-	return (HttpRequestResult){ .type = HttpRequestResultTypeOk,
-		                        .value = {
-		                            .ok = result_ok,
-		                        } };
+	return (HttpRequestResult){.type = HttpRequestResultTypeOk,
+	                           .value = {
+	                               .ok = result_ok,
+	                           }};
 }
 
 NODISCARD HttpRequestResult parse_http2_request(HTTP2Context* const context,
@@ -3074,15 +3072,17 @@ NODISCARD HttpRequestResult parse_http2_request(HTTP2Context* const context,
 		// process the frame, if possible, otherwise do it later (e.g. when the headers end)
 
 		IF_HTTP2_FRAME_RESULT_IS_ERROR_CONST(frame_result) {
-			return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                        .value = {
-				                            .error =
-				                                (HttpRequestError){
-				                                    .is_advanced = true,
-				                                    .value = { .advanced = error.error ,}
+			return (HttpRequestResult){
+			    .type = HttpRequestResultTypeError,
+			    .value = {
+			        .error = (HttpRequestError){.is_advanced = true,
+			                                    .value =
+			                                        {
+			                                            .advanced = error.error,
+			                                        }
 
-				                                },
-				                        } };
+			        },
+			    }};
 		}
 
 		MUT Http2Frame frame = http2_frame_result_get_as_ok(frame_result).frame;
@@ -3101,15 +3101,17 @@ NODISCARD HttpRequestResult parse_http2_request(HTTP2Context* const context,
 					break;
 				}
 
-				return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                        .value = {
-				                            .error =
-				                                (HttpRequestError){
-				                                    .is_advanced = true,
-				                                    .value = { .advanced =  error.message,}
+				return (HttpRequestResult){
+				    .type = HttpRequestResultTypeError,
+				    .value = {
+				        .error = (HttpRequestError){.is_advanced = true,
+				                                    .value =
+				                                        {
+				                                            .advanced = error.message,
+				                                        }
 
-				                                },
-				                        } };
+				        },
+				    }};
 			}
 			case Http2ProcessFrameResultTypeNewFinishedRequest: {
 				const Http2ProcessFrameFinishedRequest request = process_result.value.request;
@@ -3124,15 +3126,14 @@ NODISCARD HttpRequestResult parse_http2_request(HTTP2Context* const context,
 					    Http2ErrorCodeInternalError, error);
 					UNUSED(_);
 
-					return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-						                        .value = {
-						                            .error =
-						                                (HttpRequestError){
-						                                    .is_advanced = true,
-						                                    .value = { .advanced = error }
+					return (HttpRequestResult){
+					    .type = HttpRequestResultTypeError,
+					    .value = {
+					        .error =
+					            (HttpRequestError){.is_advanced = true, .value = {.advanced = error}
 
-						                                },
-						                        } };
+					            },
+					    }};
 				}
 
 				return get_http2_request_from_finished_stream((&context->state), stream,
@@ -3143,20 +3144,24 @@ NODISCARD HttpRequestResult parse_http2_request(HTTP2Context* const context,
 			}
 			case Http2ProcessFrameResultTypeCloseConnection: {
 				return (HttpRequestResult){
-					.type = HttpRequestResultTypeCloseConnection,
-					.value = {},
+				    .type = HttpRequestResultTypeCloseConnection,
+				    .value = {},
 				};
 			}
 			default: {
-				return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                        .value = {
-				                            .error =
-				                                (HttpRequestError){
-				                                    .is_advanced = true,
-				                                    .value = { .advanced = TSTR_STATIC_LIT("invalid process frame result type") ,}
+				return (HttpRequestResult){
+				    .type = HttpRequestResultTypeError,
+				    .value = {
+				        .error =
+				            (HttpRequestError){.is_advanced = true,
+				                               .value =
+				                                   {
+				                                       .advanced = TSTR_STATIC_LIT(
+				                                           "invalid process frame result type"),
+				                                   }
 
-				                                },
-				                        } };
+				            },
+				    }};
 			}
 		}
 	}
@@ -3204,8 +3209,8 @@ NODISCARD Http2PrefaceStatus analyze_http2_preface(HttpRequestLine request_line,
 
 	if(readonly_buffer_eq(
 	       res.value.buffer,
-	       (ReadonlyBuffer){ .data = HTTP2_CLIENT_PREFACE_AFTER_HTTP1_STATUS_LINE,
-	                         .size = SIZEOF_HTTP2_CLIENT_PREFACE_AFTER_HTTP1_STATUS_LINE })) {
+	       (ReadonlyBuffer){.data = HTTP2_CLIENT_PREFACE_AFTER_HTTP1_STATUS_LINE,
+	                        .size = SIZEOF_HTTP2_CLIENT_PREFACE_AFTER_HTTP1_STATUS_LINE})) {
 
 		return Http2PrefaceStatusOk;
 	}
@@ -3218,16 +3223,16 @@ get_start_settings_frame(Http2ContextState* const context_state) {
 
 	// TODO(Totto): select the best settings, we should send
 	Http2SettingsFrame settings_frame = {
-		.ack = false,
-		.entries = TVEC_EMPTY(Http2SettingSingleValue),
+	    .ack = false,
+	    .entries = TVEC_EMPTY(Http2SettingSingleValue),
 	};
 
 	const size_t hpack_dynamic_table_max_size = DEFAULT_HEADER_TABLE_SIZE;
 
 	{
 		const Http2SettingSingleValue dynamic_table_value = {
-			.identifier = Http2SettingsFrameIdentifierHeaderTableSize,
-			.value = hpack_dynamic_table_max_size,
+		    .identifier = Http2SettingsFrameIdentifierHeaderTableSize,
+		    .value = hpack_dynamic_table_max_size,
 		};
 
 		auto _ = TVEC_PUSH(Http2SettingSingleValue, &settings_frame.entries, dynamic_table_value);
@@ -3300,8 +3305,8 @@ NODISCARD static Http2StartResult http2_receive_preface_with_magic(HTTP2Context*
 
 	const ReadonlyBuffer buffer = read_result.value.buffer;
 
-	if(!readonly_buffer_eq(buffer, (ReadonlyBuffer){ .data = HTTP2_CLIENT_PREFACE,
-	                                                 .size = SIZEOF_HTTP2_CLIENT_PREFACE })) {
+	if(!readonly_buffer_eq(buffer, (ReadonlyBuffer){.data = HTTP2_CLIENT_PREFACE,
+	                                                .size = SIZEOF_HTTP2_CLIENT_PREFACE})) {
 
 		return new_http2_start_result_error(TSTR_STATIC_LIT("magic http2 preface not correct"));
 	}
@@ -3353,15 +3358,20 @@ NODISCARD HttpRequestResult http2_process_h2c_upgrade(HTTP2Context* const contex
 	IF_GENERIC_RESULT_IS_ERROR_IGN(result) {
 		free_sized_buffer(settings_data);
 
-		return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                        .value = {
-				                            .error =
-				                                (HttpRequestError){
-				                                    .is_advanced = true,
-				                                    .value = { .advanced = TSTR_STATIC_LIT("error in sending settings frame (server preface)") ,}
+		return (HttpRequestResult){
+		    .type = HttpRequestResultTypeError,
+		    .value = {
+		        .error =
+		            (HttpRequestError){
+		                .is_advanced = true,
+		                .value =
+		                    {
+		                        .advanced = TSTR_STATIC_LIT(
+		                            "error in sending settings frame (server preface)"),
+		                    }
 
-				                                },
-				                        } };
+		            },
+		    }};
 	}
 
 	const Http2FrameResult settings_frame_result =
@@ -3370,15 +3380,16 @@ NODISCARD HttpRequestResult http2_process_h2c_upgrade(HTTP2Context* const contex
 	free_sized_buffer(settings_data); // NOLINT(clang-analyzer-unix.Malloc)
 
 	IF_HTTP2_FRAME_RESULT_IS_ERROR_CONST(settings_frame_result) {
-		return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                        .value = {
-				                            .error =
-				                                (HttpRequestError){
-				                                    .is_advanced = true,
-				                                    .value = { .advanced = error.error ,}
+		return (HttpRequestResult){.type = HttpRequestResultTypeError,
+		                           .value = {
+		                               .error = (HttpRequestError){.is_advanced = true,
+		                                                           .value =
+		                                                               {
+		                                                                   .advanced = error.error,
+		                                                               }
 
-				                                },
-				                        } };
+		                               },
+		                           }};
 	}
 
 	const Http2Frame frame = http2_frame_result_get_as_ok(settings_frame_result).frame;
@@ -3389,15 +3400,19 @@ NODISCARD HttpRequestResult http2_process_h2c_upgrade(HTTP2Context* const contex
 
 		free_http2_frame(&frame);
 
-		return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                        .value = {
-				                            .error =
-				                                (HttpRequestError){
-				                                    .is_advanced = true,
-				                                    .value = { .advanced = TSTR_STATIC_LIT("error: implementation error parsing settings frame didn't result in one"),}
+		return (HttpRequestResult){
+		    .type = HttpRequestResultTypeError,
+		    .value = {
+		        .error = (HttpRequestError){.is_advanced = true,
+		                                    .value =
+		                                        {
+		                                            .advanced = TSTR_STATIC_LIT(
+		                                                "error: implementation error parsing "
+		                                                "settings frame didn't result in one"),
+		                                        }
 
-				                                },
-				                        } };
+		        },
+		    }};
 	}
 
 	http2_apply_settings_frame(context, frame.value.settings);
@@ -3407,52 +3422,48 @@ NODISCARD HttpRequestResult http2_process_h2c_upgrade(HTTP2Context* const contex
 
 	IF_HTTP2_START_RESULT_IS_ERROR_IGN(start_result) {
 		return (HttpRequestResult){
-			.type = HttpRequestResultTypeError,
-			.value = { .error =
-			               (HttpRequestError){
-			                   .is_advanced = false,
-			                   .value = { .enum_value =
-			                                  HttpRequestErrorTypeInvalidHttp2Preface } } }
-		};
+		    .type = HttpRequestResultTypeError,
+		    .value = {.error = (HttpRequestError){
+		                  .is_advanced = false,
+		                  .value = {.enum_value = HttpRequestErrorTypeInvalidHttp2Preface}}}};
 	}
 
 	HttpRequest new_http2_request = original_request;
 
 	// see: https://datatracker.ietf.org/doc/html/rfc7540#section-3.2
 
-	Http2Identifier stream_identifier = { .identifier = 1 };
+	Http2Identifier stream_identifier = {.identifier = 1};
 
 	Http2Stream new_stream = {
-		.state = Http2StreamStateHalfClosed,
-		.headers = EMPTY_STREAM_HEADERS,
-		.content = EMPTY_STREAM_CONTENT,
-		.end_stream = true,
-		.priority = DEFAULT_STREAM_PRIORITY,
+	    .state = Http2StreamStateHalfClosed,
+	    .headers = EMPTY_STREAM_HEADERS,
+	    .content = EMPTY_STREAM_CONTENT,
+	    .end_stream = true,
+	    .priority = DEFAULT_STREAM_PRIORITY,
 	};
 
 	if(!add_new_http2_stream(context, stream_identifier, new_stream)) {
-		return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-			                        .value = { .error = (HttpRequestError){
-			                                       .is_advanced = true,
-			                                       .value = { .advanced = TSTR_STATIC_LIT(
-			                                                      "stream insert error") } } } };
+		return (HttpRequestResult){
+		    .type = HttpRequestResultTypeError,
+		    .value = {.error = (HttpRequestError){
+		                  .is_advanced = true,
+		                  .value = {.advanced = TSTR_STATIC_LIT("stream insert error")}}}};
 	}
 
-	new_http2_request.head.request_line.protocol_data =
-	    (HttpProtocolData){ .version = HTTPProtocolVersion2,
-		                    .value = { .v2 = { .stream_identifier = stream_identifier } } };
+	new_http2_request.head.request_line.protocol_data = (HttpProtocolData){
+	    .version = HTTPProtocolVersion2, .value = {.v2 = {.stream_identifier = stream_identifier}}};
 
 	const RequestSettings settings = get_request_settings(new_http2_request);
 
 	const HTTPResultOk result_ok = {
-		.request = new_http2_request,
-		.settings = settings,
+	    .request = new_http2_request,
+	    .settings = settings,
 	};
 
-	return (HttpRequestResult){ .type = HttpRequestResultTypeOk,
-		                        .value = {
-		                            .ok = result_ok,
-		                        } };
+	return (HttpRequestResult){.type = HttpRequestResultTypeOk,
+	                           .value = {
+	                               .ok = result_ok,
+	                           }};
 }
 
 static void free_http2_streams(Http2StreamMap streams) {
@@ -3520,19 +3531,19 @@ NODISCARD GenericResult http2_send_headers(const ConnectionDescriptor* descripto
 		                        : max_header_payload_size;
 
 		SizedBuffer block_fragment = {
-			.data = ((uint8_t*)buffer.data) + offset,
-			.size = size,
+		    .data = ((uint8_t*)buffer.data) + offset,
+		    .size = size,
 		};
 
 		const bool end_headers = offset + size >= buffer.size;
 
 		if(offset == 0) {
 			Http2HeadersFrame frame = {
-				.priority_opt = { .has_priority = false },
-				.end_headers = end_headers,
-				.end_stream = headers_are_end_stream,
-				.block_fragment = block_fragment,
-				.identifier = identifier,
+			    .priority_opt = {.has_priority = false},
+			    .end_headers = end_headers,
+			    .end_stream = headers_are_end_stream,
+			    .block_fragment = block_fragment,
+			    .identifier = identifier,
 			};
 			const GenericResult result = http2_send_headers_frame(descriptor, frame);
 
@@ -3541,9 +3552,9 @@ NODISCARD GenericResult http2_send_headers(const ConnectionDescriptor* descripto
 			}
 		} else {
 			Http2ContinuationFrame frame = {
-				.end_headers = end_headers,
-				.block_fragment = block_fragment,
-				.identifier = identifier,
+			    .end_headers = end_headers,
+			    .block_fragment = block_fragment,
+			    .identifier = identifier,
 			};
 			const GenericResult result = http2_send_continuation_frame(descriptor, frame);
 			IF_GENERIC_RESULT_IS_ERROR_IGN(result) {
@@ -3570,16 +3581,16 @@ NODISCARD GenericResult http2_send_data(const ConnectionDescriptor* descriptor,
 		                        : max_data_payload_size;
 
 		const SizedBuffer content = {
-			.data = ((uint8_t*)buffer.data) + offset,
-			.size = size,
+		    .data = ((uint8_t*)buffer.data) + offset,
+		    .size = size,
 		};
 
 		const bool is_end = offset + size >= buffer.size;
 
 		Http2DataFrame frame = {
-			.content = content,
-			.identifier = identifier,
-			.is_end = is_end,
+		    .content = content,
+		    .identifier = identifier,
+		    .is_end = is_end,
 		};
 		const GenericResult result = http2_send_data_frame(descriptor, frame);
 		IF_GENERIC_RESULT_IS_ERROR_IGN(result) {

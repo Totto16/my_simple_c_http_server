@@ -18,14 +18,14 @@ static_assert(sizeof(time_t) == sizeof(uint64_t));
 static_assert(sizeof(typeof(((struct timespec*)0)->tv_nsec)) == sizeof(NanoTime));
 
 NODISCARD Time time_from_struct(UnderlyingTimeValue value) {
-	return (Time){ ._impl_value = value };
+	return (Time){._impl_value = value};
 }
 
 NODISCARD Time time_from_details(time_t seconds, NanoTime nanocseconds) {
-	return (Time){ ._impl_value = {
-		               .tv_sec = seconds,
-		               .tv_nsec = nanocseconds,
-		           } };
+	return (Time){._impl_value = {
+	                  .tv_sec = seconds,
+	                  .tv_nsec = nanocseconds,
+	              }};
 }
 
 NODISCARD Time empty_time(void) {
@@ -144,7 +144,7 @@ static TimeDiff impl_time_diff(Time time1, Time time2) {
 	uint64_t time1_ns = get_time_in_nano_seconds(time1);
 	uint64_t time2_ns = get_time_in_nano_seconds(time2);
 
-	TimeDiff result = { .diff = empty_time(), .neg = false };
+	TimeDiff result = {.diff = empty_time(), .neg = false};
 
 	if(time2_ns > time1_ns) {
 		result.neg = true;
@@ -183,8 +183,8 @@ typedef struct {
 
 static GlobalClockData g_clock_data = // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
     {
-	    .http_locale = (locale_t)0,
-    };
+        .http_locale = (locale_t)0,
+};
 
 static void initialize_http_locale(void) {
 	locale_t c_locale = newlocale(LC_TIME_MASK, "C", (locale_t)0);

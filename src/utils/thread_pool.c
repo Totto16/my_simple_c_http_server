@@ -120,7 +120,7 @@ static CreateResult pool_create_dynamic(ThreadPool* const pool) { // NOLINT(misc
 	const size_t active_cpu_cores = get_active_cpu_cores();
 
 	if(active_cpu_cores == 0) {
-		return (CreateResult){ .error = CreateErrorQueueInit };
+		return (CreateResult){.error = CreateErrorQueueInit};
 	}
 
 	// + 1 since not all threads run all the time, so the extra one thread is used for compensating
@@ -133,7 +133,7 @@ static CreateResult pool_create_dynamic(ThreadPool* const pool) { // NOLINT(misc
 		return result;
 	}
 
-	return (CreateResult){ .error = CreateErrorNone, .value = { .size = worker_threads_amount } };
+	return (CreateResult){.error = CreateErrorNone, .value = {.size = worker_threads_amount}};
 }
 
 // creates a pool, the size denotes the size of the worker threads, if you don't know how to choose
@@ -153,13 +153,13 @@ CreateResult pool_create(ThreadPool* const pool, const size_t size) { // NOLINT(
 	pool->worker_threads =
 	    (MyThreadPoolThreadInformation*)malloc(sizeof(MyThreadPoolThreadInformation) * size);
 
-	pool->fns = (LifecycleFunctions){ .startup_fn = thread_pool_worker_thread_startup_function,
-		                              .shutdown_fn = thread_pool_worker_thread_shutdown_function };
+	pool->fns = (LifecycleFunctions){.startup_fn = thread_pool_worker_thread_startup_function,
+	                                 .shutdown_fn = thread_pool_worker_thread_shutdown_function};
 
 	if(!pool->worker_threads) {
 		LOG_MESSAGE_SIMPLE(COMBINE_LOG_FLAGS(LogLevelWarn, LogPrintLocation),
 		                   "Couldn't allocate memory!\n");
-		return (CreateResult){ .error = CreateErrorMalloc };
+		return (CreateResult){.error = CreateErrorMalloc};
 	}
 
 	// initialize the queue, this queue is synchronized internally, so it has to do some work with a
@@ -168,7 +168,7 @@ CreateResult pool_create(ThreadPool* const pool, const size_t size) { // NOLINT(
 	const GenericResult init_res = tqueue_init(&(pool->job_queue));
 
 	IF_GENERIC_RESULT_IS_ERROR_IGN(init_res) {
-		return (CreateResult){ .error = CreateErrorQueueInit };
+		return (CreateResult){.error = CreateErrorQueueInit};
 	}
 
 	// now initialize the thread jobs_available sempahore, it denotes how many jobs are in the
@@ -176,7 +176,7 @@ CreateResult pool_create(ThreadPool* const pool, const size_t size) { // NOLINT(
 	// since it'S shared between threads!
 	const LibCInt result = comp_sem_init(&(pool->jobs_available), 0, true);
 	CHECK_FOR_ERROR(result, "Couldn't initialize the internal thread pool Semaphore",
-	                return (CreateResult){ .error = CreateErrorSemInit };);
+	                return (CreateResult){.error = CreateErrorSemInit};);
 
 	for(size_t i = 0; i < size; i++) {
 		// doing a malloc for every single one, so that it can be freed after the threads is
@@ -187,7 +187,7 @@ CreateResult pool_create(ThreadPool* const pool, const size_t size) { // NOLINT(
 		if(!thread_argument) {
 			LOG_MESSAGE_SIMPLE(COMBINE_LOG_FLAGS(LogLevelWarn, LogPrintLocation),
 			                   "Couldn't allocate memory!\n");
-			return (CreateResult){ .error = CreateErrorMalloc };
+			return (CreateResult){.error = CreateErrorMalloc};
 		}
 
 		// initializing the struct with the necessary values
@@ -201,10 +201,10 @@ CreateResult pool_create(ThreadPool* const pool, const size_t size) { // NOLINT(
 		CHECK_FOR_THREAD_ERROR(result2,
 		                       "An Error occurred while trying to create a new Worker "
 		                       "Thread in the implementation of thread pool",
-		                       return (CreateResult){ .error = CreateErrorThreadCreate });
+		                       return (CreateResult){.error = CreateErrorThreadCreate});
 	}
 
-	return (CreateResult){ .error = CreateErrorNone, .value = { .size = size } };
+	return (CreateResult){.error = CreateErrorNone, .value = {.size = size}};
 }
 
 // submits a function with argument to the job queue, returns a job_id struct, that HAS to be used

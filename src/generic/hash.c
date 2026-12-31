@@ -170,7 +170,7 @@ SizedBuffer get_sha1_from_string(const char* const string) {
 		return get_empty_sized_buffer();
 	}
 
-	return (SizedBuffer){ .data = sha1_result, .size = SHA_DIGEST_LENGTH };
+	return (SizedBuffer){.data = sha1_result, .size = SHA_DIGEST_LENGTH};
 }
 
 	#else
@@ -215,7 +215,7 @@ SizedBuffer get_sha1_from_string(const char* const string) {
 
 	EVP_MD_CTX_free(evp_context);
 
-	return (SizedBuffer){ .data = sha1_result, .size = hash_len };
+	return (SizedBuffer){.data = sha1_result, .size = hash_len};
 }
 
 	#endif
@@ -244,7 +244,7 @@ SizedBuffer get_sha1_from_string(const char* const string) {
 
 	SHA1Final(sha1_result, &sha_context);
 
-	return (SizedBuffer){ .data = sha1_result, .size = SHA1_LEN };
+	return (SizedBuffer){.data = sha1_result, .size = SHA1_LEN};
 }
 
 #endif
@@ -291,14 +291,14 @@ NODISCARD SizedBuffer base64_decode_buffer(const ReadonlyBuffer input_buffer) {
 
 		empty_str[0] = '\0';
 
-		return (SizedBuffer){ .data = empty_str, .size = 0 };
+		return (SizedBuffer){.data = empty_str, .size = 0};
 	}
 
 	BIO* mem_input = NULL;
 	BIO* b64_filter = NULL;
 
 	uint8_t* output_buffer_current = malloc(B64_CHUNK_SIZE);
-	SizedBuffer output_buffer = { .data = output_buffer_current, .size = 0 };
+	SizedBuffer output_buffer = {.data = output_buffer_current, .size = 0};
 
 	b64_filter = BIO_new(BIO_f_base64());
 	mem_input = BIO_new_mem_buf(input_buffer.data, (int)input_buffer.size);
@@ -349,7 +349,7 @@ NODISCARD SizedBuffer base64_decode_buffer(const ReadonlyBuffer input_buffer) {
 	size_t result_size = 0;
 	uint8_t* result = b64_decode_ex(input_buffer.data, input_buffer.size, &result_size);
 
-	return (SizedBuffer){ .data = result, .size = result_size };
+	return (SizedBuffer){.data = result, .size = result_size};
 }
 
 #endif

@@ -35,13 +35,13 @@ BufferedReader* get_buffered_reader(ConnectionDescriptor* descriptor) {
 		return NULL;
 	}
 
-	*reader = (BufferedReader){ .descriptor = descriptor,
-		                        .state = StreamStateOpen,
-		                        .data = (BufferedData){ .cursor = 0,
-		                                                .buffer = (SizedBuffer){
-		                                                    .data = NULL,
-		                                                    .size = 0,
-		                                                } } };
+	*reader = (BufferedReader){.descriptor = descriptor,
+	                           .state = StreamStateOpen,
+	                           .data = (BufferedData){.cursor = 0,
+	                                                  .buffer = (SizedBuffer){
+	                                                      .data = NULL,
+	                                                      .size = 0,
+	                                                  }}};
 
 	return reader;
 }
@@ -156,10 +156,9 @@ buffered_reader_get_until_delimiter_impl(BufferedReader* const reader, const tst
 
 	if(!buffered_reader_is_safe_to_read(reader)) {
 		return (BufferedReadResult){
-			.type = reader->state == StreamStateClosed ? BufferedReadResultTypeEOF
-			                                           : BufferedReadResultTypeErr,
-			.value = { .error = "Failed to get more data in read until delimiter" }
-		};
+		    .type = reader->state == StreamStateClosed ? BufferedReadResultTypeEOF
+		                                               : BufferedReadResultTypeErr,
+		    .value = {.error = "Failed to get more data in read until delimiter"}};
 	}
 
 	size_t delimiter_index = 0;
@@ -173,10 +172,9 @@ buffered_reader_get_until_delimiter_impl(BufferedReader* const reader, const tst
 
 			if(reader->state != StreamStateOpen) {
 				return (BufferedReadResult){
-					.type = reader->state == StreamStateClosed ? BufferedReadResultTypeEOF
-					                                           : BufferedReadResultTypeErr,
-					.value = { .error = "Failed to get more data in read until delimiter" }
-				};
+				    .type = reader->state == StreamStateClosed ? BufferedReadResultTypeEOF
+				                                               : BufferedReadResultTypeErr,
+				    .value = {.error = "Failed to get more data in read until delimiter"}};
 			}
 		}
 
@@ -192,13 +190,13 @@ buffered_reader_get_until_delimiter_impl(BufferedReader* const reader, const tst
 				++reader->data.cursor;
 
 				const ReadonlyBuffer buffer = {
-					.data = (const Byte*)reader->data.buffer.data + start_cursor,
-					.size = (reader->data.cursor - start_cursor - delimiter.len),
+				    .data = (const Byte*)reader->data.buffer.data + start_cursor,
+				    .size = (reader->data.cursor - start_cursor - delimiter.len),
 				};
 
 				return (BufferedReadResult){
-					.type = BufferedReadResultTypeOk,
-					.value = { .buffer = buffer },
+				    .type = BufferedReadResultTypeOk,
+				    .value = {.buffer = buffer},
 				};
 			}
 		} else {
@@ -211,13 +209,13 @@ buffered_reader_get_until_delimiter_impl(BufferedReader* const reader, const tst
 
 NODISCARD BufferedReadResult buffered_reader_get_until_delimiter(BufferedReader* const reader,
                                                                  const char* const delimiter) {
-	const tstr_view fixed = { .data = delimiter, .len = strlen(delimiter) };
+	const tstr_view fixed = {.data = delimiter, .len = strlen(delimiter)};
 	return buffered_reader_get_until_delimiter_impl(reader, fixed);
 }
 
 NODISCARD BufferedReadResult buffered_reader_get_until_delimiter_fixed(
     BufferedReader* const reader, const SizedBuffer delimiter) {
-	const tstr_view delimiter_view = { .data = (const char*)delimiter.data, .len = delimiter.size };
+	const tstr_view delimiter_view = {.data = (const char*)delimiter.data, .len = delimiter.size};
 	return buffered_reader_get_until_delimiter_impl(reader, delimiter_view);
 }
 
@@ -228,21 +226,20 @@ NODISCARD BufferedReadResult buffered_reader_get_until_end(BufferedReader* const
 		if(reader->state == StreamStateClosed) {
 
 			const ReadonlyBuffer buffer = {
-				.data = NULL,
-				.size = 0,
+			    .data = NULL,
+			    .size = 0,
 			};
 
 			return (BufferedReadResult){
-				.type = BufferedReadResultTypeOk,
-				.value = { .buffer = buffer },
+			    .type = BufferedReadResultTypeOk,
+			    .value = {.buffer = buffer},
 			};
 		}
 
 		return (BufferedReadResult){
-			.type = reader->state == StreamStateClosed ? BufferedReadResultTypeEOF
-			                                           : BufferedReadResultTypeErr,
-			.value = { .error = "Failed to get more data in read until end" }
-		};
+		    .type = reader->state == StreamStateClosed ? BufferedReadResultTypeEOF
+		                                               : BufferedReadResultTypeErr,
+		    .value = {.error = "Failed to get more data in read until end"}};
 	}
 
 	const size_t start_cursor = reader->data.cursor;
@@ -260,10 +257,9 @@ NODISCARD BufferedReadResult buffered_reader_get_until_end(BufferedReader* const
 			case StreamStateError:
 			default: {
 				return (BufferedReadResult){
-					.type = reader->state == StreamStateClosed ? BufferedReadResultTypeEOF
-					                                           : BufferedReadResultTypeErr,
-					.value = { .error = "Failed to get more data in read until end" }
-				};
+				    .type = reader->state == StreamStateClosed ? BufferedReadResultTypeEOF
+				                                               : BufferedReadResultTypeErr,
+				    .value = {.error = "Failed to get more data in read until end"}};
 			}
 		}
 	}
@@ -274,16 +270,16 @@ break_while_outer:
 	assert(reader->data.cursor == start_cursor && "check if old wrong behaviour is fixed");
 
 	const ReadonlyBuffer buffer = {
-		.data = (const Byte*)reader->data.buffer.data + reader->data.cursor,
-		.size = (reader->data.buffer.size - reader->data.cursor),
+	    .data = (const Byte*)reader->data.buffer.data + reader->data.cursor,
+	    .size = (reader->data.buffer.size - reader->data.cursor),
 	};
 
 	reader->data.cursor = reader->data.buffer.size;
 	reader->state = StreamStateClosed;
 
 	return (BufferedReadResult){
-		.type = BufferedReadResultTypeOk,
-		.value = { .buffer = buffer },
+	    .type = BufferedReadResultTypeOk,
+	    .value = {.buffer = buffer},
 	};
 }
 
@@ -292,10 +288,9 @@ NODISCARD BufferedReadResult buffered_reader_get_amount(BufferedReader* const re
 
 	if(!buffered_reader_is_safe_to_read(reader)) {
 		return (BufferedReadResult){
-			.type = reader->state == StreamStateClosed ? BufferedReadResultTypeEOF
-			                                           : BufferedReadResultTypeErr,
-			.value = { .error = "Failed to get more data in read amount at start" }
-		};
+		    .type = reader->state == StreamStateClosed ? BufferedReadResultTypeEOF
+		                                               : BufferedReadResultTypeErr,
+		    .value = {.error = "Failed to get more data in read amount at start"}};
 	}
 
 	const size_t start_cursor = reader->data.cursor;
@@ -309,11 +304,11 @@ NODISCARD BufferedReadResult buffered_reader_get_amount(BufferedReader* const re
 		case StreamStateClosed:
 		case StreamStateError:
 		default: {
-			return (BufferedReadResult){ .type = reader->state == StreamStateClosed
-				                                     ? BufferedReadResultTypeEOF
-				                                     : BufferedReadResultTypeErr,
-				                         .value = { .error = "Failed to get more data in read "
-				                                             "amount, stream not open anymore" } };
+			return (BufferedReadResult){.type = reader->state == StreamStateClosed
+			                                        ? BufferedReadResultTypeEOF
+			                                        : BufferedReadResultTypeErr,
+			                            .value = {.error = "Failed to get more data in read "
+			                                               "amount, stream not open anymore"}};
 		}
 	}
 
@@ -322,19 +317,18 @@ NODISCARD BufferedReadResult buffered_reader_get_amount(BufferedReader* const re
 	const size_t size = get_available_data_length(reader);
 
 	if(size < amount) {
-		return (
-		    BufferedReadResult){ .type = BufferedReadResultTypeErr,
-			                     .value = { .error = "Failed to get more data in get amount" } };
+		return (BufferedReadResult){.type = BufferedReadResultTypeErr,
+		                            .value = {.error = "Failed to get more data in get amount"}};
 	}
 
 	const ReadonlyBuffer buffer = {
-		.data = (const Byte*)reader->data.buffer.data + reader->data.cursor,
-		.size = amount,
+	    .data = (const Byte*)reader->data.buffer.data + reader->data.cursor,
+	    .size = amount,
 	};
 
 	reader->data.cursor += amount;
 
-	return (BufferedReadResult){ .type = BufferedReadResultTypeOk, .value = { .buffer = buffer } };
+	return (BufferedReadResult){.type = BufferedReadResultTypeOk, .value = {.buffer = buffer}};
 }
 
 void buffered_reader_invalidate_old_data(BufferedReader* const reader) {
@@ -351,7 +345,7 @@ void buffered_reader_invalidate_old_data(BufferedReader* const reader) {
 
 	if(available_length == 0) {
 		free(current_data);
-		reader->data.buffer = (SizedBuffer){ .data = NULL, .size = 0 };
+		reader->data.buffer = (SizedBuffer){.data = NULL, .size = 0};
 		reader->data.cursor = 0;
 		return;
 	}
@@ -366,7 +360,7 @@ void buffered_reader_invalidate_old_data(BufferedReader* const reader) {
 
 	free(current_data);
 
-	reader->data.buffer = (SizedBuffer){ .data = new_data, .size = available_length };
+	reader->data.buffer = (SizedBuffer){.data = new_data, .size = available_length};
 	reader->data.cursor = 0;
 }
 

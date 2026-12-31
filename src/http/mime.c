@@ -14,8 +14,8 @@ TMAP_IMPLEMENT_MAP_TYPE(tstr_view, TStringView, tstr, MimeTypeEntryHashMap)
 MimeTypeMappings
     g_mime_type_mappings = // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
     {
-	    .entries = TMAP_EMPTY(MimeTypeEntryHashMap),
-    };
+        .entries = TMAP_EMPTY(MimeTypeEntryHashMap),
+};
 
 #if defined(__GNUC__) && !defined(__clang__)
 	#pragma GCC diagnostic pop

@@ -9,8 +9,8 @@
 #include "generic/secure.h"
 #include "utils/utils.h"
 
-#include <tvec.h>
 #include <trtti.h>
+#include <tvec.h>
 
 typedef struct RouteManagerImpl RouteManager;
 

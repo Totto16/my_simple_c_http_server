@@ -142,8 +142,8 @@ char* make_address_port_desc(FTPConnectAddr addr) {
 
 NODISCARD FTPPortInformation get_port_info_from_sockaddr(struct sockaddr_in addr) {
 
-	FTPPortInformation info = { .addr = (IPV4Address){ .underlying = addr.sin_addr },
-		                        .port = ntohs(addr.sin_port) };
+	FTPPortInformation info = {.addr = (IPV4Address){.underlying = addr.sin_addr},
+	                           .port = ntohs(addr.sin_port)};
 
 	return info;
 }

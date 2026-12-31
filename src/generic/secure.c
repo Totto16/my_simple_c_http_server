@@ -102,8 +102,8 @@ static int error_logger(const LibCChar* const str, const size_t len,
 
 // NOTE: order is important, we advertise http/2 first :)
 static const unsigned char g_alpn_protos[] = {
-	H2_PROTO_SIZE,   'h', '2',                              // ALPN name for http/2
-	H1_1_PROTO_SIZE, 'h', 't', 't', 'p', '/', '1', '.', '1' // ALPN name for http/1.1
+    H2_PROTO_SIZE,   'h', '2',                              // ALPN name for http/2
+    H1_1_PROTO_SIZE, 'h', 't', 't', 'p', '/', '1', '.', '1' // ALPN name for http/1.1
 };
 
 // inspired by the docs and
@@ -461,7 +461,7 @@ ConnectionDescriptor* get_connection_descriptor(const ConnectionContext* const c
 
 	if(!is_secure_context(context)) {
 		descriptor->type = SecureOptionsTypeNotSecure;
-		descriptor->data.normal = (NormalConnectionData){ .fd = native_fd };
+		descriptor->data.normal = (NormalConnectionData){.fd = native_fd};
 		return descriptor;
 	}
 
@@ -493,8 +493,8 @@ ConnectionDescriptor* get_connection_descriptor(const ConnectionContext* const c
 	}
 
 	SecureConnectionData secure_data = {
-		.ssl_structure = ssl_structure,
-		.protocol = ProtocolSelectedNone,
+	    .ssl_structure = ssl_structure,
+	    .protocol = ProtocolSelectedNone,
 	};
 
 	{ // get selected protocol
@@ -634,18 +634,18 @@ NODISCARD ReadResult read_from_descriptor(const ConnectionDescriptor* const desc
 
 		if(result > 0) {
 			return (ReadResult){
-				.type = ReadResultTypeSuccess,
-				.data = { .bytes_read = (size_t)result },
+			    .type = ReadResultTypeSuccess,
+			    .data = {.bytes_read = (size_t)result},
 			};
 		}
 
 		if(result == 0) {
-			return (ReadResult){ .type = ReadResultTypeEOF };
+			return (ReadResult){.type = ReadResultTypeEOF};
 		};
 
 		return (ReadResult){
-			.type = ReadResultTypeError,
-			.data = { .opaque_error = (OpaqueError){ .errno_error = errno } },
+		    .type = ReadResultTypeError,
+		    .data = {.opaque_error = (OpaqueError){.errno_error = errno}},
 		};
 	}
 
@@ -662,8 +662,8 @@ NODISCARD ReadResult read_from_descriptor(const ConnectionDescriptor* const desc
 
 	if(result > 0) {
 		return (ReadResult){
-			.type = ReadResultTypeSuccess,
-			.data = { .bytes_read = bytes_read },
+		    .type = ReadResultTypeSuccess,
+		    .data = {.bytes_read = bytes_read},
 		};
 	}
 
@@ -673,7 +673,7 @@ NODISCARD ReadResult read_from_descriptor(const ConnectionDescriptor* const desc
 
 	switch(error) {
 		case SSL_ERROR_ZERO_RETURN: {
-			return (ReadResult){ .type = ReadResultTypeEOF };
+			return (ReadResult){.type = ReadResultTypeEOF};
 		}
 		case SSL_ERROR_NONE: {
 			ssl_error = 0;
@@ -691,8 +691,8 @@ NODISCARD ReadResult read_from_descriptor(const ConnectionDescriptor* const desc
 	}
 
 	return (ReadResult){
-		.type = ReadResultTypeError,
-		.data = { .opaque_error = (OpaqueError){ .ssl_error = ssl_error } },
+	    .type = ReadResultTypeError,
+	    .data = {.opaque_error = (OpaqueError){.ssl_error = ssl_error}},
 	};
 
 #endif

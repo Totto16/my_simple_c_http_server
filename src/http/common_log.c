@@ -14,7 +14,7 @@ LogCollector* initialize_log_collector(void) {
 	}
 
 	*collector = (LogCollector){
-		.entries = TVEC_EMPTY(LogEntry),
+	    .entries = TVEC_EMPTY(LogEntry),
 	};
 
 	return collector;
@@ -49,19 +49,19 @@ void log_collector_collect(LogCollector* collector, IPAddress address, HttpReque
 	}
 
 	LogEntry entry = {
-		.host = address,
-		.ident = NULL,
-		.user = NULL,
-		.time = now,
-		.request =
-		    (HttpRequestLine){
-		        .method = http_request.head.request_line.method,
-		        .uri = duplicate_request_uri(http_request.head.request_line.uri),
-		        .protocol_data = http_request.head.request_line.protocol_data,
-		    },
+	    .host = address,
+	    .ident = NULL,
+	    .user = NULL,
+	    .time = now,
+	    .request =
+	        (HttpRequestLine){
+	            .method = http_request.head.request_line.method,
+	            .uri = duplicate_request_uri(http_request.head.request_line.uri),
+	            .protocol_data = http_request.head.request_line.protocol_data,
+	        },
 
-		.result = response.status,
-		.body_size = response.body.content.size,
+	    .result = response.status,
+	    .body_size = response.body.content.size,
 	};
 
 	auto _ = TVEC_PUSH(LogEntry, &collector->entries, entry);

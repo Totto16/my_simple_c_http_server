@@ -119,7 +119,7 @@ typedef struct {
 } HttpProtocolData;
 
 #define DEFAULT_RESPONSE_PROTOCOL_DATA \
-	((HttpProtocolData){ .version = HTTPProtocolVersion1Dot1, .value = {} })
+	((HttpProtocolData){.version = HTTPProtocolVersion1Dot1, .value = {}})
 
 typedef struct {
 	HTTPRequestMethod method;
