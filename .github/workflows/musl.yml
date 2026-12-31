@@ -27,7 +27,7 @@ jobs:
       - name: Install dependencies
         run: |
           apk update
-          apk add wget python3 py3-pip ca-certificates samurai git openssl-dev openssl pkgconf nodejs pnpm bash binutils patch zstd-dev zlib-dev brotli-dev gmp-dev linux-pam-dev ${{ ( matrix.config.use-clang == true ) && 'lld22 clang22 gcc' || 'gcc musl-dev g++' }}
+          apk add wget python3 py3-pip ca-certificates samurai git openssl-dev openssl pkgconf nodejs pnpm bash binutils patch zstd-dev zlib-dev brotli-dev gmp-dev linux-pam-dev audit-dev ${{ ( matrix.config.use-clang == true ) && 'lld22 clang22 gcc' || 'gcc musl-dev g++' }}
           echo "CC=${{ matrix.config.use-clang == true && 'clang-22' || 'gcc' }}" >> "$GITHUB_ENV"
           echo "CXX=${{ matrix.config.use-clang == true && 'clang++-22' || 'g++' }}" >> "$GITHUB_ENV"
           echo "CC_LD=${{ matrix.config.use-clang == true && 'lld' || '' }}" >> "$GITHUB_ENV"
