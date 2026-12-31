@@ -17,10 +17,10 @@ jobs:
         config:
           - name: x86_64
             os: ubuntu
-            os-version: 24.04
+            os-version: 26.04
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: "0"
 
@@ -28,10 +28,10 @@ jobs:
         run: |
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
-          sudo ./llvm.sh 21
-          sudo apt-get install libc++-21* libc++abi*21* llvm-21 libclang-rt-21-dev -y --no-install-recommends
-          echo "CC=clang-21" >> "$GITHUB_ENV"
-          echo "CXX=clang++-21" >> "$GITHUB_ENV"
+          sudo ./llvm.sh 22
+          sudo apt-get install libc++-22* libc++abi*22* llvm-22 libclang-rt-22-dev -y --no-install-recommends
+          echo "CC=clang-22" >> "$GITHUB_ENV"
+          echo "CXX=clang++-22" >> "$GITHUB_ENV"
 
       # NOTE: meson has no dependencies, so --break-system-packages doesn't really break anything!
       - name: Setup meson
@@ -39,14 +39,14 @@ jobs:
           pip install meson --break-system-packages
 
       - name: Setup node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+        uses: pnpm/action-setup@v6
         with:
-          version: 10
+          version: 12
 
       - name: Install dependencies
         run: |
@@ -76,7 +76,7 @@ jobs:
           ./build/server http 8080 -l error &
           bun ./tools/helper/index.ts ws_tests
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: ws test results - ${{ matrix.config.name }}
           path: |
