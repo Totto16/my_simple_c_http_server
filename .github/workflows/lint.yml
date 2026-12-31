@@ -53,6 +53,7 @@ jobs:
 
           meson setup build -Dbuildtype=release -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
 
+          ninja -C build tjson@@json_generated_sources
           meson compile -C build generated_sources
 
       #TODO: wait for this to work correctly, see https://github.com/llvm/llvm-project/pull/192260
