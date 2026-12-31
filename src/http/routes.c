@@ -209,7 +209,8 @@ static void add_random_object_key_and_value(JsonObject* const object) {
 
 	const JsonValue value = json_get_random_primitive_value();
 
-	const tstr_static result = json_object_add_entry_moved(object, &key_moved, value);
+	const tstr_static result = json_object_add_entry_moved(
+	    object, TJSON_MOVE_EXTENDED(JsonString*, JsonStringPtr, key_moved), value);
 
 	ASSERT(tstr_static_is_null(result));
 }
@@ -334,7 +335,7 @@ HTTPRoutes* get_default_routes(void) {
 		        },
 		    .data =
 		        (HTTPRouteData){.type = HTTPRouteTypeSpecial,
-		                        .value = {.special = {.type = HTTPRouteSpecialDataTypeShutdown}}},
+				                .value = {.special = {.type = HTTPRouteSpecialDataTypeShutdown}}},
 		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, shutdown);
@@ -355,11 +356,11 @@ HTTPRoutes* get_default_routes(void) {
 		        (HTTPRouteData){
 		            .type = HTTPRouteTypeNormal,
 		            .value = {.normal =
-		                          (HTTPRouteFn){
+					              (HTTPRouteFn){
 		                              .type = HTTPRouteFnTypeExecutorExtended,
 		                              .value = {.extended_data = {.executor_extended =
-		                                                              index_executor_fn_extended,
-		                                                          .data = NULL}},
+									                                  index_executor_fn_extended,
+									                              .data = NULL}},
 		                          }}},
 		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
@@ -378,7 +379,7 @@ HTTPRoutes* get_default_routes(void) {
 		            .data = "/ws",
 		        },
 		    .data = (HTTPRouteData){.type = HTTPRouteTypeSpecial,
-		                            .value = {.special = {.type = HTTPRouteSpecialDataTypeWs}}},
+			                        .value = {.special = {.type = HTTPRouteSpecialDataTypeWs}}},
 		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, ws_route);
@@ -399,11 +400,11 @@ HTTPRoutes* get_default_routes(void) {
 		        (HTTPRouteData){
 		            .type = HTTPRouteTypeNormal,
 		            .value = {.normal =
-		                          (HTTPRouteFn){
+					              (HTTPRouteFn){
 		                              .type = HTTPRouteFnTypeExecutorExtended,
 		                              .value = {.extended_data = {.executor_extended =
-		                                                              json_executor_fn_extended,
-		                                                          .data = NULL}}}}},
+									                                  json_executor_fn_extended,
+									                              .data = NULL}}}}},
 		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, json);
@@ -424,8 +425,8 @@ HTTPRoutes* get_default_routes(void) {
 		        (HTTPRouteData){
 		            .type = HTTPRouteTypeNormal,
 		            .value = {.normal =
-		                          (HTTPRouteFn){.type = HTTPRouteFnTypeExecutor,
-		                                        .value = {.fn_executor = static_executor_fn}}}},
+					              (HTTPRouteFn){.type = HTTPRouteFnTypeExecutor,
+					                            .value = {.fn_executor = static_executor_fn}}}},
 		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, json);
@@ -446,7 +447,7 @@ HTTPRoutes* get_default_routes(void) {
 		        (HTTPRouteData){
 		            .type = HTTPRouteTypeNormal,
 		            .value = {.normal = (HTTPRouteFn){.type = HTTPRouteFnTypeExecutor,
-		                                              .value = {.fn_executor = huge_executor_fn}}}},
+					                                  .value = {.fn_executor = huge_executor_fn}}}},
 		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, json);
@@ -464,10 +465,10 @@ HTTPRoutes* get_default_routes(void) {
 		            .data = "/auth",
 		        },
 		    .data = (HTTPRouteData){.type = HTTPRouteTypeNormal,
-		                            .value = {.normal =
-		                                          (HTTPRouteFn){.type = HTTPRouteFnTypeExecutorAuth,
-		                                                        .value = {.fn_executor_auth =
-		                                                                      auth_executor_fn}}}},
+			                        .value = {.normal =
+			                                      (HTTPRouteFn){.type = HTTPRouteFnTypeExecutorAuth,
+			                                                    .value = {.fn_executor_auth =
+			                                                                  auth_executor_fn}}}},
 		    .auth = {.type = HTTPAuthorizationTypeSimple}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, json);
@@ -517,7 +518,7 @@ NODISCARD HTTPRoutes* get_webserver_test_routes(void) {
 		        },
 		    .data =
 		        (HTTPRouteData){.type = HTTPRouteTypeSpecial,
-		                        .value = {.special = {.type = HTTPRouteSpecialDataTypeShutdown}}},
+				                .value = {.special = {.type = HTTPRouteSpecialDataTypeShutdown}}},
 		    .auth = {.type = HTTPAuthorizationTypeNone}};
 
 		auto _ = TVEC_PUSH(HTTPRoute, &routes->routes, shutdown);
@@ -562,11 +563,11 @@ NODISCARD HTTPRoutes* get_webserver_test_routes(void) {
 		        (HTTPRouteData){
 		            .type = HTTPRouteTypeNormal,
 		            .value = {.normal =
-		                          (HTTPRouteFn){
+					              (HTTPRouteFn){
 		                              .type = HTTPRouteFnTypeExecutorExtended,
 		                              .value = {.extended_data = {.executor_extended =
-		                                                              well_known_folder_fn_extended,
-		                                                          .data = log_collector}},
+									                                  well_known_folder_fn_extended,
+									                              .data = log_collector}},
 
 		                          }}},
 		    .auth = {.type = HTTPAuthorizationTypeNone}};
@@ -609,8 +610,8 @@ NODISCARD HTTPRoutes* get_webserver_test_routes(void) {
 		            .data = "/",
 		        },
 		    .data = (HTTPRouteData){.type = HTTPRouteTypeServeFolder,
-		                            .value = {.serve_folder =
-		                                          (HTTPRouteServeFolder){
+			                        .value = {.serve_folder =
+			                                      (HTTPRouteServeFolder){
 		                                              .type = HTTPRouteServeFolderTypeRelative,
 		                                              .folder_path = folder_path_resolved,
 		                                          }}},
@@ -833,10 +834,10 @@ NODISCARD static HttpAuthHeaderValue parse_authorization_value(const tstr_view v
 
 		const tstr_view username =
 		    split_res2.ok ? split_res2.first // NOLINT(readability-implicit-bool-conversion)
-		                  : decoded_data;
+			              : decoded_data;
 		const tstr_view password =
 		    split_res2.ok ? split_res2.second // NOLINT(readability-implicit-bool-conversion)
-		                  : TSTR_EMPTY_VIEW;
+			              : TSTR_EMPTY_VIEW;
 
 		HttpAuthHeaderBasic basic = {.username = tstr_from_view(username),
 		                             .password = tstr_from_view(password)};

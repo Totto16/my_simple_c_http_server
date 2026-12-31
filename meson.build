@@ -236,6 +236,8 @@ deps += dependency(
     version: ['>=1.0.0', '<2'],
 )
 
+
+
 deps += dependency(
     'tstr_builder',
     allow_fallback: true,
@@ -251,7 +253,6 @@ deps += cc.find_library(
 )
 
 internal_c_args = []
-
 
 internal_c_args += cc.get_supported_arguments(
     '-Wassign-enum',
@@ -330,6 +331,7 @@ endif
 # use DYNAMIC_HPACK_TABLE_FORTIFIED if we are in the debug mode and have coverage enabled, otherwise not
 if get_option('buildtype') == 'debug' and get_option('b_coverage') == true
     compile_flags += '-D_SIMPLE_SERVER_DYNAMIC_HPACK_TABLE_FORTIFIED=1'
+    internal_c_args += '-DTJSON_STRONGLY_TYPED_MOVE'
 else
     compile_flags += '-D_SIMPLE_SERVER_DYNAMIC_HPACK_TABLE_FORTIFIED=0'
 endif
