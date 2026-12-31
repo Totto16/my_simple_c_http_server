@@ -727,7 +727,7 @@
         }
     },
     {
-        "name": "Utf8DataResult",
+        "name": "SimpleHttpUtf8DataResult",
         "member": [
             {
                 "name": "Ok",
@@ -757,7 +757,7 @@
             }
         ],
         "enum": {
-            "name": "Utf8DataResultType",
+            "name": "SimpleHttpUtf8DataResultType",
             "underlyingType": "bool"
         },
         "options": {
@@ -987,32 +987,6 @@
         },
         "options": {
             "rawStruct": "SendDataImpl",
-            "requirements": {
-                "order": "best_size"
-            }
-        }
-    },
-    {
-        "name": "Utf8NextCharResult",
-        "member": [
-            {
-                "name": "Ok",
-                "type": {
-                    "name": "Utf8Codepoint"
-                }
-            },
-            {
-                "name": "Error",
-                "type": {
-                    "name": "JsonError"
-                }
-            }
-        ],
-        "enum": {
-            "name": "Utf8NextCharResultType",
-            "underlyingType": "bool"
-        },
-        "options": {
             "requirements": {
                 "order": "best_size"
             }

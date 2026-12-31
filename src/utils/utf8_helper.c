@@ -4,7 +4,10 @@
 
 #include <utf8proc.h>
 
-NODISCARD Utf8DataResult get_utf8_string(const GenericDataConst data, const size_t size) {
+// TODO: prefix all helper variants with tjson in the tjson variants and use the normal name
+// here, tjson is a library and it shouldn't pollute the "global namespace"
+
+NODISCARD SimpleHttpUtf8DataResult get_utf8_string(const GenericDataConst data, const size_t size) {
 
 	utf8proc_int32_t* buffer = malloc(sizeof(utf8proc_int32_t) * size);
 
@@ -33,8 +36,8 @@ NODISCARD Utf8DataResult get_utf8_string(const GenericDataConst data, const size
 	}
 
 	const Utf8Data utf8_data = {
-		.data = buffer,
-		.size = (size_t)result,
+	    .data = buffer,
+	    .size = (size_t)result,
 	};
 
 	return new_utf8_data_result_ok(utf8_data);

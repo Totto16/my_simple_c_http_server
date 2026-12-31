@@ -929,10 +929,10 @@ static ANY ws_listener_function_impl(WebSocketListenerArg* argument) {
 							return NULL;
 						}
 
-						Utf8DataResult utf8_result = get_utf8_string(
+						SimpleHttpUtf8DataResult utf8_result = get_utf8_string(
 						    ((char*)(raw_message.payload.data)) + 2, raw_message.payload.size - 2);
 
-						IF_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
+						IF_SIMPLE_HTTP_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
 							char* error_message = NULL;
 							FORMAT_STRING(
 							    &error_message,
@@ -1072,10 +1072,10 @@ static ANY ws_listener_function_impl(WebSocketListenerArg* argument) {
 					}
 
 					if(current_message.is_text) {
-						Utf8DataResult utf8_result = get_utf8_string(current_message.buffer.data,
+						SimpleHttpUtf8DataResult utf8_result = get_utf8_string(current_message.buffer.data,
 						                                             current_message.buffer.size);
 
-						IF_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
+						IF_SIMPLE_HTTP_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
 
 							char* error_message = NULL;
 							// TODO(Totto): better report error
@@ -1185,10 +1185,10 @@ static ANY ws_listener_function_impl(WebSocketListenerArg* argument) {
 					}
 
 					if(current_message.is_text) {
-						Utf8DataResult utf8_result = get_utf8_string(current_message.buffer.data,
+						SimpleHttpUtf8DataResult utf8_result = get_utf8_string(current_message.buffer.data,
 						                                             current_message.buffer.size);
 
-						IF_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
+						IF_SIMPLE_HTTP_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
 							char* error_message = NULL;
 							FORMAT_STRING(
 							    &error_message,

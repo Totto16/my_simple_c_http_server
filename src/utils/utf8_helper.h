@@ -11,8 +11,8 @@ typedef struct {
 	uint64_t size;
 } Utf8Data;
 
-GENERATE_VARIANT_ALL_UTF8_DATA_RESULT()
+GENERATE_VARIANT_ALL_SIMPLE_HTTP_UTF8_DATA_RESULT()
 
-NODISCARD Utf8DataResult get_utf8_string(GenericDataConst data, size_t size);
+NODISCARD SimpleHttpUtf8DataResult get_utf8_string(GenericDataConst data, size_t size);
 
 void free_utf8_data(Utf8Data data);
