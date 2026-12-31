@@ -46,23 +46,32 @@ NODISCARD static HashSaltResultType* hash_salt_string_impl(HashSaltSettings sett
 NODISCARD static HashSaltResultType* hash_salt_string_sha512_impl(HashSaltSettings settings,
                                                                   const char* const string) {
 
-	char result_digest[BCRYPT_512BITS_BASE64_SIZE] = {};
+	char result_salt[BCRYPT_HASHSIZE] = {};
 
-	const LibCInt res = bcrypt_sha512(string, result_digest);
+	LibCInt res = bcrypt_gensalt(settings.work_factor, result_salt);
 
 	if(res != 0) {
 		return NULL;
 	}
 
-	char new_string[BCRYPT_512BITS_BASE64_SIZE + 1] = ZERO_ARRAY();
+	// TODO(Totto): also warn in this cases with (totto-use-fixed-width-types-var)
+	char result_hash[BCRYPT_HASHSIZE] = {};
 
-	new_string[BCRYPT_512BITS_BASE64_SIZE] = '\0';
+	res = bcrypt_hashpw_sha512(string, result_salt, result_hash);
 
-	memcpy(new_string, result_digest, BCRYPT_512BITS_BASE64_SIZE);
+	if(res != 0) {
+		return NULL;
+	}
 
-	HashSaltResultType* result = hash_salt_string_impl(settings, new_string);
+	HashSaltResultType* result_type = malloc(sizeof(HashSaltResultType));
 
-	return result;
+	if(!result_type) {
+		return NULL;
+	}
+
+	memcpy(result_type->hash, result_hash, BCRYPT_HASHSIZE);
+
+	return result_type;
 }
 
 NODISCARD HashSaltResultType* hash_salt_string(HashSaltSettings settings,
@@ -91,23 +100,13 @@ is_string_equal_to_hash_salted_string_impl(const char* const string,
 NODISCARD static bool is_string_equal_to_hash_salted_string_sha512_impl(
     const char* const string, const HashSaltResultType* const hash_salted_string) {
 
-	char input_digest[BCRYPT_512BITS_BASE64_SIZE] = {};
+	const LibCInt res = bcrypt_checkpw_sha512(string, hash_salted_string->hash);
 
-	const LibCInt res = bcrypt_sha512(string, input_digest);
-
-	if(res != 0) {
-		return NULL;
+	if(res < 0) {
+		return false;
 	}
 
-	char new_string[BCRYPT_512BITS_BASE64_SIZE + 1] = ZERO_ARRAY();
-
-	new_string[BCRYPT_512BITS_BASE64_SIZE] = '\0';
-
-	memcpy(new_string, input_digest, BCRYPT_512BITS_BASE64_SIZE);
-
-	const bool result = is_string_equal_to_hash_salted_string_impl(new_string, hash_salted_string);
-
-	return result;
+	return res == 0;
 }
 
 NODISCARD bool
