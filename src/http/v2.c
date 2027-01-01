@@ -31,9 +31,9 @@ typedef struct {
 
 NODISCARD static Http2Identifier deserialize_identifier(const uint8_t* const bytes) {
 
-	const uint32_t identifier = deserialize_u32_be_to_host(bytes) & 0x7fffffffULL;
+	const uint32_t identifier = deserialize_u32_be_to_host(bytes);
 
-	return (Http2Identifier){.identifier = identifier};
+	return (Http2Identifier){.identifier = identifier & 0x7fffffffULL};
 }
 
 NODISCARD static SerializeResult32 serialize_identifier(const Http2Identifier identifier) {
@@ -42,29 +42,38 @@ NODISCARD static SerializeResult32 serialize_identifier(const Http2Identifier id
 
 	return result;
 }
-NODISCARD static uint32_t special_impl_deserialize_u24_be_to_host(const uint8_t* bytes) {
+
+typedef struct {
+	uint32_t value : 24;
+} uint24_t;
+
+#define UINT24_T_MAX ((uint32_t)(0x00FFFFFFULL))
+
+NODISCARD static uint24_t special_impl_deserialize_u24_be_to_host(const uint8_t* bytes) {
 
 	const uint8_t actual_value[4] = {0, bytes[0], bytes[1], bytes[2]};
 
-	return deserialize_u32_be_to_host(actual_value);
+	const uint32_t value = deserialize_u32_be_to_host(actual_value);
+
+	return (uint24_t){.value = value & 0x00FFFFFFULL};
 }
 
 NODISCARD static Http2RawHeader parse_http2_raw_header(const uint8_t* const header_data) {
 
-	uint8_t type = header_data[3];
+	const uint8_t type = header_data[3];
 
-	uint8_t flags = header_data[4];
+	const uint8_t flags = header_data[4];
 
-	uint32_t length = special_impl_deserialize_u24_be_to_host(header_data);
+	const uint24_t length = special_impl_deserialize_u24_be_to_host(header_data);
 
-	Http2Identifier stream_identifier =
+	const Http2Identifier stream_identifier =
 	    deserialize_identifier(header_data + 5); // NOLINT(readability-magic-numbers)
 
 	// MUST be ignored in receiving
 	// bool reserved = ((stream_identifier_raw >> 31) & 1) == 1;
 
-	Http2RawHeader result = (Http2RawHeader){
-	    .length = length,
+	const Http2RawHeader result = (Http2RawHeader){
+	    .length = length.value,
 	    .type = type,
 	    .flags = flags,
 	    .stream_identifier = stream_identifier,
@@ -193,16 +202,20 @@ NODISCARD static GenericResult http2_send_goaway_frame(const ConnectionDescripto
                                                        const Http2ErrorCode error_code,
                                                        const ReadonlyBuffer additional_debug_data) {
 
-	uint32_t length = (uint32_t)additional_debug_data.size + HTTP2_FRAME_GOAWAY_BASE_SIZE;
+	const uint32_t length = (uint32_t)additional_debug_data.size + HTTP2_FRAME_GOAWAY_BASE_SIZE;
 
-	Http2RawHeader header = {
-	    .length = length,
+	if(length > UINT24_T_MAX) {
+		return GENERIC_RES_ERR_UNIQUE();
+	}
+
+	const Http2RawHeader header = {
+	    .length = length & UINT24_T_MAX,
 	    .type = Http2FrameTypeGoaway,
 	    .flags = 0,
 	    .stream_identifier = HTTP2_CONNECTION_STREAM_IDENTIFIER,
 	};
 
-	SizedBuffer frame_as_data = allocate_sized_buffer(length);
+	const SizedBuffer frame_as_data = allocate_sized_buffer(length);
 
 	if(frame_as_data.data == NULL) {
 		return GENERIC_RES_ERR_UNIQUE();
@@ -249,7 +262,7 @@ NODISCARD static GenericResult
 http2_send_rst_stream_frame(const ConnectionDescriptor* const descriptor,
                             const Http2RstStreamFrame frame) {
 
-	Http2RawHeader header = {
+	const Http2RawHeader header = {
 	    .length = HTTP2_RST_STREAM_SIZE,
 	    .type = Http2FrameTypeRstStream,
 	    .flags = 0,
@@ -273,7 +286,7 @@ http2_send_rst_stream_frame(const ConnectionDescriptor* const descriptor,
 		assert(i == HTTP2_RST_STREAM_SIZE && "implemented rst stream serialization incorrectly");
 	}
 
-	SizedBuffer frame_as_data = {.data = frame_as_data_raw, .size = HTTP2_RST_STREAM_SIZE};
+	const SizedBuffer frame_as_data = {.data = frame_as_data_raw, .size = HTTP2_RST_STREAM_SIZE};
 
 	const GenericResult result = http2_send_raw_frame(descriptor, header, frame_as_data);
 
@@ -292,13 +305,17 @@ typedef enum C_23_NARROW_ENUM_TO(uint8_t) {
 NODISCARD static GenericResult
 http2_send_settings_frame(const ConnectionDescriptor* const descriptor, Http2SettingsFrame frame) {
 
-	uint32_t length = (uint32_t)(TVEC_LENGTH(Http2SettingSingleValue, frame.entries));
+	const uint32_t length = (uint32_t)(TVEC_LENGTH(Http2SettingSingleValue, frame.entries));
 
-	uint8_t flags =
+	const uint8_t flags =
 	    frame.ack ? Http2SettingsFrameFlagAck : 0; // NOLINT(readability-implicit-bool-conversion)
 
-	Http2RawHeader header = {
-	    .length = length,
+	if(length > UINT24_T_MAX) {
+		return GENERIC_RES_ERR_UNIQUE();
+	}
+
+	const Http2RawHeader header = {
+	    .length = length & UINT24_T_MAX,
 	    .type = Http2FrameTypeSettings,
 	    .flags = flags,
 	    .stream_identifier = HTTP2_CONNECTION_STREAM_IDENTIFIER,
@@ -399,12 +416,16 @@ typedef enum C_23_NARROW_ENUM_TO(uint8_t) {
 NODISCARD static GenericResult http2_send_data_frame(const ConnectionDescriptor* const descriptor,
                                                      const Http2DataFrame frame) {
 
-	Http2RawHeader header = {
-	    .length = (uint32_t)frame.content.size,
+	if(frame.content.size > UINT24_T_MAX) {
+		return GENERIC_RES_ERR_UNIQUE();
+	}
+
+	const Http2RawHeader header = {
+	    .length = (uint32_t)frame.content.size & UINT24_T_MAX,
 	    .type = Http2FrameTypeData,
 	    .flags = frame.is_end // NOLINT(readability-implicit-bool-conversion)
-	                 ? Http2DataFrameFlagEndStream
-	                 : 0,
+		             ? Http2DataFrameFlagEndStream
+		             : 0,
 	    .stream_identifier = frame.identifier,
 	};
 
@@ -423,8 +444,8 @@ typedef enum C_23_NARROW_ENUM_TO(uint8_t) {
 	Http2HeadersFrameFlagPriority = Http2FrameFlagPriority,
 	// all allowed flags or-ed together
 	Http2HeadersFrameFlagsAllowed = Http2HeadersFrameFlagEndStream |
-	                                Http2HeadersFrameFlagEndHeaders | Http2HeadersFrameFlagPadded |
-	                                Http2HeadersFrameFlagPriority
+	    Http2HeadersFrameFlagEndHeaders | Http2HeadersFrameFlagPadded |
+	    Http2HeadersFrameFlagPriority
 } Http2HeadersFrameFlag;
 
 NODISCARD static GenericResult
@@ -449,8 +470,12 @@ http2_send_headers_frame(const ConnectionDescriptor* const descriptor,
 		    Http2HeadersFrameFlagEndHeaders; // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
 	}
 
-	Http2RawHeader header = {
-	    .length = (uint32_t)frame.block_fragment.size,
+	if(frame.block_fragment.size > UINT24_T_MAX) {
+		return GENERIC_RES_ERR_UNIQUE();
+	}
+
+	const Http2RawHeader header = {
+	    .length = (uint32_t)frame.block_fragment.size & UINT24_T_MAX,
 	    .type = Http2FrameTypeHeaders,
 	    .flags = flags,
 	    .stream_identifier = frame.identifier,
@@ -473,12 +498,17 @@ typedef enum C_23_NARROW_ENUM_TO(uint8_t) {
 NODISCARD static GenericResult
 http2_send_continuation_frame(const ConnectionDescriptor* const descriptor,
                               const Http2ContinuationFrame frame) {
-	Http2RawHeader header = {
-	    .length = (uint32_t)frame.block_fragment.size,
+
+	if(frame.block_fragment.size > UINT24_T_MAX) {
+		return GENERIC_RES_ERR_UNIQUE();
+	}
+
+	const Http2RawHeader header = {
+	    .length = (uint32_t)frame.block_fragment.size & UINT24_T_MAX,
 	    .type = Http2FrameTypeContinuation,
 	    .flags = frame.end_headers ? // NOLINT(readability-implicit-bool-conversion)
-	                 Http2ContinuationFrameFlagEndHeaders
-	                               : 0,
+		             Http2ContinuationFrameFlagEndHeaders
+		                           : 0,
 	    .stream_identifier = frame.identifier,
 	};
 
@@ -529,7 +559,7 @@ NODISCARD static Http2FrameResult parse_http2_data_frame(BufferedReader* const r
 		const tstr_static error = TSTR_STATIC_LIT("Data Frame doesn't allow stream id 0");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -538,7 +568,7 @@ NODISCARD static Http2FrameResult parse_http2_data_frame(BufferedReader* const r
 		const tstr_static error = TSTR_STATIC_LIT("invalid data frame flags");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -553,7 +583,7 @@ NODISCARD static Http2FrameResult parse_http2_data_frame(BufferedReader* const r
 			    TSTR_STATIC_LIT("not enough frame data for padding length field(1 byte)");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeProtocolError, error);
+				                            context, Http2ErrorCodeProtocolError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -565,7 +595,7 @@ NODISCARD static Http2FrameResult parse_http2_data_frame(BufferedReader* const r
 			    TSTR_STATIC_LIT("Failed to read enough data for the frame header");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -579,7 +609,7 @@ NODISCARD static Http2FrameResult parse_http2_data_frame(BufferedReader* const r
 			    TSTR_STATIC_LIT("padding length is greater than remaining length in frame");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeProtocolError, error);
+				                            context, Http2ErrorCodeProtocolError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -593,7 +623,7 @@ NODISCARD static Http2FrameResult parse_http2_data_frame(BufferedReader* const r
 		const tstr_static error = TSTR_STATIC_LIT("Failed to read enough data for the frame data");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -610,7 +640,7 @@ NODISCARD static Http2FrameResult parse_http2_data_frame(BufferedReader* const r
 			const tstr_static error = TSTR_STATIC_LIT("Failed allocate frame data content buffer");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -624,7 +654,7 @@ NODISCARD static Http2FrameResult parse_http2_data_frame(BufferedReader* const r
 			    TSTR_STATIC_LIT("Failed to read enough data for the padding data");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -637,7 +667,7 @@ NODISCARD static Http2FrameResult parse_http2_data_frame(BufferedReader* const r
 				const tstr_static error = TSTR_STATIC_LIT("padding bytes are not 0");
 				const GenericResult _ =
 				    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-				                                context, Http2ErrorCodeProtocolError, error);
+					                            context, Http2ErrorCodeProtocolError, error);
 				UNUSED(_);
 				return new_http2_frame_result_error(error);
 			}
@@ -661,20 +691,18 @@ NODISCARD static Http2FramePriority
 get_http2_priority_info_from_raw_data(const ReadonlyBuffer raw_data) {
 	const uint8_t* const priority_data_raw = (const uint8_t*)raw_data.data;
 
-	uint32_t stream_dependency_identifier_raw = deserialize_u32_be_to_host(priority_data_raw);
+	const uint32_t stream_dependency_identifier_raw = deserialize_u32_be_to_host(priority_data_raw);
 
-	uint32_t dependency_identifier =
-	    stream_dependency_identifier_raw & 0x7FFFFFFF; // NOLINT(readability-magic-numbers)
-
-	bool exclusive =
+	const bool exclusive =
 	    (stream_dependency_identifier_raw >> 31) != // NOLINT(readability-magic-numbers)
 	    0;
 
-	uint8_t weight = priority_data_raw[4];
+	const uint8_t weight = priority_data_raw[4];
 
-	Http2FramePriority priority = {
+	const Http2FramePriority priority = {
 	    .exclusive = exclusive,
-	    .dependency_identifier = dependency_identifier,
+	    .dependency_identifier =
+	        stream_dependency_identifier_raw & 0x7FFFFFFF, // NOLINT(readability-magic-numbers)
 	    .weight = weight,
 	};
 
@@ -699,7 +727,7 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 		const tstr_static error = TSTR_STATIC_LIT("Headers Frame doesn't allow stream id 0");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -708,7 +736,7 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 		const tstr_static error = TSTR_STATIC_LIT("invalid headers frame flags");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -724,7 +752,7 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 			    TSTR_STATIC_LIT("not enough frame data for padding length field(1 byte)");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeProtocolError, error);
+				                            context, Http2ErrorCodeProtocolError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -736,7 +764,7 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 			    TSTR_STATIC_LIT("Failed to read enough data for the frame header");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -750,7 +778,7 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 			    TSTR_STATIC_LIT("padding length is greater than remaining length in frame");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeProtocolError, error);
+				                            context, Http2ErrorCodeProtocolError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -767,7 +795,7 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 			const tstr_static error = TSTR_STATIC_LIT("not enough frame data for priority info");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeProtocolError, error);
+				                            context, Http2ErrorCodeProtocolError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -782,7 +810,7 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 			    TSTR_STATIC_LIT("Failed to read enough data for the frame header");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -800,7 +828,7 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 		const tstr_static error = TSTR_STATIC_LIT("Failed to read enough data for the frame data");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -818,7 +846,7 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 			    TSTR_STATIC_LIT("Failed allocate headers block fragment buffer");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -832,7 +860,7 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 			    TSTR_STATIC_LIT("Failed to read enough data for the padding data");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -845,7 +873,7 @@ NODISCARD static Http2FrameResult parse_http2_headers_frame(BufferedReader* cons
 				const tstr_static error = TSTR_STATIC_LIT("padding bytes are not 0");
 				const GenericResult _ =
 				    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-				                                context, Http2ErrorCodeProtocolError, error);
+					                            context, Http2ErrorCodeProtocolError, error);
 				UNUSED(_);
 				return new_http2_frame_result_error(error);
 			}
@@ -881,7 +909,7 @@ NODISCARD static Http2FrameResult parse_http2_priority_frame(BufferedReader* con
 		const tstr_static error = TSTR_STATIC_LIT("Priority Frame doesn't allow stream id 0");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -890,7 +918,7 @@ NODISCARD static Http2FrameResult parse_http2_priority_frame(BufferedReader* con
 		const tstr_static error = TSTR_STATIC_LIT("invalid priority frame flags");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -901,7 +929,7 @@ NODISCARD static Http2FrameResult parse_http2_priority_frame(BufferedReader* con
 		const tstr_static error = TSTR_STATIC_LIT("not enough frame data for priority info");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeFrameSizeError, error);
+			                            Http2ErrorCodeFrameSizeError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -913,7 +941,7 @@ NODISCARD static Http2FrameResult parse_http2_priority_frame(BufferedReader* con
 		    TSTR_STATIC_LIT("Failed to read enough data for the frame header");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -951,7 +979,7 @@ NODISCARD static Http2FrameResult parse_http2_rst_stream_frame(BufferedReader* c
 		const tstr_static error = TSTR_STATIC_LIT("Rst stream Frame doesn't allow stream id 0");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -960,7 +988,7 @@ NODISCARD static Http2FrameResult parse_http2_rst_stream_frame(BufferedReader* c
 		const tstr_static error = TSTR_STATIC_LIT("invalid rst stream frame flags");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -971,7 +999,7 @@ NODISCARD static Http2FrameResult parse_http2_rst_stream_frame(BufferedReader* c
 		const tstr_static error = TSTR_STATIC_LIT("not enough frame data for rst stream data");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeFrameSizeError, error);
+			                            Http2ErrorCodeFrameSizeError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -983,7 +1011,7 @@ NODISCARD static Http2FrameResult parse_http2_rst_stream_frame(BufferedReader* c
 		    TSTR_STATIC_LIT("Failed to read enough data for the frame header");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1031,7 +1059,7 @@ NODISCARD static Http2FrameResult parse_raw_http2_settings_frame(const SizedBuff
 		    TSTR_STATIC_LIT("invalid settings frame length, not a multiple of 6");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeFrameSizeError, error);
+			                            Http2ErrorCodeFrameSizeError, error);
 		UNUSED(_);
 
 		FREE_AT_END();
@@ -1138,7 +1166,7 @@ NODISCARD static Http2FrameResult parse_http2_settings_frame(BufferedReader* con
 		const tstr_static error = TSTR_STATIC_LIT("Settings Frame only allows stream id 0");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1147,7 +1175,7 @@ NODISCARD static Http2FrameResult parse_http2_settings_frame(BufferedReader* con
 		const tstr_static error = TSTR_STATIC_LIT("invalid settings frame flags");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1160,7 +1188,7 @@ NODISCARD static Http2FrameResult parse_http2_settings_frame(BufferedReader* con
 			    TSTR_STATIC_LIT("ack in settings frame with a non zero payload is invalid");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeFrameSizeError, error);
+				                            context, Http2ErrorCodeFrameSizeError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -1181,7 +1209,7 @@ NODISCARD static Http2FrameResult parse_http2_settings_frame(BufferedReader* con
 		    TSTR_STATIC_LIT("invalid settings frame length, not a multiple of 6");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeFrameSizeError, error);
+			                            Http2ErrorCodeFrameSizeError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1198,7 +1226,7 @@ NODISCARD static Http2FrameResult parse_http2_settings_frame(BufferedReader* con
 			    TSTR_STATIC_LIT("Failed to read enough data for the frame data");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -1217,7 +1245,7 @@ typedef enum C_23_NARROW_ENUM_TO(uint8_t) {
 	Http2PushPromiseFrameFlagPadded = Http2FrameFlagPadded,
 	// all allowed flags or-ed together
 	Http2PushPromiseFrameFlagsAllowed = Http2PushPromiseFrameFlagEndHeaders |
-	                                    Http2PushPromiseFrameFlagPadded
+	    Http2PushPromiseFrameFlagPadded
 } Http2PushPromiseFrameFlag;
 
 NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Context* const context,
@@ -1228,7 +1256,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 		const tstr_static error = TSTR_STATIC_LIT("Push promise Frame only allows stream id 0");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1237,7 +1265,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 		const tstr_static error = TSTR_STATIC_LIT("invalid push promise frame flags");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1246,7 +1274,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 		const tstr_static error = TSTR_STATIC_LIT("push promise frames are disabled per settings");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1262,7 +1290,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 			    TSTR_STATIC_LIT("not enough frame data for padding length field(1 byte)");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeProtocolError, error);
+				                            context, Http2ErrorCodeProtocolError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -1274,7 +1302,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 			    TSTR_STATIC_LIT("Failed to read enough data for the frame header");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -1288,7 +1316,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 			    TSTR_STATIC_LIT("padding length is greater than remaining length in frame");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeProtocolError, error);
+				                            context, Http2ErrorCodeProtocolError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -1301,7 +1329,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 		    TSTR_STATIC_LIT("not enough frame data for promised stream identifier field(4 bytes)");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1315,7 +1343,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 		    TSTR_STATIC_LIT("Failed to read enough data for the frame header");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1331,7 +1359,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 		const tstr_static error = TSTR_STATIC_LIT("Failed to read enough data for the frame data");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1349,7 +1377,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 			    TSTR_STATIC_LIT("Failed allocate headers block fragment buffer");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -1363,7 +1391,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 			    TSTR_STATIC_LIT("Failed to read enough data for the padding data");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -1377,7 +1405,7 @@ NODISCARD static Http2FrameResult parse_http2_push_promise_frame(const HTTP2Cont
 				const tstr_static error = TSTR_STATIC_LIT("padding bytes are not 0");
 				const GenericResult _ =
 				    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-				                                context, Http2ErrorCodeProtocolError, error);
+					                            context, Http2ErrorCodeProtocolError, error);
 				UNUSED(_);
 				return new_http2_frame_result_error(error);
 			}
@@ -1407,7 +1435,7 @@ NODISCARD static Http2FrameResult parse_http2_ping_frame(BufferedReader* const r
 		const tstr_static error = TSTR_STATIC_LIT("The ping Frame only allows stream id 0");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1416,7 +1444,7 @@ NODISCARD static Http2FrameResult parse_http2_ping_frame(BufferedReader* const r
 		const tstr_static error = TSTR_STATIC_LIT("invalid ping frame flags");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1427,7 +1455,7 @@ NODISCARD static Http2FrameResult parse_http2_ping_frame(BufferedReader* const r
 		const tstr_static error = TSTR_STATIC_LIT("not enough frame data for ping data");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeFrameSizeError, error);
+			                            Http2ErrorCodeFrameSizeError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1439,7 +1467,7 @@ NODISCARD static Http2FrameResult parse_http2_ping_frame(BufferedReader* const r
 		    TSTR_STATIC_LIT("Failed to read enough data for the frame header");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1450,7 +1478,7 @@ NODISCARD static Http2FrameResult parse_http2_ping_frame(BufferedReader* const r
 		const tstr_static error = TSTR_STATIC_LIT("Failed allocate frame data content buffer");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1486,7 +1514,7 @@ NODISCARD static Http2FrameResult parse_http2_goaway_frame(BufferedReader* const
 		const tstr_static error = TSTR_STATIC_LIT("The goaway Frame only allows stream id 0");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1495,7 +1523,7 @@ NODISCARD static Http2FrameResult parse_http2_goaway_frame(BufferedReader* const
 		const tstr_static error = TSTR_STATIC_LIT("invalid goaway frame flags");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1504,7 +1532,7 @@ NODISCARD static Http2FrameResult parse_http2_goaway_frame(BufferedReader* const
 		const tstr_static error = TSTR_STATIC_LIT("invalid goaway frame length, not enough data");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeFrameSizeError, error);
+			                            Http2ErrorCodeFrameSizeError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1518,7 +1546,7 @@ NODISCARD static Http2FrameResult parse_http2_goaway_frame(BufferedReader* const
 		const tstr_static error = TSTR_STATIC_LIT("Failed to read enough data for the frame data");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1542,7 +1570,7 @@ NODISCARD static Http2FrameResult parse_http2_goaway_frame(BufferedReader* const
 			    TSTR_STATIC_LIT("Failed to read enough data for the frame data");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -1554,7 +1582,7 @@ NODISCARD static Http2FrameResult parse_http2_goaway_frame(BufferedReader* const
 			const tstr_static error = TSTR_STATIC_LIT("Failed allocate frame data content buffer");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -1592,7 +1620,7 @@ NODISCARD static Http2FrameResult parse_http2_window_update_frame(BufferedReader
 		const tstr_static error = TSTR_STATIC_LIT("invalid windows update frame flags");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1602,7 +1630,7 @@ NODISCARD static Http2FrameResult parse_http2_window_update_frame(BufferedReader
 		    TSTR_STATIC_LIT("invalid window update frame length, not enough data");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeFrameSizeError, error);
+			                            Http2ErrorCodeFrameSizeError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1615,7 +1643,7 @@ NODISCARD static Http2FrameResult parse_http2_window_update_frame(BufferedReader
 		    TSTR_STATIC_LIT("Failed to read enough data for the frame header");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1624,17 +1652,17 @@ NODISCARD static Http2FrameResult parse_http2_window_update_frame(BufferedReader
 
 	const uint8_t* data = (const uint8_t*)frame_data.data;
 
-	const uint32_t window_size_increment = deserialize_u32_be_to_host(data) & 0x7fffffffULL;
+	const uint32_t window_size_increment = deserialize_u32_be_to_host(data);
 
-	Http2WindowUpdateFrame window_update_frame = {
-	    .window_size_increment = window_size_increment,
+	const Http2WindowUpdateFrame window_update_frame = {
+	    .window_size_increment = window_size_increment & 0x7fffffffULL,
 	    .identifier = http2_raw_header.stream_identifier,
 	};
 
-	Http2Frame frame = {.type = Http2FrameTypeWindowUpdate,
-	                    .value = {
-	                        .window_update = window_update_frame,
-	                    }};
+	const Http2Frame frame = {.type = Http2FrameTypeWindowUpdate,
+	                          .value = {
+	                              .window_update = window_update_frame,
+	                          }};
 
 	return new_http2_frame_result_ok(frame);
 }
@@ -1647,7 +1675,7 @@ NODISCARD static Http2FrameResult parse_http2_continuation_frame(BufferedReader*
 		const tstr_static error = TSTR_STATIC_LIT("Continuation Frame doesn't allow stream id 0");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1656,7 +1684,7 @@ NODISCARD static Http2FrameResult parse_http2_continuation_frame(BufferedReader*
 		const tstr_static error = TSTR_STATIC_LIT("invalid continuation frame flags");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeProtocolError, error);
+			                            Http2ErrorCodeProtocolError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1669,7 +1697,7 @@ NODISCARD static Http2FrameResult parse_http2_continuation_frame(BufferedReader*
 		const tstr_static error = TSTR_STATIC_LIT("Failed to read enough data for the frame data");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1687,7 +1715,7 @@ NODISCARD static Http2FrameResult parse_http2_continuation_frame(BufferedReader*
 			    TSTR_STATIC_LIT("Failed allocate headers block fragment buffer");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -1715,7 +1743,7 @@ NODISCARD static Http2FrameResult parse_http2_frame(const HTTP2Context* const co
 		    TSTR_STATIC_LIT("Failed to read enough data for the frame header");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeInternalError, error);
+			                            Http2ErrorCodeInternalError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1728,7 +1756,7 @@ NODISCARD static Http2FrameResult parse_http2_frame(const HTTP2Context* const co
 		const tstr_static error = TSTR_STATIC_LIT("Header size too big");
 		const GenericResult _ =
 		    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader), context,
-		                                Http2ErrorCodeFrameSizeError, error);
+			                            Http2ErrorCodeFrameSizeError, error);
 		UNUSED(_);
 		return new_http2_frame_result_error(error);
 	}
@@ -1768,7 +1796,7 @@ NODISCARD static Http2FrameResult parse_http2_frame(const HTTP2Context* const co
 			const tstr_static error = TSTR_STATIC_LIT("Unrecognized frame type");
 			const GenericResult _ =
 			    http2_send_connection_error(buffered_reader_get_connection_descriptor(reader),
-			                                context, Http2ErrorCodeInternalError, error);
+				                            context, Http2ErrorCodeInternalError, error);
 			UNUSED(_);
 			return new_http2_frame_result_error(error);
 		}
@@ -2154,7 +2182,7 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				return (Http2ProcessFrameResult){
 				    .type = Http2ProcessFrameResultTypeError,
 				    .value = {.error =
-				                  {
+					              {
 				                      .is_connection_error = false,
 				                      .message = error,
 				                  }},
@@ -2213,8 +2241,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				    .type = Http2ProcessFrameResultTypeError,
 				    .value = {
 				        .error = {.is_connection_error = true,
-				                  .message = TSTR_STATIC_LIT("stream content block add "
-				                                             "error")},
+						          .message = TSTR_STATIC_LIT("stream content block add "
+						                                     "error")},
 				    }};
 			}
 
@@ -2255,7 +2283,7 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 			if(stream_state != Http2StreamStateIdle) {
 				const tstr_static error =
 				    TSTR_STATIC_LIT("Headers frame send on a stream in an invalid state (trailers "
-				                    "not supported yet)");
+					                "not supported yet)");
 				const GenericResult _ = http2_send_stream_error(
 				    descriptor, Http2ErrorCodeProtocolError, headers_frame->identifier);
 				UNUSED(_);
@@ -2289,7 +2317,7 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 					    .type = Http2ProcessFrameResultTypeError,
 					    .value = {
 					        .error = {.is_connection_error = true,
-					                  .message = TSTR_STATIC_LIT("stream insert error")},
+							          .message = TSTR_STATIC_LIT("stream insert error")},
 					    }};
 				}
 
@@ -2341,7 +2369,7 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				    .type = Http2ProcessFrameResultTypeError,
 				    .value = {
 				        .error = {.is_connection_error = true,
-				                  .message = TSTR_STATIC_LIT("stream header block add error")},
+						          .message = TSTR_STATIC_LIT("stream header block add error")},
 				    }};
 			}
 
@@ -2383,7 +2411,7 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 					    .type = Http2ProcessFrameResultTypeError,
 					    .value = {
 					        .error = {.is_connection_error = true,
-					                  .message = TSTR_STATIC_LIT("stream insert error")},
+							          .message = TSTR_STATIC_LIT("stream insert error")},
 					    }};
 				}
 			} else {
@@ -2472,8 +2500,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 					    .type = Http2ProcessFrameResultTypeError,
 					    .value = {
 					        .error = {.is_connection_error = true,
-					                  .message = TSTR_STATIC_LIT("stream header "
-					                                             "block add error")},
+							          .message = TSTR_STATIC_LIT("stream header "
+							                                     "block add error")},
 					    }};
 				}
 			}
@@ -2484,7 +2512,7 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 				    .type = Http2ProcessFrameResultTypeError,
 				    .value = {
 				        .error = {.is_connection_error = true,
-				                  .message = TSTR_STATIC_LIT("stream insert error")},
+						          .message = TSTR_STATIC_LIT("stream insert error")},
 				    }};
 			}
 
@@ -2600,8 +2628,8 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 			    .type = Http2ProcessFrameResultTypeError,
 			    .value = {
 			        .error = {.is_connection_error = true,
-			                  .message = TSTR_STATIC_LIT("invalid frame type to "
-			                                             "process for a stream")},
+					          .message = TSTR_STATIC_LIT("invalid frame type to "
+					                                     "process for a stream")},
 			    }};
 		}
 		default: {
@@ -2609,7 +2637,7 @@ process_http2_frame_for_stream(const Http2Identifier stream_identifier, HTTP2Con
 			    .type = Http2ProcessFrameResultTypeError,
 			    .value = {
 			        .error = {.is_connection_error = true,
-			                  .message = TSTR_STATIC_LIT("unkown frame type to process")},
+					          .message = TSTR_STATIC_LIT("unkown frame type to process")},
 			    }};
 		}
 	}
@@ -2685,8 +2713,8 @@ process_http2_frame_for_connection(HTTP2Context* const context, const Http2Frame
 			    .type = Http2ProcessFrameResultTypeError,
 			    .value = {
 			        .error = {.is_connection_error = true,
-			                  .message = TSTR_STATIC_LIT("invalid frame type to process for "
-			                                             "a connection")},
+					          .message = TSTR_STATIC_LIT("invalid frame type to process for "
+					                                     "a connection")},
 			    }};
 		}
 		default: {
@@ -2694,7 +2722,7 @@ process_http2_frame_for_connection(HTTP2Context* const context, const Http2Frame
 			    .type = Http2ProcessFrameResultTypeError,
 			    .value = {
 			        .error = {.is_connection_error = true,
-			                  TSTR_STATIC_LIT("unkown frame type to process")},
+					          TSTR_STATIC_LIT("unkown frame type to process")},
 			    }};
 		}
 	}
@@ -2809,7 +2837,7 @@ typedef enum C_23_NARROW_ENUM_TO(uint8_t) {
 	PseudoHeadersForHttp2Status = 0b10000,
 	//
 	PseudoHeadersForHttp2NeededForRequest = PseudoHeadersForHttp2Method |
-	                                        PseudoHeadersForHttp2Scheme | PseudoHeadersForHttp2Path,
+	    PseudoHeadersForHttp2Scheme | PseudoHeadersForHttp2Path,
 } PseudoHeadersForHttp2;
 
 NODISCARD static Http2RequestHeadersResult
@@ -2845,18 +2873,18 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 	    .request_line =
 	        (HttpRequestLine){
 	            .protocol_data = {.version = HTTPProtocolVersion2,
-	                              .value = {.v2 = {.stream_identifier = stream_identifier}}},
+				                  .value = {.v2 = {.stream_identifier = stream_identifier}}},
 	            .uri =
 	                (ParsedRequestURI){
 	                    .type = ParsedURITypeAbsoluteURI,
 	                    .data = {.uri =
-	                                 (ParsedURI){
+						             (ParsedURI){
 	                                     .authority =
 	                                         (ParsedAuthority){
 	                                             .host = tstr_null(),
 	                                             .user_info =
 	                                                 (URIUserInfo){.username = tstr_null(),
-	                                                               .password = tstr_null()},
+													               .password = tstr_null()},
 	                                             .port = 0},
 
 	                                 }},
@@ -2880,7 +2908,7 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 				    .type = Http2RequestHeadersResultTypeError,
 				    .data = {
 				        .error = TSTR_STATIC_LIT("pseudo header field after normal "
-				                                 "header fields"),
+						                         "header fields"),
 				    }};
 			}
 
@@ -2920,7 +2948,7 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 					    .type = Http2RequestHeadersResultTypeError,
 					    .data = {
 					        .error = TSTR_STATIC_LIT("Authority parse error: not a "
-					                                 "valid authority"),
+							                         "valid authority"),
 					    }};
 				}
 
@@ -2930,8 +2958,8 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 					    .type = Http2RequestHeadersResultTypeError,
 					    .data = {
 					        .error = TSTR_STATIC_LIT("Authority parse error: we "
-					                                 "got more data "
-					                                 "after the authority"),
+							                         "got more data "
+							                         "after the authority"),
 					    }};
 				}
 
@@ -2952,7 +2980,7 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 				    .type = Http2RequestHeadersResultTypeError,
 				    .data = {
 				        .error = TSTR_STATIC_LIT("pseudo header status not allowed "
-				                                 "in request"),
+						                         "in request"),
 				    }};
 			} else {
 				return (Http2RequestHeadersResult){
@@ -3018,13 +3046,13 @@ get_http2_request_from_finished_stream(Http2ContextState* const state,
 		    .type = HttpRequestResultTypeError,
 		    .value = {
 		        .error = (HttpRequestError){.is_advanced = true,
-		                                    .value =
-		                                        {
+				                            .value =
+				                                {
 		                                            .advanced = TSTR_STATIC_LIT(
 		                                                "parse error in parsing http2 headers"),
 		                                        }
 
-		        },
+				},
 		    }};
 	}
 
@@ -3039,13 +3067,13 @@ get_http2_request_from_finished_stream(Http2ContextState* const state,
 		    .type = HttpRequestResultTypeError,
 		    .value = {
 		        .error = (HttpRequestError){.is_advanced = true,
-		                                    .value =
-		                                        {
+				                            .value =
+				                                {
 		                                            .advanced = TSTR_STATIC_LIT(
 		                                                "error in constructing the body data"),
 		                                        }
 
-		        },
+				},
 		    }};
 	}
 
@@ -3076,12 +3104,12 @@ NODISCARD HttpRequestResult parse_http2_request(HTTP2Context* const context,
 			    .type = HttpRequestResultTypeError,
 			    .value = {
 			        .error = (HttpRequestError){.is_advanced = true,
-			                                    .value =
-			                                        {
+					                            .value =
+					                                {
 			                                            .advanced = error.error,
 			                                        }
 
-			        },
+					},
 			    }};
 		}
 
@@ -3105,12 +3133,12 @@ NODISCARD HttpRequestResult parse_http2_request(HTTP2Context* const context,
 				    .type = HttpRequestResultTypeError,
 				    .value = {
 				        .error = (HttpRequestError){.is_advanced = true,
-				                                    .value =
-				                                        {
+						                            .value =
+						                                {
 				                                            .advanced = error.message,
 				                                        }
 
-				        },
+						},
 				    }};
 			}
 			case Http2ProcessFrameResultTypeNewFinishedRequest: {
@@ -3132,7 +3160,7 @@ NODISCARD HttpRequestResult parse_http2_request(HTTP2Context* const context,
 					        .error =
 					            (HttpRequestError){.is_advanced = true, .value = {.advanced = error}
 
-					            },
+								},
 					    }};
 				}
 
@@ -3154,13 +3182,13 @@ NODISCARD HttpRequestResult parse_http2_request(HTTP2Context* const context,
 				    .value = {
 				        .error =
 				            (HttpRequestError){.is_advanced = true,
-				                               .value =
-				                                   {
+							                   .value =
+							                       {
 				                                       .advanced = TSTR_STATIC_LIT(
 				                                           "invalid process frame result type"),
 				                                   }
 
-				            },
+							},
 				    }};
 			}
 		}
@@ -3210,7 +3238,7 @@ NODISCARD Http2PrefaceStatus analyze_http2_preface(HttpRequestLine request_line,
 	if(readonly_buffer_eq(
 	       res.value.buffer,
 	       (ReadonlyBuffer){.data = HTTP2_CLIENT_PREFACE_AFTER_HTTP1_STATUS_LINE,
-	                        .size = SIZEOF_HTTP2_CLIENT_PREFACE_AFTER_HTTP1_STATUS_LINE})) {
+		                    .size = SIZEOF_HTTP2_CLIENT_PREFACE_AFTER_HTTP1_STATUS_LINE})) {
 
 		return Http2PrefaceStatusOk;
 	}
@@ -3219,7 +3247,7 @@ NODISCARD Http2PrefaceStatus analyze_http2_preface(HttpRequestLine request_line,
 }
 
 NODISCARD static Http2SettingsFrame
-get_start_settings_frame(Http2ContextState* const context_state) {
+get_start_settings_frame(const Http2ContextState* const context_state) {
 
 	// TODO(Totto): select the best settings, we should send
 	Http2SettingsFrame settings_frame = {
@@ -3227,7 +3255,7 @@ get_start_settings_frame(Http2ContextState* const context_state) {
 	    .entries = TVEC_EMPTY(Http2SettingSingleValue),
 	};
 
-	const size_t hpack_dynamic_table_max_size = DEFAULT_HEADER_TABLE_SIZE;
+	const uint32_t hpack_dynamic_table_max_size = DEFAULT_HEADER_TABLE_SIZE;
 
 	{
 		const Http2SettingSingleValue dynamic_table_value = {
@@ -3235,6 +3263,7 @@ get_start_settings_frame(Http2ContextState* const context_state) {
 		    .value = hpack_dynamic_table_max_size,
 		};
 
+		// TODO(Totto): all auto _ and UNUSED(_) calls shopuld be removed and properly handled
 		auto _ = TVEC_PUSH(Http2SettingSingleValue, &settings_frame.entries, dynamic_table_value);
 		UNUSED(_);
 	}
@@ -3383,12 +3412,12 @@ NODISCARD HttpRequestResult http2_process_h2c_upgrade(HTTP2Context* const contex
 		return (HttpRequestResult){.type = HttpRequestResultTypeError,
 		                           .value = {
 		                               .error = (HttpRequestError){.is_advanced = true,
-		                                                           .value =
-		                                                               {
+									                               .value =
+									                                   {
 		                                                                   .advanced = error.error,
 		                                                               }
 
-		                               },
+									   },
 		                           }};
 	}
 
@@ -3404,14 +3433,14 @@ NODISCARD HttpRequestResult http2_process_h2c_upgrade(HTTP2Context* const contex
 		    .type = HttpRequestResultTypeError,
 		    .value = {
 		        .error = (HttpRequestError){.is_advanced = true,
-		                                    .value =
-		                                        {
+				                            .value =
+				                                {
 		                                            .advanced = TSTR_STATIC_LIT(
 		                                                "error: implementation error parsing "
 		                                                "settings frame didn't result in one"),
 		                                        }
 
-		        },
+				},
 		    }};
 	}
 

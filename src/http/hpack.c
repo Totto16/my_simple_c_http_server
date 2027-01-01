@@ -82,7 +82,7 @@ NODISCARD static int8_t encode_hpack_variable_integer(
 
 	if(input < mask) {
 		// it can be done in one value
-		out_bytes[0] = out_bytes[0] | (input & mask);
+		out_bytes[0] = out_bytes[0] | ((uint8_t)input & mask);
 		return 1;
 	}
 

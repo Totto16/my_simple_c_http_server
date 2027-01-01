@@ -261,9 +261,9 @@ NODISCARD static GenericResult ws_send_message_raw_internal(WebSocketConnection*
 		}
 	}
 
-	uint8_t mask_len = has_mask ? 4 : 0; // NOLINT(readability-implicit-bool-conversion)
+	const uint8_t mask_len = has_mask ? 4 : 0; // NOLINT(readability-implicit-bool-conversion)
 
-	uint8_t payload_additional_len =
+	const uint8_t payload_additional_len =
 	    raw_message.payload.size < EXTENDED_PAYLOAD_MAGIC_NUMBER1
 	        ? 0
 	        : (raw_message.payload.size < // NOLINT(readability-avoid-nested-conditional-operator)
@@ -271,11 +271,12 @@ NODISCARD static GenericResult ws_send_message_raw_internal(WebSocketConnection*
 	               ? 2
 	               : 8); // NOLINT(readability-magic-numbers)
 
-	uint64_t header_offset = RAW_MESSAGE_HEADER_SIZE + payload_additional_len + mask_len;
+	const uint64_t header_offset =
+	    (uint64_t)RAW_MESSAGE_HEADER_SIZE + payload_additional_len + mask_len;
 
-	uint64_t size = header_offset + raw_message.payload.size;
+	const uint64_t size = header_offset + raw_message.payload.size;
 
-	uint8_t* resulting_frame = (uint8_t*)malloc(size);
+	uint8_t* const resulting_frame = (uint8_t* const)malloc(size);
 
 	if(resulting_frame == NULL) {
 		LOG_MESSAGE_SIMPLE(COMBINE_LOG_FLAGS(LogLevelWarn, LogPrintLocation),
@@ -283,21 +284,23 @@ NODISCARD static GenericResult ws_send_message_raw_internal(WebSocketConnection*
 		return GENERIC_RES_ERR_UNIQUE();
 	}
 
-	uint8_t header_one =
+	const uint8_t header_one =
 	    (uint8_t)(((raw_message.fin & 0b1) // NOLINT(readability-implicit-bool-conversion)
 	               << 7U)                  // NOLINT(readability-magic-numbers)
 	              | ((raw_message.rsv_bytes & 0b111) << 4U) |
 	              (raw_message.op_code & 0b1111)); // NOLINT(readability-magic-numbers)
 
-	uint8_t additional_payload_len_2 = payload_additional_len == 2 ? EXTENDED_PAYLOAD_MAGIC_NUMBER1
-	                                                               : EXTENDED_PAYLOAD_MAGIC_NUMBER2;
+	const uint8_t additional_payload_len_2 = payload_additional_len == 2
+	                                             ? EXTENDED_PAYLOAD_MAGIC_NUMBER1
+	                                             : EXTENDED_PAYLOAD_MAGIC_NUMBER2;
 
-	uint8_t payload_len_1 =
+	const uint8_t payload_len_1 =
 	    payload_additional_len == 0 ? (uint8_t)raw_message.payload.size : additional_payload_len_2;
 
-	uint8_t header_two = (uint8_t)(((has_mask & 0b1) // NOLINT(readability-implicit-bool-conversion)
-	                                << 7) |          // NOLINT(readability-magic-numbers)
-	                               (payload_len_1 & 0x7F)); // NOLINT(readability-magic-numbers)
+	const uint8_t header_two =
+	    (uint8_t)(((has_mask & 0b1)        // NOLINT(readability-implicit-bool-conversion)
+	               << 7) |                 // NOLINT(readability-magic-numbers)
+		          (payload_len_1 & 0x7F)); // NOLINT(readability-magic-numbers)
 
 	resulting_frame[0] = header_one;
 	resulting_frame[1] = header_two;
@@ -465,14 +468,14 @@ NODISCARD static GenericResult ws_send_message_internal(WebSocketConnection* con
 		VARIANT_CASE_END();
 		CASE_WS_FRAGMENT_OPTION_IS_AUTO() {
 
-			int socket_fd = get_underlying_socket(
+			LibCInt socket_fd = get_underlying_socket(
 			    buffered_reader_get_connection_descriptor(connection->reader));
 
 			// the default value, if an error would occur
 			uint64_t chosen_fragment_size = DEFAULT_AUTO_FRAGMENT_SIZE - WS_MAXIMUM_HEADER_LENGTH;
 
 			if(socket_fd >= 0) {
-				int buffer_size = 0;
+				LibCInt buffer_size = 0;
 				socklen_t buffer_size_len = sizeof(buffer_size);
 				int result = getsockopt(socket_fd, SOL_SOCKET, SO_SNDBUF, (char*)&buffer_size,
 				                        &buffer_size_len);
@@ -546,9 +549,9 @@ NODISCARD static CloseReasonResult maybe_parse_close_reason(WebSocketRawMessage 
 		return (CloseReasonResult){
 		    .success = false,
 		    .reason = {.code =
-		                   CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-		               .message = NULL,
-		               .message_len = 0}};
+			               CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+			           .message = NULL,
+			           .message_len = 0}};
 	}
 
 	uint64_t payload_len = raw_message.payload.size;
@@ -557,9 +560,9 @@ NODISCARD static CloseReasonResult maybe_parse_close_reason(WebSocketRawMessage 
 		return (CloseReasonResult){
 		    .success = false,
 		    .reason = {.code =
-		                   CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-		               .message = NULL,
-		               .message_len = 0}};
+			               CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+			           .message = NULL,
+			           .message_len = 0}};
 	}
 
 	uint8_t* message = (uint8_t*)raw_message.payload.data;
@@ -570,24 +573,24 @@ NODISCARD static CloseReasonResult maybe_parse_close_reason(WebSocketRawMessage 
 		return (CloseReasonResult){
 		    .success = false,
 		    .reason = {.code =
-		                   CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-		               .message = NULL,
-		               .message_len = 0}};
+			               CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+			           .message = NULL,
+			           .message_len = 0}};
 	}
 
 	if(payload_len > 2 && also_parse_message) { // NOLINT(readability-implicit-bool-conversion)
 		return (CloseReasonResult){
 		    .success = true,
 		    .reason = {.code = code, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-		               .message = (char*)(message + 2),
-		               .message_len = (int16_t)(payload_len - 2)}};
+			           .message = (char*)(message + 2),
+			           .message_len = (int16_t)(payload_len - 2)}};
 	}
 
 	return (CloseReasonResult){
 	    .success = true,
 	    .reason = {.code = code, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-	               .message = NULL,
-	               .message_len = 0}
+		           .message = NULL,
+		           .message_len = 0}
 
 	};
 }

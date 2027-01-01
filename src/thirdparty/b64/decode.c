@@ -11,7 +11,11 @@
 #include "b64.h"
 
 #pragma GCC diagnostic push
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic ignored "-Wconversion"
+#else
 #pragma GCC diagnostic ignored "-Wimplicit-int-conversion"
+#endif
 #pragma GCC diagnostic ignored "-Wsign-conversion"
 
 

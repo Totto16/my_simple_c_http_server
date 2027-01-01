@@ -106,7 +106,7 @@ void setup_global_env_for_hack() {
 				const uint8_t val = fn_values[i];
 
 				if(val == 0) {
-					*byte_mask_ptr = *byte_mask_ptr & (~(1 << i));
+					*byte_mask_ptr = *byte_mask_ptr & (uint8_t)(~((uint8_t)1U << i));
 					fn_values[i] = 0xFF;
 				}
 			}

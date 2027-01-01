@@ -11,7 +11,11 @@
 
 
 #pragma GCC diagnostic push
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic ignored "-Wconversion"
+#else
 #pragma GCC diagnostic ignored "-Wimplicit-int-conversion"
+#endif
 
 
 #ifdef b64_USE_CUSTOM_MALLOC
