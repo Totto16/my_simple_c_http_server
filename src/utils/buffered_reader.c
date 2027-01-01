@@ -266,8 +266,7 @@ NODISCARD BufferedReadResult buffered_reader_get_until_end(BufferedReader* const
 
 break_while_outer:
 
-	UNUSED(start_cursor);
-	assert(reader->data.cursor == start_cursor && "check if old wrong behaviour is fixed");
+	ASSERT(reader->data.cursor == start_cursor && "check if old wrong behaviour is fixed");
 
 	const ReadonlyBuffer buffer = {
 	    .data = (const Byte*)reader->data.buffer.data + reader->data.cursor,
@@ -312,8 +311,7 @@ NODISCARD BufferedReadResult buffered_reader_get_amount(BufferedReader* const re
 		}
 	}
 
-	UNUSED(start_cursor);
-	assert(reader->data.cursor == start_cursor && "check if old wrong behaviour is fixed");
+	ASSERT(reader->data.cursor == start_cursor && "check if old wrong behaviour is fixed");
 	const size_t size = get_available_data_length(reader);
 
 	if(size < amount) {

@@ -32,9 +32,9 @@ NODISCARD uint32_t get_random_byte(void) {
 
 NODISCARD uint32_t get_random_byte_in_range(uint32_t min, uint32_t max) {
 
-	assert(min < max);
+	ASSERT(min < max);
 
-	uint32_t value = get_random_byte();
+	const uint32_t value = get_random_byte();
 
 	return (value % (max - min)) + min;
 }

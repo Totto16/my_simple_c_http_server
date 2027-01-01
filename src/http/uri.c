@@ -562,7 +562,7 @@ static ParsedURLPath duplicate_path(const ParsedURLPath path) {
 		const TmapInsertResult insert_result = TMAP_INSERT(
 		    ParsedSearchPathHashMap, &(result.search_path.hash_map), key_dup, value_entry, false);
 
-		assert(insert_result == TmapInsertResultOk);
+		ASSERT(insert_result == TmapInsertResultOk);
 	}
 
 	if(!tstr_is_null(&path.fragment)) {

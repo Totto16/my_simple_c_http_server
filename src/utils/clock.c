@@ -81,7 +81,7 @@ bool get_current_time(Time* time) {
 }
 
 uint64_t get_time_in_seconds(Time time) {
-	assert(valid_time(time) && "Valid time");
+	ASSERT(valid_time(time) && "Valid time");
 
 	return (uint64_t)time._impl_value.tv_sec;
 }
@@ -91,7 +91,7 @@ uint64_t get_time_in_seconds(Time time) {
 #define NS_TO_S(x, TYPE) ((x) / S_TO_NS_RATE)
 
 uint64_t get_time_in_milli_seconds(Time time) {
-	assert(valid_time(time) && "Valid time");
+	ASSERT(valid_time(time) && "Valid time");
 
 	uint64_t result = (uint64_t)(S_TO_MS(time._impl_value.tv_sec));
 
@@ -101,7 +101,7 @@ uint64_t get_time_in_milli_seconds(Time time) {
 }
 
 uint64_t get_time_in_nano_seconds(Time time) {
-	assert(valid_time(time) && "Valid time");
+	ASSERT(valid_time(time) && "Valid time");
 
 	uint64_t result = (uint64_t)(S_TO_NS(time._impl_value.tv_sec, time_t));
 
@@ -111,7 +111,7 @@ uint64_t get_time_in_nano_seconds(Time time) {
 }
 
 double get_time_in_seconds_exact(Time time) {
-	assert(valid_time(time) && "Valid time");
+	ASSERT(valid_time(time) && "Valid time");
 
 	double result = (double)time._impl_value.tv_sec;
 
@@ -121,7 +121,7 @@ double get_time_in_seconds_exact(Time time) {
 }
 
 double get_time_in_milli_seconds_exact(Time time) {
-	assert(valid_time(time) && "Valid time");
+	ASSERT(valid_time(time) && "Valid time");
 
 	double result = (double)time._impl_value.tv_sec;
 
@@ -138,8 +138,8 @@ typedef struct {
 // same as: time1 - time2;
 static TimeDiff impl_time_diff(Time time1, Time time2) {
 
-	assert(valid_time(time1) && "Valid time1");
-	assert(valid_time(time2) && "Valid time2");
+	ASSERT(valid_time(time1) && "Valid time1");
+	ASSERT(valid_time(time2) && "Valid time2");
 
 	uint64_t time1_ns = get_time_in_nano_seconds(time1);
 	uint64_t time2_ns = get_time_in_nano_seconds(time2);

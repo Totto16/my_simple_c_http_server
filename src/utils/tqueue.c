@@ -67,9 +67,9 @@ GenericData tqueue_pop(TQueue* queue) {
 
 	TQueueHead* q_head = &(queue->head);
 	// would be a deadlock, due to also waiting on the semaphore
-	//	assert(!tqueue_is_empty(q_head));
+	//	ASSERT(!tqueue_is_empty(q_head));
 	bool empty = STAILQ_EMPTY(q_head);
-	assert(!empty && "The queue was empty on pop!");
+	ASSERT(!empty && "The queue was empty on pop!");
 	TQueueEntry* entry = STAILQ_FIRST(q_head);
 	GenericData value = entry->value;
 	STAILQ_REMOVE_HEAD(q_head, entries);

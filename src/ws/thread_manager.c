@@ -180,7 +180,7 @@ read_raw_message(WebSocketConnection* connection,
 			    TSTR_STATIC_LIT("couldn't read extended payload length bytes (2)"));
 		}
 
-		assert(RAW_MESSAGE_PAYLOAD_1_SIZE == sizeof(uint16_t) && "Implementation error");
+		ASSERT(RAW_MESSAGE_PAYLOAD_1_SIZE == sizeof(uint16_t) && "Implementation error");
 		payload_len = (uint64_t)deserialize_u16_be_to_host(payload_len_result.value.buffer.data);
 
 		// not needed, but kept for eventual leakagereasoning
@@ -196,7 +196,7 @@ read_raw_message(WebSocketConnection* connection,
 			    TSTR_STATIC_LIT("couldn't read extended payload length bytes (8)"));
 		}
 
-		assert(RAW_MESSAGE_PAYLOAD_2_SIZE == sizeof(uint64_t) && "Implementation error");
+		ASSERT(RAW_MESSAGE_PAYLOAD_2_SIZE == sizeof(uint64_t) && "Implementation error");
 		payload_len = deserialize_u64_be_to_host(payload_len_result.value.buffer.data);
 
 		// not needed, but kept for eventual leakagereasoning

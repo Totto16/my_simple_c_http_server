@@ -178,7 +178,7 @@ NODISCARD static GenericResult http2_send_raw_frame(const ConnectionDescriptor* 
 		header_buffer_data[i++] = stream_id_res.bytes[2];
 		header_buffer_data[i++] = stream_id_res.bytes[3];
 
-		assert(i == HTTP2_HEADER_SIZE &&
+		ASSERT(i == HTTP2_HEADER_SIZE &&
 		       "implemented http2 frame header serialization incorrectly");
 	}
 
@@ -246,7 +246,7 @@ NODISCARD static GenericResult http2_send_goaway_frame(const ConnectionDescripto
 			i += additional_debug_data.size;
 		}
 
-		assert(i == length && "implemented goaway serialization incorrectly");
+		ASSERT(i == length && "implemented goaway serialization incorrectly");
 	}
 
 	const GenericResult result = http2_send_raw_frame(descriptor, header, frame_as_data);
@@ -283,7 +283,7 @@ http2_send_rst_stream_frame(const ConnectionDescriptor* const descriptor,
 		data[i++] = error_code_res.bytes[2];
 		data[i++] = error_code_res.bytes[3];
 
-		assert(i == HTTP2_RST_STREAM_SIZE && "implemented rst stream serialization incorrectly");
+		ASSERT(i == HTTP2_RST_STREAM_SIZE && "implemented rst stream serialization incorrectly");
 	}
 
 	const SizedBuffer frame_as_data = {.data = frame_as_data_raw, .size = HTTP2_RST_STREAM_SIZE};
@@ -453,7 +453,7 @@ http2_send_headers_frame(const ConnectionDescriptor* const descriptor,
                          const Http2HeadersFrame frame) {
 
 	// TODO(Totto): support priority_opt
-	assert(frame.priority_opt.has_priority == false && "not yet implemented");
+	ASSERT(frame.priority_opt.has_priority == false && "not yet implemented");
 
 	Http2HeadersFrameFlag flags =
 	    (Http2HeadersFrameFlag)0; // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
@@ -2934,7 +2934,7 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 
 			} else if(tstr_eq_static_tstr(&entry.key, HTTP_HEADER_NAME(http2_pseudo_scheme))) {
 
-				assert(result.request_line.uri.type == ParsedURITypeAbsoluteURI);
+				ASSERT(result.request_line.uri.type == ParsedURITypeAbsoluteURI);
 				result.request_line.uri.data.uri.scheme = tstr_dup(&entry.value);
 				new_pseudo_header = PseudoHeadersForHttp2Scheme;
 
@@ -2963,7 +2963,7 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 					    }};
 				}
 
-				assert(result.request_line.uri.type == ParsedURITypeAbsoluteURI);
+				ASSERT(result.request_line.uri.type == ParsedURITypeAbsoluteURI);
 				result.request_line.uri.data.uri.authority = authority_parse_result.authority;
 				new_pseudo_header = PseudoHeadersForHttp2Authority;
 
@@ -2971,7 +2971,7 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 
 				const ParsedURLPath path = parse_url_path(tstr_as_view(&entry.value));
 
-				assert(result.request_line.uri.type == ParsedURITypeAbsoluteURI);
+				ASSERT(result.request_line.uri.type == ParsedURITypeAbsoluteURI);
 				result.request_line.uri.data.uri.path = path;
 				new_pseudo_header = PseudoHeadersForHttp2Path;
 
@@ -2990,7 +2990,7 @@ parse_http2_headers(HpackDecompressState* const hpack_decompress_state,
 				    }};
 			}
 
-			assert(new_pseudo_header != PseudoHeadersForHttp2None && "implementation error");
+			ASSERT(new_pseudo_header != PseudoHeadersForHttp2None && "implementation error");
 
 			if((found_pseudo_headers & new_pseudo_header) != 0) {
 				return (Http2RequestHeadersResult){
@@ -3530,7 +3530,7 @@ NODISCARD static size_t get_max_headers_or_continuation_contentsize(Http2Setting
 
 	const size_t max_frame_size = settings.max_frame_size;
 
-	assert(max_frame_size > ADDITIONAL_HEADERS_DATA_SIZE);
+	ASSERT(max_frame_size > ADDITIONAL_HEADERS_DATA_SIZE);
 
 	const size_t max_headers_size = max_frame_size - ADDITIONAL_HEADERS_DATA_SIZE;
 
