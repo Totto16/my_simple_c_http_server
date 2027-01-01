@@ -16,7 +16,7 @@ export async function generateFile(options: GenerateOptions): Promise<void> {
 		return;
 	}
 
-	throw new Error(`Unrecognized type: ${options.type as string}`);
+	throw new Error(`Unrecognized type: ${options.type as unknown as string}`);
 }
 
 export type GenerateType = 'cpp_tests' | 'c_hpack_huffman' | 'c_header_table';
