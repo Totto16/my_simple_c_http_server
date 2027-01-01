@@ -33,7 +33,7 @@ bool setup_sigpipe_signal_handler(void) {
 NODISCARD size_t get_active_cpu_cores(void) {
 #ifdef _DONT_HAVE_SYS_SYSINFO
 	// see https://www.unix.com/man_page/osx/3/sysconf
-	return sysconf(_SC_NPROCESSORS_ONLN);
+	return (size_t)sysconf(_SC_NPROCESSORS_ONLN);
 #else
 	const LibCInt nprocs = get_nprocs();
 
