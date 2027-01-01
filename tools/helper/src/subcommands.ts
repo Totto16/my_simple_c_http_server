@@ -1,136 +1,112 @@
-import path from "node:path"
-import { generateFile, type GenerateOptions, type GenerateType } from "./generator.js"
-import { runWsTests } from "./ws_tests.js"
+import path from 'node:path';
+import { generateFile, type GenerateOptions, type GenerateType } from './generator.js';
+import { runWsTests } from './ws_tests.js';
 
 export async function subcommandGenerator(args: string[]): Promise<void> {
-    const options: Partial<GenerateOptions> = {
-    }
+	const options: Partial<GenerateOptions> = {};
 
-    const allTypes: GenerateType[] = ["c_hpack_huffman", "c_header_table", "cpp_tests"] as const
+	const allTypes: GenerateType[] = ['c_hpack_huffman', 'c_header_table', 'cpp_tests'] as const;
 
-    for (let i = 0; i < args.length; ++i) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        const value = args[i]!
+	for (let i = 0; i < args.length; ++i) {
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+		const value = args[i]!;
 
-        if (value == '-o' || value == '--output') {
-            if (i + 1 >= args.length) {
-                throw new Error(
-                    `Expected another argument for the output argument`
-                )
-            }
+		if (value == '-o' || value == '--output') {
+			if (i + 1 >= args.length) {
+				throw new Error(`Expected another argument for the output argument`);
+			}
 
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+			const output = path.resolve(args[i + 1]!);
 
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            const output = path.resolve(args[i + 1]!)
+			options.output = output;
+			++i;
+			continue;
+		}
 
-            options.output = output
-            ++i
-            continue
-        }
+		if (value == '-i' || value == '--input') {
+			if (i + 1 >= args.length) {
+				throw new Error(`Expected another argument for the input argument`);
+			}
 
-        if (value == '-i' || value == '--input') {
-            if (i + 1 >= args.length) {
-                throw new Error(
-                    `Expected another argument for the input argument`
-                )
-            }
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+			const input = path.resolve(args[i + 1]!);
 
+			options.input = input;
+			++i;
+			continue;
+		}
 
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            const input = path.resolve(args[i + 1]!)
+		if (value == '-t' || value == '--type') {
+			if (i + 1 >= args.length) {
+				throw new Error(`Expected another argument for the type argument`);
+			}
 
-            options.input = input
-            ++i
-            continue
-        }
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+			const typeRaw = args[i + 1]!;
 
-        if (value == '-t' || value == '--type') {
-            if (i + 1 >= args.length) {
-                throw new Error(
-                    `Expected another argument for the type argument`
-                )
-            }
+			//TODO: make generating tagged unions here too!
 
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            const typeRaw = args[i + 1]!
+			if (!allTypes.includes(typeRaw as GenerateType)) {
+				throw new Error(`Invalid type: ${typeRaw}`);
+			}
 
-            //TODO: make generating tagged unions here too!
+			options.type = typeRaw as GenerateType;
 
+			++i;
+			continue;
+		}
 
+		throw new Error(`Unrecognized argument: ${value}`);
+	}
 
+	if (!options.type) {
+		throw new Error(`No type given`);
+	}
 
-            if (!allTypes.includes(typeRaw as GenerateType)) {
-                throw new Error(
-                    `Invalid type: ${typeRaw}`
-                )
-            }
+	if (!options.output) {
+		throw new Error(`No output given`);
+	}
 
-            options.type = typeRaw as GenerateType
-
-
-            ++i
-            continue
-        }
-
-        throw new Error(`Unrecognized argument: ${value}`)
-    }
-
-    if (!options.type) {
-        throw new Error(`No type given`)
-    }
-
-    if (!options.output) {
-        throw new Error(`No output given`)
-    }
-
-    await generateFile(options as GenerateOptions)
+	await generateFile(options as GenerateOptions);
 }
 
-
 interface WsTestOptions {
-    output: string,
-    jobs: number
+	output: string;
+	jobs: number;
 }
 
 export async function subcommandWsTests(args: string[]): Promise<void> {
-    const options: Partial<WsTestOptions> = {
-        jobs: 0
-    }
+	const options: Partial<WsTestOptions> = {
+		jobs: 0,
+	};
 
-    for (let i = 0; i < args.length; ++i) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        const value = args[i]!
+	for (let i = 0; i < args.length; ++i) {
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+		const value = args[i]!;
 
-        if (value == '-j' || value == '--jobs') {
-            if (i + 1 >= args.length) {
-                throw new Error(
-                    `Expected another argument for the jobs argument`
-                )
-            }
+		if (value == '-j' || value == '--jobs') {
+			if (i + 1 >= args.length) {
+				throw new Error(`Expected another argument for the jobs argument`);
+			}
 
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            const jobRaw = args[i + 1]!
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+			const jobRaw = args[i + 1]!;
 
-            const jobs = parseInt(jobRaw)
+			const jobs = parseInt(jobRaw);
 
-            if (isNaN(jobs)) {
-                throw new Error(
-                    `Invalid jobs value: ${jobRaw}`
-                )
-            }
+			if (isNaN(jobs)) {
+				throw new Error(`Invalid jobs value: ${jobRaw}`);
+			}
 
-            options.jobs = jobs
+			options.jobs = jobs;
 
-            ++i
-            continue
-        }
+			++i;
+			continue;
+		}
 
+		throw new Error(`Unrecognized argument: ${value}`);
+	}
 
-        throw new Error(`Unrecognized argument: ${value}`)
-    }
-
-
-
-    await runWsTests(options.jobs ?? 0)
-
+	await runWsTests(options.jobs ?? 0);
 }

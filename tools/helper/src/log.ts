@@ -1,216 +1,194 @@
 import * as core from '@actions/core';
 
 export abstract class Group {
+	protected constructor() {
+		//
+	}
 
-    protected constructor() {
-        //
-    }
+	abstract start(): void;
 
-    abstract start(): void;
+	abstract end(): void;
 
-    abstract end(): void;
+	abstract process<T>(fn: () => T): T;
 
-    abstract process<T>(fn: () => T): T;
-
-    abstract processAsync<T = void>(fn: () => Promise<T>): Promise<T>;
+	abstract processAsync<T = void>(fn: () => Promise<T>): Promise<T>;
 }
 
-
-type CiStatus = "None" | "CI" | "DebugCI"
+type CiStatus = 'None' | 'CI' | 'DebugCI';
 
 function getCIStatus(): CiStatus {
-    // see: https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables
-    if (process.env.GITHUB_ACTIONS === "true") {
-        if (core.isDebug()) {
-            return "DebugCI"
-        }
+	// see: https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables
+	if (process.env.GITHUB_ACTIONS === 'true') {
+		if (core.isDebug()) {
+			return 'DebugCI';
+		}
 
-        return "CI"
-    }
+		return 'CI';
+	}
 
-    return "None"
+	return 'None';
 }
 
-
 export abstract class Logger {
+	protected constructor() {
+		//
+	}
 
-    protected constructor() {
-        //
-    }
+	static getLogger(): Logger {
+		const ciStatus = getCIStatus();
 
-    static getLogger(): Logger {
+		if (ciStatus != 'None') {
+			return new CILogger(ciStatus == 'DebugCI');
+		}
 
-        const ciStatus = getCIStatus()
+		return new NormalLogger();
+	}
 
-        if (ciStatus != "None") {
-            return new CILogger(ciStatus == "DebugCI")
-        }
+	abstract fail(err: string | Error): never;
 
-        return new NormalLogger()
-    }
+	abstract error(msg: string | Error): void;
 
-    abstract fail(err: string | Error): never;
+	abstract warning(msg: string | Error): void;
 
-    abstract error(msg: string | Error): void;
+	abstract info(msg: string): void;
 
-    abstract warning(msg: string | Error): void;
+	abstract notice(msg: string): void;
 
-    abstract info(msg: string): void;
+	abstract debug(msg: string): void;
 
-    abstract notice(msg: string): void;
-
-    abstract debug(msg: string): void;
-
-    abstract getGroup(name: string): Group
+	abstract getGroup(name: string): Group;
 }
 
 class NormalGroup extends Group {
+	private name: string;
 
-    private name: string
+	constructor(name: string) {
+		super();
+		this.name = name;
+	}
 
-    constructor(name: string) {
-        super()
-        this.name = name;
-    }
+	start(): void {
+		console.log(`Start group: ${this.name}`);
+	}
 
-    start(): void {
-        console.log(`Start group: ${this.name}`)
-    }
+	end(): void {
+		console.log(`End group: ${this.name}`);
+	}
 
+	process<T>(fn: () => T): T {
+		this.start();
+		const result = fn();
+		this.end();
+		return result;
+	}
 
-    end(): void {
-        console.log(`End group: ${this.name}`)
-    }
-
-    process<T>(fn: () => T): T {
-
-        this.start()
-        const result = fn()
-        this.end()
-        return result;
-    }
-
-    async processAsync<T = void>(fn: () => Promise<T>): Promise<T> {
-        this.start()
-        const result = await fn()
-        this.end()
-        return result;
-    }
-
+	async processAsync<T = void>(fn: () => Promise<T>): Promise<T> {
+		this.start();
+		const result = await fn();
+		this.end();
+		return result;
+	}
 }
-
 
 class NormalLogger extends Logger {
+	fail(err: string | Error): never {
+		console.error(`Failed with: ${err}`);
+		process.exit(1);
+	}
 
-    fail(err: string | Error): never {
-        console.error(`Failed with: ${err}`)
-        process.exit(1)
-    }
+	error(msg: string | Error): void {
+		console.error(msg);
+	}
 
+	warning(msg: string | Error): void {
+		console.warn(msg);
+	}
 
-    error(msg: string | Error): void {
-        console.error(msg);
-    }
+	info(msg: string): void {
+		console.info(msg);
+	}
 
-    warning(msg: string | Error): void {
-        console.warn(msg);
-    }
+	notice(msg: string): void {
+		console.info(msg);
+	}
 
-    info(msg: string): void {
-        console.info(msg);
-    }
+	debug(msg: string): void {
+		console.debug(msg);
+	}
 
-    notice(msg: string): void {
-        console.info(msg);
-    }
-
-    debug(msg: string): void {
-        console.debug(msg);
-    }
-
-    getGroup(name: string): Group {
-        return new NormalGroup(name)
-    }
-
+	getGroup(name: string): Group {
+		return new NormalGroup(name);
+	}
 }
-
 
 class CIGroup extends Group {
+	private _debug: boolean;
+	private name: string;
 
-    private _debug: boolean
-    private name: string
+	constructor(debug: boolean, name: string) {
+		super();
+		this._debug = debug;
+		this.name = name;
+	}
 
-    constructor(debug: boolean, name: string) {
-        super()
-        this._debug = debug;
-        this.name = name;
-    }
+	start(): void {
+		core.startGroup(this.name);
+	}
 
-    start(): void {
-        core.startGroup(this.name)
-    }
+	end(): void {
+		core.endGroup();
+	}
 
+	process<T>(fn: () => T): T {
+		this.start();
+		const result = fn();
+		this.end();
+		return result;
+	}
 
-    end(): void {
-        core.endGroup()
-    }
-
-    process<T>(fn: () => T): T {
-
-        this.start()
-        const result = fn()
-        this.end()
-        return result;
-    }
-
-    async processAsync<T = void>(fn: () => Promise<T>): Promise<T> {
-        return await core.group(this.name, fn)
-    }
-
+	async processAsync<T = void>(fn: () => Promise<T>): Promise<T> {
+		return await core.group(this.name, fn);
+	}
 }
 
-
-
 class CILogger extends Logger {
+	private _debug: boolean;
 
-    private _debug: boolean
+	constructor(debug: boolean) {
+		super();
+		this._debug = debug;
+	}
 
-    constructor(debug: boolean) {
-        super()
-        this._debug = debug
-    }
+	fail(err: string | Error): never {
+		core.setFailed(err);
+		process.exit(1);
+	}
 
-    fail(err: string | Error): never {
-        core.setFailed(err)
-        process.exit(1)
-    }
+	error(msg: string | Error): void {
+		core.error(msg);
+	}
 
-    error(msg: string | Error): void {
-        core.error(msg);
-    }
+	warning(msg: string | Error): void {
+		core.warning(msg);
+	}
 
-    warning(msg: string | Error): void {
-        core.warning(msg);
-    }
+	info(msg: string): void {
+		core.info(msg);
+	}
 
-    info(msg: string): void {
-        core.info(msg);
-    }
+	notice(msg: string): void {
+		core.notice(msg);
+	}
 
-    notice(msg: string): void {
-        core.notice(msg);
-    }
+	debug(msg: string): void {
+		if (!this._debug) {
+			return;
+		}
 
-    debug(msg: string): void {
-        if (!this._debug) {
-            return;
-        }
+		core.debug(msg);
+	}
 
-        core.debug(msg);
-    }
-
-    getGroup(name: string): Group {
-        return new CIGroup(this._debug, name)
-    }
-
+	getGroup(name: string): Group {
+		return new CIGroup(this._debug, name);
+	}
 }

@@ -12,10 +12,6 @@
 
 // curl -s -H 'Accept-Encoding: compress' "http://localhost:8080/json" | uncompress
 
-
-
 export function generateTestFiles(outputBase: string): void {
-
-    throw new Error(`TODO: ${outputBase}`)
-
+	throw new Error(`TODO: ${outputBase}`);
 }

@@ -1,5 +1,3 @@
-
-
 // huffman codes from: https://datatracker.ietf.org/doc/html/rfc7541#appendix-B
 //                                                      code
 //                           code as bits                 as hex   len
@@ -333,1140 +331,1035 @@
 // | 61    | www-authenticate            |               |
 // +-------+-----------------------------+---------------+
 
-
-import path from "node:path"
-import { addGenerateMacros, assert, BitArray, getBitArrayFromBits, getOtherFile, isUTF8String, writeFileAndDirs, arrayIsEq } from "./utils.js"
+import path from 'node:path';
+import { addGenerateMacros, assert, BitArray, getBitArrayFromBits, getOtherFile, isUTF8String, writeFileAndDirs, arrayIsEq } from './utils.js';
 
 interface RawHuffmanCode {
-    sym: number,
-    bits: string,
-    hex: string,
-    bit_len: number
+	sym: number;
+	bits: string;
+	hex: string;
+	bit_len: number;
 }
 
 const rawCodes: RawHuffmanCode[] = [
-    { "sym": 0, "bits": "11111111|11000", "hex": "1ff8", "bit_len": 13 },
-    { "sym": 1, "bits": "11111111|11111111|1011000", "hex": "7fffd8", "bit_len": 23 },
-    { "sym": 2, "bits": "11111111|11111111|11111110|0010", "hex": "fffffe2", "bit_len": 28 },
-    { "sym": 3, "bits": "11111111|11111111|11111110|0011", "hex": "fffffe3", "bit_len": 28 },
-    { "sym": 4, "bits": "11111111|11111111|11111110|0100", "hex": "fffffe4", "bit_len": 28 },
-    { "sym": 5, "bits": "11111111|11111111|11111110|0101", "hex": "fffffe5", "bit_len": 28 },
-    { "sym": 6, "bits": "11111111|11111111|11111110|0110", "hex": "fffffe6", "bit_len": 28 },
-    { "sym": 7, "bits": "11111111|11111111|11111110|0111", "hex": "fffffe7", "bit_len": 28 },
-    { "sym": 8, "bits": "11111111|11111111|11111110|1000", "hex": "fffffe8", "bit_len": 28 },
-    { "sym": 9, "bits": "11111111|11111111|11101010", "hex": "ffffea", "bit_len": 24 },
-    { "sym": 10, "bits": "11111111|11111111|11111111|111100", "hex": "3ffffffc", "bit_len": 30 },
-    { "sym": 11, "bits": "11111111|11111111|11111110|1001", "hex": "fffffe9", "bit_len": 28 },
-    { "sym": 12, "bits": "11111111|11111111|11111110|1010", "hex": "fffffea", "bit_len": 28 },
-    { "sym": 13, "bits": "11111111|11111111|11111111|111101", "hex": "3ffffffd", "bit_len": 30 },
-    { "sym": 14, "bits": "11111111|11111111|11111110|1011", "hex": "fffffeb", "bit_len": 28 },
-    { "sym": 15, "bits": "11111111|11111111|11111110|1100", "hex": "fffffec", "bit_len": 28 },
-    { "sym": 16, "bits": "11111111|11111111|11111110|1101", "hex": "fffffed", "bit_len": 28 },
-    { "sym": 17, "bits": "11111111|11111111|11111110|1110", "hex": "fffffee", "bit_len": 28 },
-    { "sym": 18, "bits": "11111111|11111111|11111110|1111", "hex": "fffffef", "bit_len": 28 },
-    { "sym": 19, "bits": "11111111|11111111|11111111|0000", "hex": "ffffff0", "bit_len": 28 },
-    { "sym": 20, "bits": "11111111|11111111|11111111|0001", "hex": "ffffff1", "bit_len": 28 },
-    { "sym": 21, "bits": "11111111|11111111|11111111|0010", "hex": "ffffff2", "bit_len": 28 },
-    { "sym": 22, "bits": "11111111|11111111|11111111|111110", "hex": "3ffffffe", "bit_len": 30 },
-    { "sym": 23, "bits": "11111111|11111111|11111111|0011", "hex": "ffffff3", "bit_len": 28 },
-    { "sym": 24, "bits": "11111111|11111111|11111111|0100", "hex": "ffffff4", "bit_len": 28 },
-    { "sym": 25, "bits": "11111111|11111111|11111111|0101", "hex": "ffffff5", "bit_len": 28 },
-    { "sym": 26, "bits": "11111111|11111111|11111111|0110", "hex": "ffffff6", "bit_len": 28 },
-    { "sym": 27, "bits": "11111111|11111111|11111111|0111", "hex": "ffffff7", "bit_len": 28 },
-    { "sym": 28, "bits": "11111111|11111111|11111111|1000", "hex": "ffffff8", "bit_len": 28 },
-    { "sym": 29, "bits": "11111111|11111111|11111111|1001", "hex": "ffffff9", "bit_len": 28 },
-    { "sym": 30, "bits": "11111111|11111111|11111111|1010", "hex": "ffffffa", "bit_len": 28 },
-    { "sym": 31, "bits": "11111111|11111111|11111111|1011", "hex": "ffffffb", "bit_len": 28 },
-    { "sym": 32, "bits": "010100", "hex": "14", "bit_len": 6 },
-    { "sym": 33, "bits": "11111110|00", "hex": "3f8", "bit_len": 10 },
-    { "sym": 34, "bits": "11111110|01", "hex": "3f9", "bit_len": 10 },
-    { "sym": 35, "bits": "11111111|1010", "hex": "ffa", "bit_len": 12 },
-    { "sym": 36, "bits": "11111111|11001", "hex": "1ff9", "bit_len": 13 },
-    { "sym": 37, "bits": "010101", "hex": "15", "bit_len": 6 },
-    { "sym": 38, "bits": "11111000", "hex": "f8", "bit_len": 8 },
-    { "sym": 39, "bits": "11111111|010", "hex": "7fa", "bit_len": 11 },
-    { "sym": 40, "bits": "11111110|10", "hex": "3fa", "bit_len": 10 },
-    { "sym": 41, "bits": "11111110|11", "hex": "3fb", "bit_len": 10 },
-    { "sym": 42, "bits": "11111001", "hex": "f9", "bit_len": 8 },
-    { "sym": 43, "bits": "11111111|011", "hex": "7fb", "bit_len": 11 },
-    { "sym": 44, "bits": "11111010", "hex": "fa", "bit_len": 8 },
-    { "sym": 45, "bits": "010110", "hex": "16", "bit_len": 6 },
-    { "sym": 46, "bits": "010111", "hex": "17", "bit_len": 6 },
-    { "sym": 47, "bits": "011000", "hex": "18", "bit_len": 6 },
-    { "sym": 48, "bits": "00000", "hex": "0", "bit_len": 5 },
-    { "sym": 49, "bits": "00001", "hex": "1", "bit_len": 5 },
-    { "sym": 50, "bits": "00010", "hex": "2", "bit_len": 5 },
-    { "sym": 51, "bits": "011001", "hex": "19", "bit_len": 6 },
-    { "sym": 52, "bits": "011010", "hex": "1a", "bit_len": 6 },
-    { "sym": 53, "bits": "011011", "hex": "1b", "bit_len": 6 },
-    { "sym": 54, "bits": "011100", "hex": "1c", "bit_len": 6 },
-    { "sym": 55, "bits": "011101", "hex": "1d", "bit_len": 6 },
-    { "sym": 56, "bits": "011110", "hex": "1e", "bit_len": 6 },
-    { "sym": 57, "bits": "011111", "hex": "1f", "bit_len": 6 },
-    { "sym": 58, "bits": "1011100", "hex": "5c", "bit_len": 7 },
-    { "sym": 59, "bits": "11111011", "hex": "fb", "bit_len": 8 },
-    { "sym": 60, "bits": "11111111|1111100", "hex": "7ffc", "bit_len": 15 },
-    { "sym": 61, "bits": "100000", "hex": "20", "bit_len": 6 },
-    { "sym": 62, "bits": "11111111|1011", "hex": "ffb", "bit_len": 12 },
-    { "sym": 63, "bits": "11111111|00", "hex": "3fc", "bit_len": 10 },
-    { "sym": 64, "bits": "11111111|11010", "hex": "1ffa", "bit_len": 13 },
-    { "sym": 65, "bits": "100001", "hex": "21", "bit_len": 6 },
-    { "sym": 66, "bits": "1011101", "hex": "5d", "bit_len": 7 },
-    { "sym": 67, "bits": "1011110", "hex": "5e", "bit_len": 7 },
-    { "sym": 68, "bits": "1011111", "hex": "5f", "bit_len": 7 },
-    { "sym": 69, "bits": "1100000", "hex": "60", "bit_len": 7 },
-    { "sym": 70, "bits": "1100001", "hex": "61", "bit_len": 7 },
-    { "sym": 71, "bits": "1100010", "hex": "62", "bit_len": 7 },
-    { "sym": 72, "bits": "1100011", "hex": "63", "bit_len": 7 },
-    { "sym": 73, "bits": "1100100", "hex": "64", "bit_len": 7 },
-    { "sym": 74, "bits": "1100101", "hex": "65", "bit_len": 7 },
-    { "sym": 75, "bits": "1100110", "hex": "66", "bit_len": 7 },
-    { "sym": 76, "bits": "1100111", "hex": "67", "bit_len": 7 },
-    { "sym": 77, "bits": "1101000", "hex": "68", "bit_len": 7 },
-    { "sym": 78, "bits": "1101001", "hex": "69", "bit_len": 7 },
-    { "sym": 79, "bits": "1101010", "hex": "6a", "bit_len": 7 },
-    { "sym": 80, "bits": "1101011", "hex": "6b", "bit_len": 7 },
-    { "sym": 81, "bits": "1101100", "hex": "6c", "bit_len": 7 },
-    { "sym": 82, "bits": "1101101", "hex": "6d", "bit_len": 7 },
-    { "sym": 83, "bits": "1101110", "hex": "6e", "bit_len": 7 },
-    { "sym": 84, "bits": "1101111", "hex": "6f", "bit_len": 7 },
-    { "sym": 85, "bits": "1110000", "hex": "70", "bit_len": 7 },
-    { "sym": 86, "bits": "1110001", "hex": "71", "bit_len": 7 },
-    { "sym": 87, "bits": "1110010", "hex": "72", "bit_len": 7 },
-    { "sym": 88, "bits": "11111100", "hex": "fc", "bit_len": 8 },
-    { "sym": 89, "bits": "1110011", "hex": "73", "bit_len": 7 },
-    { "sym": 90, "bits": "11111101", "hex": "fd", "bit_len": 8 },
-    { "sym": 91, "bits": "11111111|11011", "hex": "1ffb", "bit_len": 13 },
-    { "sym": 92, "bits": "11111111|11111110|000", "hex": "7fff0", "bit_len": 19 },
-    { "sym": 93, "bits": "11111111|11100", "hex": "1ffc", "bit_len": 13 },
-    { "sym": 94, "bits": "11111111|111100", "hex": "3ffc", "bit_len": 14 },
-    { "sym": 95, "bits": "100010", "hex": "22", "bit_len": 6 },
-    { "sym": 96, "bits": "11111111|1111101", "hex": "7ffd", "bit_len": 15 },
-    { "sym": 97, "bits": "00011", "hex": "3", "bit_len": 5 },
-    { "sym": 98, "bits": "100011", "hex": "23", "bit_len": 6 },
-    { "sym": 99, "bits": "00100", "hex": "4", "bit_len": 5 },
-    { "sym": 100, "bits": "100100", "hex": "24", "bit_len": 6 },
-    { "sym": 101, "bits": "00101", "hex": "5", "bit_len": 5 },
-    { "sym": 102, "bits": "100101", "hex": "25", "bit_len": 6 },
-    { "sym": 103, "bits": "100110", "hex": "26", "bit_len": 6 },
-    { "sym": 104, "bits": "100111", "hex": "27", "bit_len": 6 },
-    { "sym": 105, "bits": "00110", "hex": "6", "bit_len": 5 },
-    { "sym": 106, "bits": "1110100", "hex": "74", "bit_len": 7 },
-    { "sym": 107, "bits": "1110101", "hex": "75", "bit_len": 7 },
-    { "sym": 108, "bits": "101000", "hex": "28", "bit_len": 6 },
-    { "sym": 109, "bits": "101001", "hex": "29", "bit_len": 6 },
-    { "sym": 110, "bits": "101010", "hex": "2a", "bit_len": 6 },
-    { "sym": 111, "bits": "00111", "hex": "7", "bit_len": 5 },
-    { "sym": 112, "bits": "101011", "hex": "2b", "bit_len": 6 },
-    { "sym": 113, "bits": "1110110", "hex": "76", "bit_len": 7 },
-    { "sym": 114, "bits": "101100", "hex": "2c", "bit_len": 6 },
-    { "sym": 115, "bits": "01000", "hex": "8", "bit_len": 5 },
-    { "sym": 116, "bits": "01001", "hex": "9", "bit_len": 5 },
-    { "sym": 117, "bits": "101101", "hex": "2d", "bit_len": 6 },
-    { "sym": 118, "bits": "1110111", "hex": "77", "bit_len": 7 },
-    { "sym": 119, "bits": "1111000", "hex": "78", "bit_len": 7 },
-    { "sym": 120, "bits": "1111001", "hex": "79", "bit_len": 7 },
-    { "sym": 121, "bits": "1111010", "hex": "7a", "bit_len": 7 },
-    { "sym": 122, "bits": "1111011", "hex": "7b", "bit_len": 7 },
-    { "sym": 123, "bits": "11111111|1111110", "hex": "7ffe", "bit_len": 15 },
-    { "sym": 124, "bits": "11111111|100", "hex": "7fc", "bit_len": 11 },
-    { "sym": 125, "bits": "11111111|111101", "hex": "3ffd", "bit_len": 14 },
-    { "sym": 126, "bits": "11111111|11101", "hex": "1ffd", "bit_len": 13 },
-    { "sym": 127, "bits": "11111111|11111111|11111111|1100", "hex": "ffffffc", "bit_len": 28 },
-    { "sym": 128, "bits": "11111111|11111110|0110", "hex": "fffe6", "bit_len": 20 },
-    { "sym": 129, "bits": "11111111|11111111|010010", "hex": "3fffd2", "bit_len": 22 },
-    { "sym": 130, "bits": "11111111|11111110|0111", "hex": "fffe7", "bit_len": 20 },
-    { "sym": 131, "bits": "11111111|11111110|1000", "hex": "fffe8", "bit_len": 20 },
-    { "sym": 132, "bits": "11111111|11111111|010011", "hex": "3fffd3", "bit_len": 22 },
-    { "sym": 133, "bits": "11111111|11111111|010100", "hex": "3fffd4", "bit_len": 22 },
-    { "sym": 134, "bits": "11111111|11111111|010101", "hex": "3fffd5", "bit_len": 22 },
-    { "sym": 135, "bits": "11111111|11111111|1011001", "hex": "7fffd9", "bit_len": 23 },
-    { "sym": 136, "bits": "11111111|11111111|010110", "hex": "3fffd6", "bit_len": 22 },
-    { "sym": 137, "bits": "11111111|11111111|1011010", "hex": "7fffda", "bit_len": 23 },
-    { "sym": 138, "bits": "11111111|11111111|1011011", "hex": "7fffdb", "bit_len": 23 },
-    { "sym": 139, "bits": "11111111|11111111|1011100", "hex": "7fffdc", "bit_len": 23 },
-    { "sym": 140, "bits": "11111111|11111111|1011101", "hex": "7fffdd", "bit_len": 23 },
-    { "sym": 141, "bits": "11111111|11111111|1011110", "hex": "7fffde", "bit_len": 23 },
-    { "sym": 142, "bits": "11111111|11111111|11101011", "hex": "ffffeb", "bit_len": 24 },
-    { "sym": 143, "bits": "11111111|11111111|1011111", "hex": "7fffdf", "bit_len": 23 },
-    { "sym": 144, "bits": "11111111|11111111|11101100", "hex": "ffffec", "bit_len": 24 },
-    { "sym": 145, "bits": "11111111|11111111|11101101", "hex": "ffffed", "bit_len": 24 },
-    { "sym": 146, "bits": "11111111|11111111|010111", "hex": "3fffd7", "bit_len": 22 },
-    { "sym": 147, "bits": "11111111|11111111|1100000", "hex": "7fffe0", "bit_len": 23 },
-    { "sym": 148, "bits": "11111111|11111111|11101110", "hex": "ffffee", "bit_len": 24 },
-    { "sym": 149, "bits": "11111111|11111111|1100001", "hex": "7fffe1", "bit_len": 23 },
-    { "sym": 150, "bits": "11111111|11111111|1100010", "hex": "7fffe2", "bit_len": 23 },
-    { "sym": 151, "bits": "11111111|11111111|1100011", "hex": "7fffe3", "bit_len": 23 },
-    { "sym": 152, "bits": "11111111|11111111|1100100", "hex": "7fffe4", "bit_len": 23 },
-    { "sym": 153, "bits": "11111111|11111110|11100", "hex": "1fffdc", "bit_len": 21 },
-    { "sym": 154, "bits": "11111111|11111111|011000", "hex": "3fffd8", "bit_len": 22 },
-    { "sym": 155, "bits": "11111111|11111111|1100101", "hex": "7fffe5", "bit_len": 23 },
-    { "sym": 156, "bits": "11111111|11111111|011001", "hex": "3fffd9", "bit_len": 22 },
-    { "sym": 157, "bits": "11111111|11111111|1100110", "hex": "7fffe6", "bit_len": 23 },
-    { "sym": 158, "bits": "11111111|11111111|1100111", "hex": "7fffe7", "bit_len": 23 },
-    { "sym": 159, "bits": "11111111|11111111|11101111", "hex": "ffffef", "bit_len": 24 },
-    { "sym": 160, "bits": "11111111|11111111|011010", "hex": "3fffda", "bit_len": 22 },
-    { "sym": 161, "bits": "11111111|11111110|11101", "hex": "1fffdd", "bit_len": 21 },
-    { "sym": 162, "bits": "11111111|11111110|1001", "hex": "fffe9", "bit_len": 20 },
-    { "sym": 163, "bits": "11111111|11111111|011011", "hex": "3fffdb", "bit_len": 22 },
-    { "sym": 164, "bits": "11111111|11111111|011100", "hex": "3fffdc", "bit_len": 22 },
-    { "sym": 165, "bits": "11111111|11111111|1101000", "hex": "7fffe8", "bit_len": 23 },
-    { "sym": 166, "bits": "11111111|11111111|1101001", "hex": "7fffe9", "bit_len": 23 },
-    { "sym": 167, "bits": "11111111|11111110|11110", "hex": "1fffde", "bit_len": 21 },
-    { "sym": 168, "bits": "11111111|11111111|1101010", "hex": "7fffea", "bit_len": 23 },
-    { "sym": 169, "bits": "11111111|11111111|011101", "hex": "3fffdd", "bit_len": 22 },
-    { "sym": 170, "bits": "11111111|11111111|011110", "hex": "3fffde", "bit_len": 22 },
-    { "sym": 171, "bits": "11111111|11111111|11110000", "hex": "fffff0", "bit_len": 24 },
-    { "sym": 172, "bits": "11111111|11111110|11111", "hex": "1fffdf", "bit_len": 21 },
-    { "sym": 173, "bits": "11111111|11111111|011111", "hex": "3fffdf", "bit_len": 22 },
-    { "sym": 174, "bits": "11111111|11111111|1101011", "hex": "7fffeb", "bit_len": 23 },
-    { "sym": 175, "bits": "11111111|11111111|1101100", "hex": "7fffec", "bit_len": 23 },
-    { "sym": 176, "bits": "11111111|11111111|00000", "hex": "1fffe0", "bit_len": 21 },
-    { "sym": 177, "bits": "11111111|11111111|00001", "hex": "1fffe1", "bit_len": 21 },
-    { "sym": 178, "bits": "11111111|11111111|100000", "hex": "3fffe0", "bit_len": 22 },
-    { "sym": 179, "bits": "11111111|11111111|00010", "hex": "1fffe2", "bit_len": 21 },
-    { "sym": 180, "bits": "11111111|11111111|1101101", "hex": "7fffed", "bit_len": 23 },
-    { "sym": 181, "bits": "11111111|11111111|100001", "hex": "3fffe1", "bit_len": 22 },
-    { "sym": 182, "bits": "11111111|11111111|1101110", "hex": "7fffee", "bit_len": 23 },
-    { "sym": 183, "bits": "11111111|11111111|1101111", "hex": "7fffef", "bit_len": 23 },
-    { "sym": 184, "bits": "11111111|11111110|1010", "hex": "fffea", "bit_len": 20 },
-    { "sym": 185, "bits": "11111111|11111111|100010", "hex": "3fffe2", "bit_len": 22 },
-    { "sym": 186, "bits": "11111111|11111111|100011", "hex": "3fffe3", "bit_len": 22 },
-    { "sym": 187, "bits": "11111111|11111111|100100", "hex": "3fffe4", "bit_len": 22 },
-    { "sym": 188, "bits": "11111111|11111111|1110000", "hex": "7ffff0", "bit_len": 23 },
-    { "sym": 189, "bits": "11111111|11111111|100101", "hex": "3fffe5", "bit_len": 22 },
-    { "sym": 190, "bits": "11111111|11111111|100110", "hex": "3fffe6", "bit_len": 22 },
-    { "sym": 191, "bits": "11111111|11111111|1110001", "hex": "7ffff1", "bit_len": 23 },
-    { "sym": 192, "bits": "11111111|11111111|11111000|00", "hex": "3ffffe0", "bit_len": 26 },
-    { "sym": 193, "bits": "11111111|11111111|11111000|01", "hex": "3ffffe1", "bit_len": 26 },
-    { "sym": 194, "bits": "11111111|11111110|1011", "hex": "fffeb", "bit_len": 20 },
-    { "sym": 195, "bits": "11111111|11111110|001", "hex": "7fff1", "bit_len": 19 },
-    { "sym": 196, "bits": "11111111|11111111|100111", "hex": "3fffe7", "bit_len": 22 },
-    { "sym": 197, "bits": "11111111|11111111|1110010", "hex": "7ffff2", "bit_len": 23 },
-    { "sym": 198, "bits": "11111111|11111111|101000", "hex": "3fffe8", "bit_len": 22 },
-    { "sym": 199, "bits": "11111111|11111111|11110110|0", "hex": "1ffffec", "bit_len": 25 },
-    { "sym": 200, "bits": "11111111|11111111|11111000|10", "hex": "3ffffe2", "bit_len": 26 },
-    { "sym": 201, "bits": "11111111|11111111|11111000|11", "hex": "3ffffe3", "bit_len": 26 },
-    { "sym": 202, "bits": "11111111|11111111|11111001|00", "hex": "3ffffe4", "bit_len": 26 },
-    { "sym": 203, "bits": "11111111|11111111|11111011|110", "hex": "7ffffde", "bit_len": 27 },
-    { "sym": 204, "bits": "11111111|11111111|11111011|111", "hex": "7ffffdf", "bit_len": 27 },
-    { "sym": 205, "bits": "11111111|11111111|11111001|01", "hex": "3ffffe5", "bit_len": 26 },
-    { "sym": 206, "bits": "11111111|11111111|11110001", "hex": "fffff1", "bit_len": 24 },
-    { "sym": 207, "bits": "11111111|11111111|11110110|1", "hex": "1ffffed", "bit_len": 25 },
-    { "sym": 208, "bits": "11111111|11111110|010", "hex": "7fff2", "bit_len": 19 },
-    { "sym": 209, "bits": "11111111|11111111|00011", "hex": "1fffe3", "bit_len": 21 },
-    { "sym": 210, "bits": "11111111|11111111|11111001|10", "hex": "3ffffe6", "bit_len": 26 },
-    { "sym": 211, "bits": "11111111|11111111|11111100|000", "hex": "7ffffe0", "bit_len": 27 },
-    { "sym": 212, "bits": "11111111|11111111|11111100|001", "hex": "7ffffe1", "bit_len": 27 },
-    { "sym": 213, "bits": "11111111|11111111|11111001|11", "hex": "3ffffe7", "bit_len": 26 },
-    { "sym": 214, "bits": "11111111|11111111|11111100|010", "hex": "7ffffe2", "bit_len": 27 },
-    { "sym": 215, "bits": "11111111|11111111|11110010", "hex": "fffff2", "bit_len": 24 },
-    { "sym": 216, "bits": "11111111|11111111|00100", "hex": "1fffe4", "bit_len": 21 },
-    { "sym": 217, "bits": "11111111|11111111|00101", "hex": "1fffe5", "bit_len": 21 },
-    { "sym": 218, "bits": "11111111|11111111|11111010|00", "hex": "3ffffe8", "bit_len": 26 },
-    { "sym": 219, "bits": "11111111|11111111|11111010|01", "hex": "3ffffe9", "bit_len": 26 },
-    { "sym": 220, "bits": "11111111|11111111|11111111|1101", "hex": "ffffffd", "bit_len": 28 },
-    { "sym": 221, "bits": "11111111|11111111|11111100|011", "hex": "7ffffe3", "bit_len": 27 },
-    { "sym": 222, "bits": "11111111|11111111|11111100|100", "hex": "7ffffe4", "bit_len": 27 },
-    { "sym": 223, "bits": "11111111|11111111|11111100|101", "hex": "7ffffe5", "bit_len": 27 },
-    { "sym": 224, "bits": "11111111|11111110|1100", "hex": "fffec", "bit_len": 20 },
-    { "sym": 225, "bits": "11111111|11111111|11110011", "hex": "fffff3", "bit_len": 24 },
-    { "sym": 226, "bits": "11111111|11111110|1101", "hex": "fffed", "bit_len": 20 },
-    { "sym": 227, "bits": "11111111|11111111|00110", "hex": "1fffe6", "bit_len": 21 },
-    { "sym": 228, "bits": "11111111|11111111|101001", "hex": "3fffe9", "bit_len": 22 },
-    { "sym": 229, "bits": "11111111|11111111|00111", "hex": "1fffe7", "bit_len": 21 },
-    { "sym": 230, "bits": "11111111|11111111|01000", "hex": "1fffe8", "bit_len": 21 },
-    { "sym": 231, "bits": "11111111|11111111|1110011", "hex": "7ffff3", "bit_len": 23 },
-    { "sym": 232, "bits": "11111111|11111111|101010", "hex": "3fffea", "bit_len": 22 },
-    { "sym": 233, "bits": "11111111|11111111|101011", "hex": "3fffeb", "bit_len": 22 },
-    { "sym": 234, "bits": "11111111|11111111|11110111|0", "hex": "1ffffee", "bit_len": 25 },
-    { "sym": 235, "bits": "11111111|11111111|11110111|1", "hex": "1ffffef", "bit_len": 25 },
-    { "sym": 236, "bits": "11111111|11111111|11110100", "hex": "fffff4", "bit_len": 24 },
-    { "sym": 237, "bits": "11111111|11111111|11110101", "hex": "fffff5", "bit_len": 24 },
-    { "sym": 238, "bits": "11111111|11111111|11111010|10", "hex": "3ffffea", "bit_len": 26 },
-    { "sym": 239, "bits": "11111111|11111111|1110100", "hex": "7ffff4", "bit_len": 23 },
-    { "sym": 240, "bits": "11111111|11111111|11111010|11", "hex": "3ffffeb", "bit_len": 26 },
-    { "sym": 241, "bits": "11111111|11111111|11111100|110", "hex": "7ffffe6", "bit_len": 27 },
-    { "sym": 242, "bits": "11111111|11111111|11111011|00", "hex": "3ffffec", "bit_len": 26 },
-    { "sym": 243, "bits": "11111111|11111111|11111011|01", "hex": "3ffffed", "bit_len": 26 },
-    { "sym": 244, "bits": "11111111|11111111|11111100|111", "hex": "7ffffe7", "bit_len": 27 },
-    { "sym": 245, "bits": "11111111|11111111|11111101|000", "hex": "7ffffe8", "bit_len": 27 },
-    { "sym": 246, "bits": "11111111|11111111|11111101|001", "hex": "7ffffe9", "bit_len": 27 },
-    { "sym": 247, "bits": "11111111|11111111|11111101|010", "hex": "7ffffea", "bit_len": 27 },
-    { "sym": 248, "bits": "11111111|11111111|11111101|011", "hex": "7ffffeb", "bit_len": 27 },
-    { "sym": 249, "bits": "11111111|11111111|11111111|1110", "hex": "ffffffe", "bit_len": 28 },
-    { "sym": 250, "bits": "11111111|11111111|11111101|100", "hex": "7ffffec", "bit_len": 27 },
-    { "sym": 251, "bits": "11111111|11111111|11111101|101", "hex": "7ffffed", "bit_len": 27 },
-    { "sym": 252, "bits": "11111111|11111111|11111101|110", "hex": "7ffffee", "bit_len": 27 },
-    { "sym": 253, "bits": "11111111|11111111|11111101|111", "hex": "7ffffef", "bit_len": 27 },
-    { "sym": 254, "bits": "11111111|11111111|11111110|000", "hex": "7fffff0", "bit_len": 27 },
-    { "sym": 255, "bits": "11111111|11111111|11111011|10", "hex": "3ffffee", "bit_len": 26 },
-    { "sym": 256, "bits": "11111111|11111111|11111111|111111", "hex": "3fffffff", "bit_len": 30 },
-]
+	{ sym: 0, bits: '11111111|11000', hex: '1ff8', bit_len: 13 },
+	{ sym: 1, bits: '11111111|11111111|1011000', hex: '7fffd8', bit_len: 23 },
+	{ sym: 2, bits: '11111111|11111111|11111110|0010', hex: 'fffffe2', bit_len: 28 },
+	{ sym: 3, bits: '11111111|11111111|11111110|0011', hex: 'fffffe3', bit_len: 28 },
+	{ sym: 4, bits: '11111111|11111111|11111110|0100', hex: 'fffffe4', bit_len: 28 },
+	{ sym: 5, bits: '11111111|11111111|11111110|0101', hex: 'fffffe5', bit_len: 28 },
+	{ sym: 6, bits: '11111111|11111111|11111110|0110', hex: 'fffffe6', bit_len: 28 },
+	{ sym: 7, bits: '11111111|11111111|11111110|0111', hex: 'fffffe7', bit_len: 28 },
+	{ sym: 8, bits: '11111111|11111111|11111110|1000', hex: 'fffffe8', bit_len: 28 },
+	{ sym: 9, bits: '11111111|11111111|11101010', hex: 'ffffea', bit_len: 24 },
+	{ sym: 10, bits: '11111111|11111111|11111111|111100', hex: '3ffffffc', bit_len: 30 },
+	{ sym: 11, bits: '11111111|11111111|11111110|1001', hex: 'fffffe9', bit_len: 28 },
+	{ sym: 12, bits: '11111111|11111111|11111110|1010', hex: 'fffffea', bit_len: 28 },
+	{ sym: 13, bits: '11111111|11111111|11111111|111101', hex: '3ffffffd', bit_len: 30 },
+	{ sym: 14, bits: '11111111|11111111|11111110|1011', hex: 'fffffeb', bit_len: 28 },
+	{ sym: 15, bits: '11111111|11111111|11111110|1100', hex: 'fffffec', bit_len: 28 },
+	{ sym: 16, bits: '11111111|11111111|11111110|1101', hex: 'fffffed', bit_len: 28 },
+	{ sym: 17, bits: '11111111|11111111|11111110|1110', hex: 'fffffee', bit_len: 28 },
+	{ sym: 18, bits: '11111111|11111111|11111110|1111', hex: 'fffffef', bit_len: 28 },
+	{ sym: 19, bits: '11111111|11111111|11111111|0000', hex: 'ffffff0', bit_len: 28 },
+	{ sym: 20, bits: '11111111|11111111|11111111|0001', hex: 'ffffff1', bit_len: 28 },
+	{ sym: 21, bits: '11111111|11111111|11111111|0010', hex: 'ffffff2', bit_len: 28 },
+	{ sym: 22, bits: '11111111|11111111|11111111|111110', hex: '3ffffffe', bit_len: 30 },
+	{ sym: 23, bits: '11111111|11111111|11111111|0011', hex: 'ffffff3', bit_len: 28 },
+	{ sym: 24, bits: '11111111|11111111|11111111|0100', hex: 'ffffff4', bit_len: 28 },
+	{ sym: 25, bits: '11111111|11111111|11111111|0101', hex: 'ffffff5', bit_len: 28 },
+	{ sym: 26, bits: '11111111|11111111|11111111|0110', hex: 'ffffff6', bit_len: 28 },
+	{ sym: 27, bits: '11111111|11111111|11111111|0111', hex: 'ffffff7', bit_len: 28 },
+	{ sym: 28, bits: '11111111|11111111|11111111|1000', hex: 'ffffff8', bit_len: 28 },
+	{ sym: 29, bits: '11111111|11111111|11111111|1001', hex: 'ffffff9', bit_len: 28 },
+	{ sym: 30, bits: '11111111|11111111|11111111|1010', hex: 'ffffffa', bit_len: 28 },
+	{ sym: 31, bits: '11111111|11111111|11111111|1011', hex: 'ffffffb', bit_len: 28 },
+	{ sym: 32, bits: '010100', hex: '14', bit_len: 6 },
+	{ sym: 33, bits: '11111110|00', hex: '3f8', bit_len: 10 },
+	{ sym: 34, bits: '11111110|01', hex: '3f9', bit_len: 10 },
+	{ sym: 35, bits: '11111111|1010', hex: 'ffa', bit_len: 12 },
+	{ sym: 36, bits: '11111111|11001', hex: '1ff9', bit_len: 13 },
+	{ sym: 37, bits: '010101', hex: '15', bit_len: 6 },
+	{ sym: 38, bits: '11111000', hex: 'f8', bit_len: 8 },
+	{ sym: 39, bits: '11111111|010', hex: '7fa', bit_len: 11 },
+	{ sym: 40, bits: '11111110|10', hex: '3fa', bit_len: 10 },
+	{ sym: 41, bits: '11111110|11', hex: '3fb', bit_len: 10 },
+	{ sym: 42, bits: '11111001', hex: 'f9', bit_len: 8 },
+	{ sym: 43, bits: '11111111|011', hex: '7fb', bit_len: 11 },
+	{ sym: 44, bits: '11111010', hex: 'fa', bit_len: 8 },
+	{ sym: 45, bits: '010110', hex: '16', bit_len: 6 },
+	{ sym: 46, bits: '010111', hex: '17', bit_len: 6 },
+	{ sym: 47, bits: '011000', hex: '18', bit_len: 6 },
+	{ sym: 48, bits: '00000', hex: '0', bit_len: 5 },
+	{ sym: 49, bits: '00001', hex: '1', bit_len: 5 },
+	{ sym: 50, bits: '00010', hex: '2', bit_len: 5 },
+	{ sym: 51, bits: '011001', hex: '19', bit_len: 6 },
+	{ sym: 52, bits: '011010', hex: '1a', bit_len: 6 },
+	{ sym: 53, bits: '011011', hex: '1b', bit_len: 6 },
+	{ sym: 54, bits: '011100', hex: '1c', bit_len: 6 },
+	{ sym: 55, bits: '011101', hex: '1d', bit_len: 6 },
+	{ sym: 56, bits: '011110', hex: '1e', bit_len: 6 },
+	{ sym: 57, bits: '011111', hex: '1f', bit_len: 6 },
+	{ sym: 58, bits: '1011100', hex: '5c', bit_len: 7 },
+	{ sym: 59, bits: '11111011', hex: 'fb', bit_len: 8 },
+	{ sym: 60, bits: '11111111|1111100', hex: '7ffc', bit_len: 15 },
+	{ sym: 61, bits: '100000', hex: '20', bit_len: 6 },
+	{ sym: 62, bits: '11111111|1011', hex: 'ffb', bit_len: 12 },
+	{ sym: 63, bits: '11111111|00', hex: '3fc', bit_len: 10 },
+	{ sym: 64, bits: '11111111|11010', hex: '1ffa', bit_len: 13 },
+	{ sym: 65, bits: '100001', hex: '21', bit_len: 6 },
+	{ sym: 66, bits: '1011101', hex: '5d', bit_len: 7 },
+	{ sym: 67, bits: '1011110', hex: '5e', bit_len: 7 },
+	{ sym: 68, bits: '1011111', hex: '5f', bit_len: 7 },
+	{ sym: 69, bits: '1100000', hex: '60', bit_len: 7 },
+	{ sym: 70, bits: '1100001', hex: '61', bit_len: 7 },
+	{ sym: 71, bits: '1100010', hex: '62', bit_len: 7 },
+	{ sym: 72, bits: '1100011', hex: '63', bit_len: 7 },
+	{ sym: 73, bits: '1100100', hex: '64', bit_len: 7 },
+	{ sym: 74, bits: '1100101', hex: '65', bit_len: 7 },
+	{ sym: 75, bits: '1100110', hex: '66', bit_len: 7 },
+	{ sym: 76, bits: '1100111', hex: '67', bit_len: 7 },
+	{ sym: 77, bits: '1101000', hex: '68', bit_len: 7 },
+	{ sym: 78, bits: '1101001', hex: '69', bit_len: 7 },
+	{ sym: 79, bits: '1101010', hex: '6a', bit_len: 7 },
+	{ sym: 80, bits: '1101011', hex: '6b', bit_len: 7 },
+	{ sym: 81, bits: '1101100', hex: '6c', bit_len: 7 },
+	{ sym: 82, bits: '1101101', hex: '6d', bit_len: 7 },
+	{ sym: 83, bits: '1101110', hex: '6e', bit_len: 7 },
+	{ sym: 84, bits: '1101111', hex: '6f', bit_len: 7 },
+	{ sym: 85, bits: '1110000', hex: '70', bit_len: 7 },
+	{ sym: 86, bits: '1110001', hex: '71', bit_len: 7 },
+	{ sym: 87, bits: '1110010', hex: '72', bit_len: 7 },
+	{ sym: 88, bits: '11111100', hex: 'fc', bit_len: 8 },
+	{ sym: 89, bits: '1110011', hex: '73', bit_len: 7 },
+	{ sym: 90, bits: '11111101', hex: 'fd', bit_len: 8 },
+	{ sym: 91, bits: '11111111|11011', hex: '1ffb', bit_len: 13 },
+	{ sym: 92, bits: '11111111|11111110|000', hex: '7fff0', bit_len: 19 },
+	{ sym: 93, bits: '11111111|11100', hex: '1ffc', bit_len: 13 },
+	{ sym: 94, bits: '11111111|111100', hex: '3ffc', bit_len: 14 },
+	{ sym: 95, bits: '100010', hex: '22', bit_len: 6 },
+	{ sym: 96, bits: '11111111|1111101', hex: '7ffd', bit_len: 15 },
+	{ sym: 97, bits: '00011', hex: '3', bit_len: 5 },
+	{ sym: 98, bits: '100011', hex: '23', bit_len: 6 },
+	{ sym: 99, bits: '00100', hex: '4', bit_len: 5 },
+	{ sym: 100, bits: '100100', hex: '24', bit_len: 6 },
+	{ sym: 101, bits: '00101', hex: '5', bit_len: 5 },
+	{ sym: 102, bits: '100101', hex: '25', bit_len: 6 },
+	{ sym: 103, bits: '100110', hex: '26', bit_len: 6 },
+	{ sym: 104, bits: '100111', hex: '27', bit_len: 6 },
+	{ sym: 105, bits: '00110', hex: '6', bit_len: 5 },
+	{ sym: 106, bits: '1110100', hex: '74', bit_len: 7 },
+	{ sym: 107, bits: '1110101', hex: '75', bit_len: 7 },
+	{ sym: 108, bits: '101000', hex: '28', bit_len: 6 },
+	{ sym: 109, bits: '101001', hex: '29', bit_len: 6 },
+	{ sym: 110, bits: '101010', hex: '2a', bit_len: 6 },
+	{ sym: 111, bits: '00111', hex: '7', bit_len: 5 },
+	{ sym: 112, bits: '101011', hex: '2b', bit_len: 6 },
+	{ sym: 113, bits: '1110110', hex: '76', bit_len: 7 },
+	{ sym: 114, bits: '101100', hex: '2c', bit_len: 6 },
+	{ sym: 115, bits: '01000', hex: '8', bit_len: 5 },
+	{ sym: 116, bits: '01001', hex: '9', bit_len: 5 },
+	{ sym: 117, bits: '101101', hex: '2d', bit_len: 6 },
+	{ sym: 118, bits: '1110111', hex: '77', bit_len: 7 },
+	{ sym: 119, bits: '1111000', hex: '78', bit_len: 7 },
+	{ sym: 120, bits: '1111001', hex: '79', bit_len: 7 },
+	{ sym: 121, bits: '1111010', hex: '7a', bit_len: 7 },
+	{ sym: 122, bits: '1111011', hex: '7b', bit_len: 7 },
+	{ sym: 123, bits: '11111111|1111110', hex: '7ffe', bit_len: 15 },
+	{ sym: 124, bits: '11111111|100', hex: '7fc', bit_len: 11 },
+	{ sym: 125, bits: '11111111|111101', hex: '3ffd', bit_len: 14 },
+	{ sym: 126, bits: '11111111|11101', hex: '1ffd', bit_len: 13 },
+	{ sym: 127, bits: '11111111|11111111|11111111|1100', hex: 'ffffffc', bit_len: 28 },
+	{ sym: 128, bits: '11111111|11111110|0110', hex: 'fffe6', bit_len: 20 },
+	{ sym: 129, bits: '11111111|11111111|010010', hex: '3fffd2', bit_len: 22 },
+	{ sym: 130, bits: '11111111|11111110|0111', hex: 'fffe7', bit_len: 20 },
+	{ sym: 131, bits: '11111111|11111110|1000', hex: 'fffe8', bit_len: 20 },
+	{ sym: 132, bits: '11111111|11111111|010011', hex: '3fffd3', bit_len: 22 },
+	{ sym: 133, bits: '11111111|11111111|010100', hex: '3fffd4', bit_len: 22 },
+	{ sym: 134, bits: '11111111|11111111|010101', hex: '3fffd5', bit_len: 22 },
+	{ sym: 135, bits: '11111111|11111111|1011001', hex: '7fffd9', bit_len: 23 },
+	{ sym: 136, bits: '11111111|11111111|010110', hex: '3fffd6', bit_len: 22 },
+	{ sym: 137, bits: '11111111|11111111|1011010', hex: '7fffda', bit_len: 23 },
+	{ sym: 138, bits: '11111111|11111111|1011011', hex: '7fffdb', bit_len: 23 },
+	{ sym: 139, bits: '11111111|11111111|1011100', hex: '7fffdc', bit_len: 23 },
+	{ sym: 140, bits: '11111111|11111111|1011101', hex: '7fffdd', bit_len: 23 },
+	{ sym: 141, bits: '11111111|11111111|1011110', hex: '7fffde', bit_len: 23 },
+	{ sym: 142, bits: '11111111|11111111|11101011', hex: 'ffffeb', bit_len: 24 },
+	{ sym: 143, bits: '11111111|11111111|1011111', hex: '7fffdf', bit_len: 23 },
+	{ sym: 144, bits: '11111111|11111111|11101100', hex: 'ffffec', bit_len: 24 },
+	{ sym: 145, bits: '11111111|11111111|11101101', hex: 'ffffed', bit_len: 24 },
+	{ sym: 146, bits: '11111111|11111111|010111', hex: '3fffd7', bit_len: 22 },
+	{ sym: 147, bits: '11111111|11111111|1100000', hex: '7fffe0', bit_len: 23 },
+	{ sym: 148, bits: '11111111|11111111|11101110', hex: 'ffffee', bit_len: 24 },
+	{ sym: 149, bits: '11111111|11111111|1100001', hex: '7fffe1', bit_len: 23 },
+	{ sym: 150, bits: '11111111|11111111|1100010', hex: '7fffe2', bit_len: 23 },
+	{ sym: 151, bits: '11111111|11111111|1100011', hex: '7fffe3', bit_len: 23 },
+	{ sym: 152, bits: '11111111|11111111|1100100', hex: '7fffe4', bit_len: 23 },
+	{ sym: 153, bits: '11111111|11111110|11100', hex: '1fffdc', bit_len: 21 },
+	{ sym: 154, bits: '11111111|11111111|011000', hex: '3fffd8', bit_len: 22 },
+	{ sym: 155, bits: '11111111|11111111|1100101', hex: '7fffe5', bit_len: 23 },
+	{ sym: 156, bits: '11111111|11111111|011001', hex: '3fffd9', bit_len: 22 },
+	{ sym: 157, bits: '11111111|11111111|1100110', hex: '7fffe6', bit_len: 23 },
+	{ sym: 158, bits: '11111111|11111111|1100111', hex: '7fffe7', bit_len: 23 },
+	{ sym: 159, bits: '11111111|11111111|11101111', hex: 'ffffef', bit_len: 24 },
+	{ sym: 160, bits: '11111111|11111111|011010', hex: '3fffda', bit_len: 22 },
+	{ sym: 161, bits: '11111111|11111110|11101', hex: '1fffdd', bit_len: 21 },
+	{ sym: 162, bits: '11111111|11111110|1001', hex: 'fffe9', bit_len: 20 },
+	{ sym: 163, bits: '11111111|11111111|011011', hex: '3fffdb', bit_len: 22 },
+	{ sym: 164, bits: '11111111|11111111|011100', hex: '3fffdc', bit_len: 22 },
+	{ sym: 165, bits: '11111111|11111111|1101000', hex: '7fffe8', bit_len: 23 },
+	{ sym: 166, bits: '11111111|11111111|1101001', hex: '7fffe9', bit_len: 23 },
+	{ sym: 167, bits: '11111111|11111110|11110', hex: '1fffde', bit_len: 21 },
+	{ sym: 168, bits: '11111111|11111111|1101010', hex: '7fffea', bit_len: 23 },
+	{ sym: 169, bits: '11111111|11111111|011101', hex: '3fffdd', bit_len: 22 },
+	{ sym: 170, bits: '11111111|11111111|011110', hex: '3fffde', bit_len: 22 },
+	{ sym: 171, bits: '11111111|11111111|11110000', hex: 'fffff0', bit_len: 24 },
+	{ sym: 172, bits: '11111111|11111110|11111', hex: '1fffdf', bit_len: 21 },
+	{ sym: 173, bits: '11111111|11111111|011111', hex: '3fffdf', bit_len: 22 },
+	{ sym: 174, bits: '11111111|11111111|1101011', hex: '7fffeb', bit_len: 23 },
+	{ sym: 175, bits: '11111111|11111111|1101100', hex: '7fffec', bit_len: 23 },
+	{ sym: 176, bits: '11111111|11111111|00000', hex: '1fffe0', bit_len: 21 },
+	{ sym: 177, bits: '11111111|11111111|00001', hex: '1fffe1', bit_len: 21 },
+	{ sym: 178, bits: '11111111|11111111|100000', hex: '3fffe0', bit_len: 22 },
+	{ sym: 179, bits: '11111111|11111111|00010', hex: '1fffe2', bit_len: 21 },
+	{ sym: 180, bits: '11111111|11111111|1101101', hex: '7fffed', bit_len: 23 },
+	{ sym: 181, bits: '11111111|11111111|100001', hex: '3fffe1', bit_len: 22 },
+	{ sym: 182, bits: '11111111|11111111|1101110', hex: '7fffee', bit_len: 23 },
+	{ sym: 183, bits: '11111111|11111111|1101111', hex: '7fffef', bit_len: 23 },
+	{ sym: 184, bits: '11111111|11111110|1010', hex: 'fffea', bit_len: 20 },
+	{ sym: 185, bits: '11111111|11111111|100010', hex: '3fffe2', bit_len: 22 },
+	{ sym: 186, bits: '11111111|11111111|100011', hex: '3fffe3', bit_len: 22 },
+	{ sym: 187, bits: '11111111|11111111|100100', hex: '3fffe4', bit_len: 22 },
+	{ sym: 188, bits: '11111111|11111111|1110000', hex: '7ffff0', bit_len: 23 },
+	{ sym: 189, bits: '11111111|11111111|100101', hex: '3fffe5', bit_len: 22 },
+	{ sym: 190, bits: '11111111|11111111|100110', hex: '3fffe6', bit_len: 22 },
+	{ sym: 191, bits: '11111111|11111111|1110001', hex: '7ffff1', bit_len: 23 },
+	{ sym: 192, bits: '11111111|11111111|11111000|00', hex: '3ffffe0', bit_len: 26 },
+	{ sym: 193, bits: '11111111|11111111|11111000|01', hex: '3ffffe1', bit_len: 26 },
+	{ sym: 194, bits: '11111111|11111110|1011', hex: 'fffeb', bit_len: 20 },
+	{ sym: 195, bits: '11111111|11111110|001', hex: '7fff1', bit_len: 19 },
+	{ sym: 196, bits: '11111111|11111111|100111', hex: '3fffe7', bit_len: 22 },
+	{ sym: 197, bits: '11111111|11111111|1110010', hex: '7ffff2', bit_len: 23 },
+	{ sym: 198, bits: '11111111|11111111|101000', hex: '3fffe8', bit_len: 22 },
+	{ sym: 199, bits: '11111111|11111111|11110110|0', hex: '1ffffec', bit_len: 25 },
+	{ sym: 200, bits: '11111111|11111111|11111000|10', hex: '3ffffe2', bit_len: 26 },
+	{ sym: 201, bits: '11111111|11111111|11111000|11', hex: '3ffffe3', bit_len: 26 },
+	{ sym: 202, bits: '11111111|11111111|11111001|00', hex: '3ffffe4', bit_len: 26 },
+	{ sym: 203, bits: '11111111|11111111|11111011|110', hex: '7ffffde', bit_len: 27 },
+	{ sym: 204, bits: '11111111|11111111|11111011|111', hex: '7ffffdf', bit_len: 27 },
+	{ sym: 205, bits: '11111111|11111111|11111001|01', hex: '3ffffe5', bit_len: 26 },
+	{ sym: 206, bits: '11111111|11111111|11110001', hex: 'fffff1', bit_len: 24 },
+	{ sym: 207, bits: '11111111|11111111|11110110|1', hex: '1ffffed', bit_len: 25 },
+	{ sym: 208, bits: '11111111|11111110|010', hex: '7fff2', bit_len: 19 },
+	{ sym: 209, bits: '11111111|11111111|00011', hex: '1fffe3', bit_len: 21 },
+	{ sym: 210, bits: '11111111|11111111|11111001|10', hex: '3ffffe6', bit_len: 26 },
+	{ sym: 211, bits: '11111111|11111111|11111100|000', hex: '7ffffe0', bit_len: 27 },
+	{ sym: 212, bits: '11111111|11111111|11111100|001', hex: '7ffffe1', bit_len: 27 },
+	{ sym: 213, bits: '11111111|11111111|11111001|11', hex: '3ffffe7', bit_len: 26 },
+	{ sym: 214, bits: '11111111|11111111|11111100|010', hex: '7ffffe2', bit_len: 27 },
+	{ sym: 215, bits: '11111111|11111111|11110010', hex: 'fffff2', bit_len: 24 },
+	{ sym: 216, bits: '11111111|11111111|00100', hex: '1fffe4', bit_len: 21 },
+	{ sym: 217, bits: '11111111|11111111|00101', hex: '1fffe5', bit_len: 21 },
+	{ sym: 218, bits: '11111111|11111111|11111010|00', hex: '3ffffe8', bit_len: 26 },
+	{ sym: 219, bits: '11111111|11111111|11111010|01', hex: '3ffffe9', bit_len: 26 },
+	{ sym: 220, bits: '11111111|11111111|11111111|1101', hex: 'ffffffd', bit_len: 28 },
+	{ sym: 221, bits: '11111111|11111111|11111100|011', hex: '7ffffe3', bit_len: 27 },
+	{ sym: 222, bits: '11111111|11111111|11111100|100', hex: '7ffffe4', bit_len: 27 },
+	{ sym: 223, bits: '11111111|11111111|11111100|101', hex: '7ffffe5', bit_len: 27 },
+	{ sym: 224, bits: '11111111|11111110|1100', hex: 'fffec', bit_len: 20 },
+	{ sym: 225, bits: '11111111|11111111|11110011', hex: 'fffff3', bit_len: 24 },
+	{ sym: 226, bits: '11111111|11111110|1101', hex: 'fffed', bit_len: 20 },
+	{ sym: 227, bits: '11111111|11111111|00110', hex: '1fffe6', bit_len: 21 },
+	{ sym: 228, bits: '11111111|11111111|101001', hex: '3fffe9', bit_len: 22 },
+	{ sym: 229, bits: '11111111|11111111|00111', hex: '1fffe7', bit_len: 21 },
+	{ sym: 230, bits: '11111111|11111111|01000', hex: '1fffe8', bit_len: 21 },
+	{ sym: 231, bits: '11111111|11111111|1110011', hex: '7ffff3', bit_len: 23 },
+	{ sym: 232, bits: '11111111|11111111|101010', hex: '3fffea', bit_len: 22 },
+	{ sym: 233, bits: '11111111|11111111|101011', hex: '3fffeb', bit_len: 22 },
+	{ sym: 234, bits: '11111111|11111111|11110111|0', hex: '1ffffee', bit_len: 25 },
+	{ sym: 235, bits: '11111111|11111111|11110111|1', hex: '1ffffef', bit_len: 25 },
+	{ sym: 236, bits: '11111111|11111111|11110100', hex: 'fffff4', bit_len: 24 },
+	{ sym: 237, bits: '11111111|11111111|11110101', hex: 'fffff5', bit_len: 24 },
+	{ sym: 238, bits: '11111111|11111111|11111010|10', hex: '3ffffea', bit_len: 26 },
+	{ sym: 239, bits: '11111111|11111111|1110100', hex: '7ffff4', bit_len: 23 },
+	{ sym: 240, bits: '11111111|11111111|11111010|11', hex: '3ffffeb', bit_len: 26 },
+	{ sym: 241, bits: '11111111|11111111|11111100|110', hex: '7ffffe6', bit_len: 27 },
+	{ sym: 242, bits: '11111111|11111111|11111011|00', hex: '3ffffec', bit_len: 26 },
+	{ sym: 243, bits: '11111111|11111111|11111011|01', hex: '3ffffed', bit_len: 26 },
+	{ sym: 244, bits: '11111111|11111111|11111100|111', hex: '7ffffe7', bit_len: 27 },
+	{ sym: 245, bits: '11111111|11111111|11111101|000', hex: '7ffffe8', bit_len: 27 },
+	{ sym: 246, bits: '11111111|11111111|11111101|001', hex: '7ffffe9', bit_len: 27 },
+	{ sym: 247, bits: '11111111|11111111|11111101|010', hex: '7ffffea', bit_len: 27 },
+	{ sym: 248, bits: '11111111|11111111|11111101|011', hex: '7ffffeb', bit_len: 27 },
+	{ sym: 249, bits: '11111111|11111111|11111111|1110', hex: 'ffffffe', bit_len: 28 },
+	{ sym: 250, bits: '11111111|11111111|11111101|100', hex: '7ffffec', bit_len: 27 },
+	{ sym: 251, bits: '11111111|11111111|11111101|101', hex: '7ffffed', bit_len: 27 },
+	{ sym: 252, bits: '11111111|11111111|11111101|110', hex: '7ffffee', bit_len: 27 },
+	{ sym: 253, bits: '11111111|11111111|11111101|111', hex: '7ffffef', bit_len: 27 },
+	{ sym: 254, bits: '11111111|11111111|11111110|000', hex: '7fffff0', bit_len: 27 },
+	{ sym: 255, bits: '11111111|11111111|11111011|10', hex: '3ffffee', bit_len: 26 },
+	{ sym: 256, bits: '11111111|11111111|11111111|111111', hex: '3fffffff', bit_len: 30 },
+];
 
 interface RawHeaderTable {
-    index: number,
-    key: string,
-    value: string | null
+	index: number;
+	key: string;
+	value: string | null;
 }
 
 const rawHeaderTable: RawHeaderTable[] = [
-    { index: 1, key: ":authority", value: null },
-    { index: 2, key: ":method", value: "GET" },
-    { index: 3, key: ":method", value: "POST" },
-    { index: 4, key: ":path", value: "/" },
-    { index: 5, key: ":path", value: "/index.html" },
-    { index: 6, key: ":scheme", value: "http" },
-    { index: 7, key: ":scheme", value: "https" },
-    { index: 8, key: ":status", value: "200" },
-    { index: 9, key: ":status", value: "204" },
-    { index: 10, key: ":status", value: "206" },
-    { index: 11, key: ":status", value: "304" },
-    { index: 12, key: ":status", value: "400" },
-    { index: 13, key: ":status", value: "404" },
-    { index: 14, key: ":status", value: "500" },
-    { index: 15, key: "accept-charset", value: null },
-    { index: 16, key: "accept-encoding", value: "gzip, deflate" },
-    { index: 17, key: "accept-language", value: null },
-    { index: 18, key: "accept-ranges", value: null },
-    { index: 19, key: "accept", value: null },
-    { index: 20, key: "access-control-allow-origin", value: null },
-    { index: 21, key: "age", value: null },
-    { index: 22, key: "allow", value: null },
-    { index: 23, key: "authorization", value: null },
-    { index: 24, key: "cache-control", value: null },
-    { index: 25, key: "content-disposition", value: null },
-    { index: 26, key: "content-encoding", value: null },
-    { index: 27, key: "content-language", value: null },
-    { index: 28, key: "content-length", value: null },
-    { index: 29, key: "content-location", value: null },
-    { index: 30, key: "content-range", value: null },
-    { index: 31, key: "content-type", value: null },
-    { index: 32, key: "cookie", value: null },
-    { index: 33, key: "date", value: null },
-    { index: 34, key: "etag", value: null },
-    { index: 35, key: "expect", value: null },
-    { index: 36, key: "expires", value: null },
-    { index: 37, key: "from", value: null },
-    { index: 38, key: "host", value: null },
-    { index: 39, key: "if-match", value: null },
-    { index: 40, key: "if-modified-since", value: null },
-    { index: 41, key: "if-none-match", value: null },
-    { index: 42, key: "if-range", value: null },
-    { index: 43, key: "if-unmodified-since", value: null },
-    { index: 44, key: "last-modified", value: null },
-    { index: 45, key: "link", value: null },
-    { index: 46, key: "location", value: null },
-    { index: 47, key: "max-forwards", value: null },
-    { index: 48, key: "proxy-authenticate", value: null },
-    { index: 49, key: "proxy-authorization", value: null },
-    { index: 50, key: "range", value: null },
-    { index: 51, key: "referer", value: null },
-    { index: 52, key: "refresh", value: null },
-    { index: 53, key: "retry-after", value: null },
-    { index: 54, key: "server", value: null },
-    { index: 55, key: "set-cookie", value: null },
-    { index: 56, key: "strict-transport-security", value: null },
-    { index: 57, key: "transfer-encoding", value: null },
-    { index: 58, key: "user-agent", value: null },
-    { index: 59, key: "vary", value: null },
-    { index: 60, key: "via", value: null },
-    { index: 61, key: "www-authenticate", value: null },
-]
-
-
+	{ index: 1, key: ':authority', value: null },
+	{ index: 2, key: ':method', value: 'GET' },
+	{ index: 3, key: ':method', value: 'POST' },
+	{ index: 4, key: ':path', value: '/' },
+	{ index: 5, key: ':path', value: '/index.html' },
+	{ index: 6, key: ':scheme', value: 'http' },
+	{ index: 7, key: ':scheme', value: 'https' },
+	{ index: 8, key: ':status', value: '200' },
+	{ index: 9, key: ':status', value: '204' },
+	{ index: 10, key: ':status', value: '206' },
+	{ index: 11, key: ':status', value: '304' },
+	{ index: 12, key: ':status', value: '400' },
+	{ index: 13, key: ':status', value: '404' },
+	{ index: 14, key: ':status', value: '500' },
+	{ index: 15, key: 'accept-charset', value: null },
+	{ index: 16, key: 'accept-encoding', value: 'gzip, deflate' },
+	{ index: 17, key: 'accept-language', value: null },
+	{ index: 18, key: 'accept-ranges', value: null },
+	{ index: 19, key: 'accept', value: null },
+	{ index: 20, key: 'access-control-allow-origin', value: null },
+	{ index: 21, key: 'age', value: null },
+	{ index: 22, key: 'allow', value: null },
+	{ index: 23, key: 'authorization', value: null },
+	{ index: 24, key: 'cache-control', value: null },
+	{ index: 25, key: 'content-disposition', value: null },
+	{ index: 26, key: 'content-encoding', value: null },
+	{ index: 27, key: 'content-language', value: null },
+	{ index: 28, key: 'content-length', value: null },
+	{ index: 29, key: 'content-location', value: null },
+	{ index: 30, key: 'content-range', value: null },
+	{ index: 31, key: 'content-type', value: null },
+	{ index: 32, key: 'cookie', value: null },
+	{ index: 33, key: 'date', value: null },
+	{ index: 34, key: 'etag', value: null },
+	{ index: 35, key: 'expect', value: null },
+	{ index: 36, key: 'expires', value: null },
+	{ index: 37, key: 'from', value: null },
+	{ index: 38, key: 'host', value: null },
+	{ index: 39, key: 'if-match', value: null },
+	{ index: 40, key: 'if-modified-since', value: null },
+	{ index: 41, key: 'if-none-match', value: null },
+	{ index: 42, key: 'if-range', value: null },
+	{ index: 43, key: 'if-unmodified-since', value: null },
+	{ index: 44, key: 'last-modified', value: null },
+	{ index: 45, key: 'link', value: null },
+	{ index: 46, key: 'location', value: null },
+	{ index: 47, key: 'max-forwards', value: null },
+	{ index: 48, key: 'proxy-authenticate', value: null },
+	{ index: 49, key: 'proxy-authorization', value: null },
+	{ index: 50, key: 'range', value: null },
+	{ index: 51, key: 'referer', value: null },
+	{ index: 52, key: 'refresh', value: null },
+	{ index: 53, key: 'retry-after', value: null },
+	{ index: 54, key: 'server', value: null },
+	{ index: 55, key: 'set-cookie', value: null },
+	{ index: 56, key: 'strict-transport-security', value: null },
+	{ index: 57, key: 'transfer-encoding', value: null },
+	{ index: 58, key: 'user-agent', value: null },
+	{ index: 59, key: 'vary', value: null },
+	{ index: 60, key: 'via', value: null },
+	{ index: 61, key: 'www-authenticate', value: null },
+];
 
 interface HuffmanCodeBase {
-    bytes: BitArray,
+	bytes: BitArray;
 }
 
 interface HuffmanCodeNormal extends HuffmanCodeBase {
-    type: "normal"
-    value: bigint,
+	type: 'normal';
+	value: bigint;
 }
 
-type SpecialType = "EOS"
+type SpecialType = 'EOS';
 
 interface HuffmanCodeSpecial extends HuffmanCodeBase {
-    type: "special"
-    special: SpecialType
+	type: 'special';
+	special: SpecialType;
 }
 
-
-type HuffmanCode = HuffmanCodeNormal | HuffmanCodeSpecial
+type HuffmanCode = HuffmanCodeNormal | HuffmanCodeSpecial;
 
 function checkAndMapRawCode(code: RawHuffmanCode): HuffmanCode {
+	const bytes: BitArray = getBitArrayFromBits(code.bits, code.bit_len, code.hex);
 
-    const bytes: BitArray = getBitArrayFromBits(code.bits, code.bit_len, code.hex);
+	if (!Number.isInteger(code.sym)) {
+		throw new Error('invalid raw huffman code, not an integer');
+	}
 
-    if (!Number.isInteger(code.sym)) {
-        throw new Error("invalid raw huffman code, not an integer")
-    }
+	if (code.sym < 0) {
+		throw new Error('invalid raw huffman code');
+	}
 
-    if (code.sym < 0) {
-        throw new Error("invalid raw huffman code")
-    }
+	if (code.sym > 255) {
+		if (code.sym == 256) {
+			const result: HuffmanCodeSpecial = { bytes: bytes, type: 'special', special: 'EOS' };
+			return result;
+		}
 
-    if (code.sym > 255) {
-        if (code.sym == 256) {
-            const result: HuffmanCodeSpecial = { "bytes": bytes, type: "special", special: "EOS" }
-            return result;
-        }
+		throw new Error('invalid raw huffman code');
+	}
 
-        throw new Error("invalid raw huffman code")
-    }
+	const result: HuffmanCodeNormal = { bytes: bytes, type: 'normal', value: BigInt(code.sym) };
 
-    const result: HuffmanCodeNormal = { "bytes": bytes, type: "normal", value: BigInt(code.sym) }
-
-
-    return result
-
-
+	return result;
 }
 
 interface HuffmanNodeNodeNode {
-    bitZero: HuffmanNode;
-    bitOne: HuffmanNode;
+	bitZero: HuffmanNode;
+	bitOne: HuffmanNode;
 }
 
 class HuffmanNodeBasic {
-    id: null | bigint
+	id: null | bigint;
 
-    constructor(id: null | bigint) {
-        this.id = id;
-    }
+	constructor(id: null | bigint) {
+		this.id = id;
+	}
 }
 
 class HuffmanNodeNode extends HuffmanNodeBasic {
-    type: "node"
-    node: HuffmanNodeNodeNode;
+	type: 'node';
+	node: HuffmanNodeNodeNode;
 
-    constructor(node: HuffmanNodeNodeNode | null) {
-        super(null);
+	constructor(node: HuffmanNodeNodeNode | null) {
+		super(null);
 
-        this.type = "node";
-        this.node = node === null ? { bitZero: new HuffmanNodeEnd(null), bitOne: new HuffmanNodeEnd(null) } : node;
-    }
+		this.type = 'node';
+		this.node = node === null ? { bitZero: new HuffmanNodeEnd(null), bitOne: new HuffmanNodeEnd(null) } : node;
+	}
 }
 
-type EndValue = bigint | "EOS"
+type EndValue = bigint | 'EOS';
 
 class HuffmanNodeEnd extends HuffmanNodeBasic {
-    type: "end"
-    value: EndValue | null
+	type: 'end';
+	value: EndValue | null;
 
-    constructor(value: EndValue | null) {
-        super(null);
+	constructor(value: EndValue | null) {
+		super(null);
 
-        this.type = "end";
-        this.value = value
-    }
+		this.type = 'end';
+		this.value = value;
+	}
 }
 
-type HuffmanNode = HuffmanNodeNode | HuffmanNodeEnd
+type HuffmanNode = HuffmanNodeNode | HuffmanNodeEnd;
 
 interface HuffmanTree {
-    root: HuffmanNode;
+	root: HuffmanNode;
 }
 
 function getValue(code: HuffmanCode): EndValue {
-    if (code.type === "normal") {
-        return code.value
-    }
+	if (code.type === 'normal') {
+		return code.value;
+	}
 
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    if (code.special === "EOS") {
-        return "EOS"
-    }
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+	if (code.special === 'EOS') {
+		return 'EOS';
+	}
 
-    throw new Error("Error")
+	throw new Error('Error');
 }
 
 function checkValidRootTree1(root: HuffmanNode): void {
+	if (root.id === null) {
+		throw new Error('NULL id on node');
+	}
 
-    if (root.id === null) {
-        throw new Error("NULL id on node")
-    }
+	if (root.type === 'end') {
+		if (root.value === null) {
+			throw new Error('NULL end node');
+		}
+		return;
+	}
 
-    if (root.type === "end") {
-        if (root.value === null) {
-            throw new Error("NULL end node")
-        }
-        return;
-    }
+	const node = root.node;
 
-    const node = root.node
-
-    checkValidRootTree1(node.bitZero)
-    checkValidRootTree1(node.bitOne)
-
+	checkValidRootTree1(node.bitZero);
+	checkValidRootTree1(node.bitOne);
 }
 
 interface TreeResult {
-    tree: HuffmanTree
-    nodeAmount: bigint
+	tree: HuffmanTree;
+	nodeAmount: bigint;
 }
 
 function codesToTree(codes: HuffmanCode[]): TreeResult {
+	const root: HuffmanNode = new HuffmanNodeNode(null);
 
-    const root: HuffmanNode = new HuffmanNodeNode(null)
+	for (const code of codes) {
+		let currentNode: HuffmanNode = root;
 
-    for (const code of codes) {
-        let currentNode: HuffmanNode = root
+		for (let i = 0; i < code.bytes.size; ++i) {
+			const bit = code.bytes.get(i);
 
-        for (let i = 0; i < code.bytes.size; ++i) {
-            const bit = code.bytes.get(i);
+			const final = i == code.bytes.size - 1;
 
-            const final = i == code.bytes.size - 1;
+			if (final) {
+				// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+				if (currentNode.type != 'node') {
+					console.error(currentNode);
+					throw new Error('Error');
+				}
 
-            if (final) {
-                // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-                if (currentNode.type != "node") {
-                    console.error(currentNode)
-                    throw new Error("Error")
-                }
+				if (bit) {
+					// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+					if (currentNode.node.bitOne === null) {
+						currentNode.node.bitOne = new HuffmanNodeEnd(getValue(code));
+					} else if (currentNode.node.bitOne.type == 'end') {
+						if (currentNode.node.bitOne.value != null) {
+							console.error(currentNode.node.bitOne);
+							throw new Error('Error');
+						}
 
-                if (bit) {
-                    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-                    if (currentNode.node.bitOne === null) {
-                        currentNode.node.bitOne = new HuffmanNodeEnd(getValue(code))
-                    } else if (currentNode.node.bitOne.type == "end") {
-                        if (currentNode.node.bitOne.value != null) {
-                            console.error(currentNode.node.bitOne)
-                            throw new Error("Error")
-                        }
+						currentNode.node.bitOne = new HuffmanNodeEnd(getValue(code));
+					}
+				} else {
+					// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+					if (currentNode.node.bitZero === null) {
+						currentNode.node.bitZero = new HuffmanNodeEnd(getValue(code));
+					} else if (currentNode.node.bitZero.type == 'end') {
+						if (currentNode.node.bitZero.value != null) {
+							console.error(currentNode.node.bitZero);
+							console.log(code);
+							throw new Error('Error');
+						}
 
-                        currentNode.node.bitOne = new HuffmanNodeEnd(getValue(code))
-                    }
-                } else {
-                    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-                    if (currentNode.node.bitZero === null) {
-                        currentNode.node.bitZero = new HuffmanNodeEnd(getValue(code))
-                    } else if (currentNode.node.bitZero.type == "end") {
-                        if (currentNode.node.bitZero.value != null) {
-                            console.error(currentNode.node.bitZero)
-                            console.log(code)
-                            throw new Error("Error")
-                        }
+						currentNode.node.bitZero = new HuffmanNodeEnd(getValue(code));
+					}
+				}
+			} else {
+				// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+				if (currentNode.type != 'node') {
+					console.error(currentNode);
+					throw new Error('Error');
+				}
 
-                        currentNode.node.bitZero = new HuffmanNodeEnd(getValue(code))
-                    }
-                }
+				if (bit) {
+					// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+					if (currentNode.node.bitOne === null) {
+						currentNode.node.bitOne = new HuffmanNodeNode(null);
+					} else if (currentNode.node.bitOne.type == 'end') {
+						if (currentNode.node.bitOne.value != null) {
+							console.error(currentNode.node.bitOne);
+							throw new Error('Error');
+						}
 
-            } else {
+						currentNode.node.bitOne = new HuffmanNodeNode(null);
+					}
 
-                // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-                if (currentNode.type != "node") {
-                    console.error(currentNode)
-                    throw new Error("Error")
+					currentNode = currentNode.node.bitOne;
+				} else {
+					// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+					if (currentNode.node.bitZero === null) {
+						currentNode.node.bitZero = new HuffmanNodeNode(null);
+					} else if (currentNode.node.bitZero.type == 'end') {
+						if (currentNode.node.bitZero.value != null) {
+							console.error(currentNode.node.bitZero);
+							throw new Error('Error');
+						}
 
-                }
+						currentNode.node.bitZero = new HuffmanNodeNode(null);
+					}
 
-                if (bit) {
-                    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-                    if (currentNode.node.bitOne === null) {
-                        currentNode.node.bitOne = new HuffmanNodeNode(null)
-                    } else if (currentNode.node.bitOne.type == "end") {
-                        if (currentNode.node.bitOne.value != null) {
-                            console.error(currentNode.node.bitOne)
-                            throw new Error("Error")
-                        }
+					currentNode = currentNode.node.bitZero;
+				}
+			}
+		}
+	}
 
-                        currentNode.node.bitOne = new HuffmanNodeNode(null)
-                    }
+	const nodes: HuffmanNode[] = [root];
 
-                    currentNode = currentNode.node.bitOne;
-                } else {
-                    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-                    if (currentNode.node.bitZero === null) {
-                        currentNode.node.bitZero = new HuffmanNodeNode(null)
-                    } else if (currentNode.node.bitZero.type == "end") {
-                        if (currentNode.node.bitZero.value != null) {
-                            console.error(currentNode.node.bitZero)
-                            throw new Error("Error")
-                        }
+	let id = 0n;
 
-                        currentNode.node.bitZero = new HuffmanNodeNode(null)
-                    }
+	// make an id for each node, BFS style
+	while (nodes.length != 0) {
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+		const node = nodes.pop()!;
 
-                    currentNode = currentNode.node.bitZero;
-                }
+		node.id = id;
+		++id;
 
+		if (node.type != 'end') {
+			nodes.push(node.node.bitZero);
+			nodes.push(node.node.bitOne);
+		}
+	}
 
+	checkValidRootTree1(root);
 
-            }
+	const tree: HuffmanTree = { root: root };
 
-
-
-        }
-
-
-    }
-
-    const nodes: HuffmanNode[] = [root]
-
-    let id = 0n;
-
-    // make an id for each node, BFS style
-    while (nodes.length != 0) {
-
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        const node = nodes.pop()!;
-
-        node.id = id;
-        ++id;
-
-        if (node.type != "end") {
-            nodes.push(node.node.bitZero)
-            nodes.push(node.node.bitOne)
-        }
-
-    }
-
-    checkValidRootTree1(root)
-
-    const tree: HuffmanTree = { root: root }
-
-    return { tree, nodeAmount: id };
-
+	return { tree, nodeAmount: id };
 }
 
 type HuffmanEncodingMap = Record<number, HuffmanCodeNormal | undefined>;
 
 function codesToMap(codes: HuffmanCode[]): HuffmanEncodingMap {
+	const map: HuffmanEncodingMap = {};
 
-    const map: HuffmanEncodingMap = {}
+	for (const code of codes) {
+		if (code.type == 'special') {
+			continue;
+		}
 
+		const index = Number(code.value);
 
-    for (const code of codes) {
+		if (map[index] !== undefined) {
+			throw new Error('duplicate symbol');
+		}
+		map[index] = code;
+	}
 
-        if (code.type == "special") {
-            continue;
-        }
-
-        const index = Number(code.value);
-
-        if (map[index] !== undefined) {
-            throw new Error("duplicate symbol")
-        }
-        map[index] = code;
-
-    }
-
-    return map
-
+	return map;
 }
-
 
 function toCNode(node: HuffmanNode, nodesArrayValue: string): string {
+	if (node.type == 'end') {
+		if (node.value === 'EOS') {
+			return `new_huffman_node_error(TSTR_STATIC_LIT("EOS received"))`;
+		}
 
-    if (node.type == "end") {
+		if (node.value === null) {
+			throw new Error('invalid node value');
+		}
 
-        if (node.value === "EOS") {
+		if (node.value < 0 || node.value > 255) {
+			throw new Error('invalid node value');
+		}
 
-            return `new_huffman_node_error(TSTR_STATIC_LIT("EOS received"))`
+		return `new_huffman_node_end(${node.value.toString()})`;
+	}
 
-
-        }
-
-        if (node.value === null) {
-            throw new Error("invalid node value")
-        }
-
-        if (node.value < 0 || node.value > 255) {
-            throw new Error("invalid node value")
-        }
-
-        return `new_huffman_node_end(${node.value.toString()})`
-
-    }
-
-
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    return `new_huffman_node_node((HuffmanNodeNode){ .bit_0 = (${nodesArrayValue} + ${node.node.bitZero.id!.toString()}), .bit_1 = (${nodesArrayValue} + ${node.node.bitOne.id!.toString()}) } )`
-
-
+	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+	return `new_huffman_node_node((HuffmanNodeNode){ .bit_0 = (${nodesArrayValue} + ${node.node.bitZero.id!.toString()}), .bit_1 = (${nodesArrayValue} + ${node.node.bitOne.id!.toString()}) } )`;
 }
-
-
-
 
 function treeToNodes(tree: HuffmanTree, nodeAmount: bigint, nodesArrayValue: string): string[] {
+	const values: string[] = new Array(Number(nodeAmount)).fill(undefined) as string[];
 
-    const values: string[] = new Array(Number(nodeAmount)).fill(undefined) as string[];
+	function setArrayAt(index: bigint | null, value: string): void {
+		if (index === null) {
+			throw new Error('Invalid value');
+		}
 
-    function setArrayAt(index: bigint | null, value: string): void {
+		if (index < 0) {
+			throw new Error('Out of bounds');
+		}
 
-        if (index === null) {
-            throw new Error("Invalid value")
-        }
+		if (index >= nodeAmount) {
+			throw new Error('Out of bounds');
+		}
 
-        if (index < 0) {
-            throw new Error("Out of bounds")
-        }
+		values[Number(index)] = value;
+	}
 
-        if (index >= nodeAmount) {
-            throw new Error("Out of bounds")
-        }
+	const nodes: HuffmanNode[] = [tree.root];
 
-        values[Number(index)] = value
+	// traverse all nodes, BFS style
+	while (nodes.length != 0) {
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+		const node = nodes.pop()!;
 
-    }
+		setArrayAt(node.id, toCNode(node, nodesArrayValue));
 
-    const nodes: HuffmanNode[] = [tree.root]
+		if (node.type != 'end') {
+			nodes.push(node.node.bitZero);
+			nodes.push(node.node.bitOne);
+		}
+	}
 
-    // traverse all nodes, BFS style
-    while (nodes.length != 0) {
-
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        const node = nodes.pop()!;
-
-        setArrayAt(node.id, toCNode(node, nodesArrayValue));
-
-        if (node.type != "end") {
-            nodes.push(node.node.bitZero)
-            nodes.push(node.node.bitOne)
-        }
-
-    }
-
-    return values;
+	return values;
 }
 
-
 function encodeNodeToC(code: HuffmanCodeNormal): string {
+	let str = '';
 
-    let str = ""
+	for (let i = 0; i < code.bytes.size; ++i) {
+		str += code.bytes.get(i) ? '1' : '0';
+	}
 
-    for (let i = 0; i < code.bytes.size; ++i) {
-        str += (code.bytes.get(i) ? "1" : "0")
-    }
+	const finalStr = `0b${str.split('').reverse().join('')}`;
 
-    const finalStr = `0b${str.split("").reverse().join("")}`
+	const encodeValueLSB = BigInt(finalStr);
 
-    const encodeValueLSB = BigInt(finalStr);
+	const byteLength: number = Math.ceil(code.bytes.size / 8);
 
-    const byteLength: number = Math.ceil(code.bytes.size / 8);
-
-    return `(HuffmanEncodeEntry){ .bit_size = ${code.bytes.size.toString()}, .value = ${toHexString(encodeValueLSB, byteLength)}}`
+	return `(HuffmanEncodeEntry){ .bit_size = ${code.bytes.size.toString()}, .value = ${toHexString(encodeValueLSB, byteLength)}}`;
 }
 
 function mapToEncodeNodes(map: HuffmanEncodingMap): string[] {
+	const result: string[] = new Array(256).fill(undefined) as string[];
 
-    const result: string[] = new Array(256).fill(undefined) as string[];
+	for (let i = 0; i < 256; ++i) {
+		const code = map[i];
+		if (code === undefined) {
+			throw new Error(`Code ${i.toString()} has to be defined`);
+		}
+		result[i] = encodeNodeToC(code);
+	}
 
-    for (let i = 0; i < 256; ++i) {
-        const code = map[i];
-        if (code === undefined) {
-            throw new Error(`Code ${i.toString()} has to be defined`)
-        }
-        result[i] = encodeNodeToC(code);
-
-    }
-
-    return result;
-
-
+	return result;
 }
 
 class FastStringCompareNodeBasic {
-    id: null | bigint
+	id: null | bigint;
 
-    constructor(id: null | bigint) {
-        this.id = id;
-    }
+	constructor(id: null | bigint) {
+		this.id = id;
+	}
 }
 
-type FastStringCompareNodeResult = number
+type FastStringCompareNodeResult = number;
 
 class FastStringCompareNodeEnd extends FastStringCompareNodeBasic {
-    type: "end"
-    result: FastStringCompareNodeResult | null
+	type: 'end';
+	result: FastStringCompareNodeResult | null;
 
-    constructor(result: FastStringCompareNodeResult | null) {
-        super(null);
+	constructor(result: FastStringCompareNodeResult | null) {
+		super(null);
 
-        this.type = "end";
-        this.result = result
-    }
+		this.type = 'end';
+		this.result = result;
+	}
 }
 
-
-
-
 class FastStringComparePrefix extends FastStringCompareNodeBasic {
-    type: "prefix"
-    prefix: string
-    node: FastStringCompareNode
+	type: 'prefix';
+	prefix: string;
+	node: FastStringCompareNode;
 
-    constructor(
-        prefix: string,
-        node: FastStringCompareNode) {
-        super(null);
+	constructor(prefix: string, node: FastStringCompareNode) {
+		super(null);
 
-        this.type = "prefix";
-        this.prefix = prefix;
-        this.node = node;
-    }
+		this.type = 'prefix';
+		this.prefix = prefix;
+		this.node = node;
+	}
 }
 
 class FastStringCompareNodeNormal extends FastStringCompareNodeBasic {
-    type: "normal"
-    prefixLen: number
-    prefixes: FastStringComparePrefix[]
-    prefixOffset: number | null
+	type: 'normal';
+	prefixLen: number;
+	prefixes: FastStringComparePrefix[];
+	prefixOffset: number | null;
 
-    constructor(prefixLen: number,
-        prefixes: FastStringComparePrefix[]) {
-        super(null);
+	constructor(prefixLen: number, prefixes: FastStringComparePrefix[]) {
+		super(null);
 
-        this.type = "normal";
-        this.prefixLen = prefixLen;
-        this.prefixes = prefixes;
-        this.prefixOffset = null
-    }
+		this.type = 'normal';
+		this.prefixLen = prefixLen;
+		this.prefixes = prefixes;
+		this.prefixOffset = null;
+	}
 }
 
-
-type FastStringCompareNode = FastStringCompareNodeEnd | FastStringCompareNodeNormal
+type FastStringCompareNode = FastStringCompareNodeEnd | FastStringCompareNodeNormal;
 
 function isNormalNode(node: FastStringCompareNode): node is FastStringCompareNodeNormal {
-    return node.type == "normal"
+	return node.type == 'normal';
 }
 
 interface StringWithIdx {
-    str: string
-    idx: number
+	str: string;
+	idx: number;
 }
 
 interface FastStringCompareTree {
-    root: FastStringCompareNode
-    nodeAmount: bigint
-    prefixAmount: bigint
-    strings: StringWithIdx[]
+	root: FastStringCompareNode;
+	nodeAmount: bigint;
+	prefixAmount: bigint;
+	strings: StringWithIdx[];
 }
 
-type FastStringCompare = Record<number, FastStringCompareTree>
-
+type FastStringCompare = Record<number, FastStringCompareTree>;
 
 interface FastStringComparePrefixesWithOffset {
-    offset: number
-    prefixes: FastStringComparePrefix[]
+	offset: number;
+	prefixes: FastStringComparePrefix[];
 }
 
 interface NodesAndPrefixes {
-    nodes: FastStringCompareNode[]
-    prefixes: FastStringComparePrefixesWithOffset[]
+	nodes: FastStringCompareNode[];
+	prefixes: FastStringComparePrefixesWithOffset[];
 }
 
 function nodesAndPrefixesFromStrTree(tree: FastStringCompareTree): NodesAndPrefixes {
+	const nodes: FastStringCompareNode[] = [];
+	const prefixes: FastStringComparePrefixesWithOffset[] = [];
 
-    const nodes: FastStringCompareNode[] = []
-    const prefixes: FastStringComparePrefixesWithOffset[] = []
+	const tempNodes: FastStringCompareNode[] = [tree.root];
 
-    const tempNodes: FastStringCompareNode[] = [tree.root]
+	// iterate nodes BFS style
+	while (tempNodes.length != 0) {
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+		const node = tempNodes.pop()!;
 
-    // iterate nodes BFS style
-    while (tempNodes.length != 0) {
+		nodes.push(node);
 
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        const node = tempNodes.pop()!;
+		if (node.type != 'end') {
+			for (const data of node.prefixes) {
+				tempNodes.push(data.node);
+			}
 
-        nodes.push(node)
+			if (node.prefixOffset == null) {
+				throw new Error('Implementation error');
+			}
 
-        if (node.type != "end") {
-            for (const data of node.prefixes) {
-                tempNodes.push(data.node)
-            }
+			const prefix: FastStringComparePrefixesWithOffset = { prefixes: node.prefixes, offset: node.prefixOffset };
 
-            if (node.prefixOffset == null) {
-                throw new Error("Implementation error")
-            }
+			prefixes.push(prefix);
+		}
+	}
 
-
-            const prefix: FastStringComparePrefixesWithOffset = { prefixes: node.prefixes, offset: node.prefixOffset }
-
-            prefixes.push(prefix)
-
-        }
-
-    }
-
-    return { nodes, prefixes };
+	return { nodes, prefixes };
 }
 
 function checkValidRootTree2(root: FastStringCompareNode): void {
+	if (root.id === null) {
+		throw new Error('NULL id on node');
+	}
 
-    if (root.id === null) {
-        throw new Error("NULL id on node")
-    }
+	if (root.type === 'end') {
+		if (root.result === null) {
+			throw new Error('NULL end node');
+		}
+		return;
+	}
 
-    if (root.type === "end") {
-        if (root.result === null) {
-            throw new Error("NULL end node")
-        }
-        return;
-    }
+	if (root.prefixes.length === 0) {
+		throw new Error('empty subnodes in normal node');
+	}
 
-    if (root.prefixes.length === 0) {
-        throw new Error("empty subnodes in normal node")
-    }
+	if (root.prefixOffset === null) {
+		throw new Error('NULL prefix offset');
+	}
 
-    if (root.prefixOffset === null) {
-        throw new Error("NULL prefix offset")
-    }
-
-    for (const prefix of root.prefixes) {
-        if (prefix.id === null) {
-            throw new Error("NULL prefix id on node")
-        }
-        checkValidRootTree2(prefix.node)
-    }
-
+	for (const prefix of root.prefixes) {
+		if (prefix.id === null) {
+			throw new Error('NULL prefix id on node');
+		}
+		checkValidRootTree2(prefix.node);
+	}
 }
 
 function toCStr(str: string): string {
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+	assert(str !== null && str !== undefined && typeof str == 'string', 'has to be a string');
 
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    assert(str !== null && str !== undefined && typeof str == "string", "has to be a string");
-
-    return `"${str}"`
+	return `"${str}"`;
 }
 
 function fastStringPrefixToC(prefix: FastStringComparePrefix, arrayName: string): string {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    return `(FastStringCmpPrefix){ .prefix = ${toCStr(prefix.prefix)}, .node = &(${arrayName}[${prefix.node.id!.toString()}])}`
+	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+	return `(FastStringCmpPrefix){ .prefix = ${toCStr(prefix.prefix)}, .node = &(${arrayName}[${prefix.node.id!.toString()}])}`;
 }
 
 function fastStringNodeToC(node: FastStringCompareNode, arrayNamePrefixes: string): string {
+	if (!isNormalNode(node)) {
+		if (node.result == null) {
+			throw new Error('Implementation error');
+		}
 
-    if (!isNormalNode(node)) {
+		return `new_fast_string_cmp_node_end((FastStringCompareResult){ .found = true, .index = ${node.result.toString()} } )`;
+	}
 
-        if (node.result == null) {
-            throw new Error("Implementation error")
-        }
-
-        return `new_fast_string_cmp_node_end((FastStringCompareResult){ .found = true, .index = ${node.result.toString()} } )`
-
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    return `new_fast_string_cmp_node_normal((FastStringCmpPrefixes){ .prefixLen = ${node.prefixLen.toString()}, .array = (FastStringCmpPrefixArray) { .len = ${node.prefixes.length.toString()}, .data = &(${arrayNamePrefixes}[${node.prefixOffset!.toString()}]) } } )`
-
+	// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+	return `new_fast_string_cmp_node_normal((FastStringCmpPrefixes){ .prefixLen = ${node.prefixLen.toString()}, .array = (FastStringCmpPrefixArray) { .len = ${node.prefixes.length.toString()}, .data = &(${arrayNamePrefixes}[${node.prefixOffset!.toString()}]) } } )`;
 }
 
-
-
 function cleanupShortPathsFastCompare(root: FastStringCompareNodeNormal): FastStringCompareNode {
+	interface FastStringCompareNodeWithParent {
+		inner: FastStringCompareNode;
+		parent: FastStringCompareNodeWithParent | null;
+	}
 
+	const traverseRoot: FastStringCompareNodeWithParent = { inner: root, parent: null };
 
-    interface FastStringCompareNodeWithParent {
-        inner: FastStringCompareNode
-        parent: FastStringCompareNodeWithParent | null
-    }
+	// iterate nodes DFS style
 
-    const traverseRoot: FastStringCompareNodeWithParent = { inner: root, parent: null }
+	function iterateNode(node: FastStringCompareNodeWithParent): FastStringCompareNodeWithParent & { changed?: boolean | undefined } {
+		if (node.inner.type != 'end') {
+			let changed = false;
+			node.inner.prefixes = node.inner.prefixes.map((prefix): FastStringComparePrefix => {
+				const result = iterateNode({ inner: prefix.node, parent: node });
 
+				if (result.changed) {
+					changed = true;
+				}
 
-    // iterate nodes DFS style
+				prefix.node = result.inner;
 
-    function iterateNode(node: FastStringCompareNodeWithParent): FastStringCompareNodeWithParent & { changed?: boolean | undefined } {
-        if (node.inner.type != "end") {
-            let changed = false;
-            node.inner.prefixes = node.inner.prefixes.map((prefix): FastStringComparePrefix => {
-                const result = iterateNode({ inner: prefix.node, parent: node })
+				return prefix;
+			});
+			return { inner: node.inner, parent: node.parent, changed };
+		}
 
-                if (result.changed) {
-                    changed = true;
-                }
+		if (node.parent === null || node.parent.inner.type === 'end') {
+			return node;
+		}
 
-                prefix.node = result.inner;
+		if (node.parent.parent === null || node.parent.parent.inner.type === 'end') {
+			return node;
+		}
 
-                return prefix
-            }
-            )
-            return { inner: node.inner, parent: node.parent, changed };
-        }
+		if (node.parent.inner.prefixes.length == 1 && node.parent.parent.inner.prefixes.length == 1) {
+			const prefixLen: number = node.parent.inner.prefixLen + node.parent.parent.inner.prefixLen;
 
-        if (node.parent === null || node.parent.inner.type === "end") {
-            return node;
-        }
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+			const prefix = `${node.parent.parent.inner.prefixes[0]!.prefix}${node.parent.inner.prefixes[0]!.prefix}`;
 
-        if (node.parent.parent === null || node.parent.parent.inner.type === "end") {
-            return node;
-        }
+			node.parent.parent.inner = new FastStringCompareNodeNormal(prefixLen, [new FastStringComparePrefix(prefix, node.inner)]);
+			return { inner: node.inner, parent: node.parent, changed: true };
+		}
 
-        if (node.parent.inner.prefixes.length == 1 && node.parent.parent.inner.prefixes.length == 1) {
-            const prefixLen: number = node.parent.inner.prefixLen + node.parent.parent.inner.prefixLen
+		return node;
+	}
 
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            const prefix = `${node.parent.parent.inner.prefixes[0]!.prefix}${node.parent.inner.prefixes[0]!.prefix}`
+	let result = iterateNode(traverseRoot);
 
-            node.parent.parent.inner = new FastStringCompareNodeNormal(prefixLen, [new FastStringComparePrefix(prefix, node.inner)])
-            return { inner: node.inner, parent: node.parent, changed: true };
-        }
+	while (result.changed) {
+		result = iterateNode(result);
+	}
 
-        return node;
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+	if (result.changed || result.parent !== null) {
+		throw new Error('Implementation error');
+	}
 
-    }
-
-    let result = iterateNode(traverseRoot)
-
-    while (result.changed) {
-        result = iterateNode(result)
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    if (result.changed || result.parent !== null) {
-        throw new Error("Implementation error")
-    }
-
-    return result.inner
+	return result.inner;
 }
 
 function processStringFastCompare(input: string[]): FastStringCompare {
+	const step1: Record<number, { cases: StringWithIdx[] } | undefined> = {};
 
-    const step1: Record<number, { cases: StringWithIdx[] } | undefined> = {}
+	for (let i = 0; i < input.length; ++i) {
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+		const inp = input.at(i)!;
 
-    for (let i = 0; i < input.length; ++i) {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        const inp = input.at(i)!
+		if (isUTF8String(inp)) {
+			throw new Error(`fast compare string fields need to be ascii, to be usable for this algorithmn`);
+		}
 
-        if (isUTF8String(inp)) {
-            throw new Error(`fast compare string fields need to be ascii, to be usable for this algorithmn`)
-        }
+		if (inp.length == 0) {
+			throw new Error(`fast compare string fields need to be at least one byte long!`);
+		}
 
-        if (inp.length == 0) {
-            throw new Error(`fast compare string fields need to be at least one byte long!`)
-        }
+		const len = inp.length;
 
+		if (step1[len] === undefined) {
+			step1[len] = { cases: [] };
+		}
 
-        const len = inp.length
+		step1[len].cases.push({ str: inp, idx: i });
+	}
 
-        if (step1[len] === undefined) {
-            step1[len] = { cases: [] }
-        }
+	const result: Record<number, FastStringCompareTree> = {};
 
-        step1[len].cases.push({ str: inp, idx: i })
-    }
+	for (const [key, value] of Object.entries(step1)) {
+		// eslint-disable-next-line no-useless-assignment
+		let root: FastStringCompareNode = new FastStringCompareNodeEnd(null);
 
-    const result: Record<number, FastStringCompareTree> = {}
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+		const cazes = value!.cases;
 
-    for (const [key, value] of Object.entries(step1)) {
+		if (cazes.length == 0) {
+			throw new Error('Unrechable');
+		} else if (cazes.length == 1) {
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+			const caze = cazes[0]!;
+			root = new FastStringCompareNodeNormal(caze.str.length, [new FastStringComparePrefix(caze.str, new FastStringCompareNodeEnd(caze.idx))]);
+		} else {
+			root = new FastStringCompareNodeNormal(1, []);
 
+			for (const caze of cazes) {
+				let node: FastStringCompareNode = root;
 
-        // eslint-disable-next-line no-useless-assignment
-        let root: FastStringCompareNode = new FastStringCompareNodeEnd(null);
+				for (let i = 0; i < caze.str.length;) {
+					if (!isNormalNode(node)) {
+						throw new Error('algorithmn error');
+					}
 
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        const cazes = value!.cases
+					const inc: number = node.prefixLen;
 
-        if (cazes.length == 0) {
-            throw new Error("Unrechable")
-        } else if (cazes.length == 1) {
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            const caze = cazes[0]!
-            root = new FastStringCompareNodeNormal(caze.str.length, [
-                new FastStringComparePrefix(
-                    caze.str,
-                    new FastStringCompareNodeEnd(caze.idx)
-                )
-            ]
-            );
-        } else {
+					const charValue = caze.str.substring(i, i + inc);
 
-            root = new FastStringCompareNodeNormal(
-                1, []
-            )
+					const foundIndex: number = node.prefixes.findIndex((val) => {
+						return val.prefix == charValue;
+					});
 
-            for (const caze of cazes) {
+					if (foundIndex < 0) {
+						const nextNode: FastStringCompareNode = i + inc >= caze.str.length ? new FastStringCompareNodeEnd(caze.idx) : new FastStringCompareNodeNormal(1, []);
 
-                let node: FastStringCompareNode = root
+						node.prefixes.push(new FastStringComparePrefix(charValue, nextNode));
 
-                for (let i = 0; i < caze.str.length;) {
+						node = nextNode;
+					} else {
+						// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+						node = node.prefixes[foundIndex]!.node;
+					}
 
-                    if (!isNormalNode(node)) {
-                        throw new Error("algorithmn error")
-                    }
+					i += inc;
+				}
+			}
 
-                    const inc: number = node.prefixLen
+			root = cleanupShortPathsFastCompare(root);
+		}
 
-                    const charValue = caze.str.substring(i, i + inc)
+		const nodes: FastStringCompareNode[] = [root];
 
-                    const foundIndex: number = node.prefixes.findIndex((val) => {
-                        return val.prefix == charValue
-                    })
+		let id = 0n;
+		let prefixID = 0n;
+		let prefixOffset = 0;
 
-                    if (foundIndex < 0) {
-                        const nextNode: FastStringCompareNode = i + inc >= caze.str.length ? new FastStringCompareNodeEnd(
-                            caze.idx
-                        ) : new FastStringCompareNodeNormal(1, []);
+		// make an id for each node, BFS style
+		while (nodes.length != 0) {
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+			const node = nodes.pop()!;
 
+			node.id = id;
+			++id;
 
-                        node.prefixes.push(new FastStringComparePrefix(charValue,
-                            nextNode
-                        ))
+			if (node.type != 'end') {
+				node.prefixOffset = prefixOffset;
 
-                        node = nextNode
-                    } else {
-                        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                        node = node.prefixes[foundIndex]!.node;
-                    }
+				for (const prefix of node.prefixes) {
+					nodes.push(prefix.node);
+					prefix.id = prefixID;
+					++prefixID;
+				}
+				prefixOffset += node.prefixes.length;
+			}
+		}
 
-                    i += inc;
-                }
+		checkValidRootTree2(root);
 
-            }
+		const tree: FastStringCompareTree = { root: root, nodeAmount: id, strings: cazes, prefixAmount: prefixID };
 
-            root = cleanupShortPathsFastCompare(root)
-        }
+		result[key as unknown as number] = tree;
+	}
 
-        const nodes: FastStringCompareNode[] = [root]
-
-        let id = 0n;
-        let prefixID = 0n;
-        let prefixOffset = 0;
-
-        // make an id for each node, BFS style
-        while (nodes.length != 0) {
-
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            const node = nodes.pop()!;
-
-            node.id = id;
-            ++id;
-
-            if (node.type != "end") {
-                node.prefixOffset = prefixOffset
-
-                for (const prefix of node.prefixes) {
-                    nodes.push(prefix.node)
-                    prefix.id = prefixID;
-                    ++prefixID;
-                }
-                prefixOffset += node.prefixes.length
-            }
-
-        }
-
-        checkValidRootTree2(root)
-
-        const tree: FastStringCompareTree = { root: root, nodeAmount: id, strings: cazes, prefixAmount: prefixID };
-
-        result[key as unknown as number] = tree;
-    }
-
-
-    return result
+	return result;
 }
 
 function generateFastStringCompareDecl(functionName: string): string {
-    return `
-NODISCARD FastStringCompareResult ${functionName}(tstr_view str_view);`
+	return `
+NODISCARD FastStringCompareResult ${functionName}(tstr_view str_view);`;
 }
 
 function generateTypesForFastCompare(): string {
-    return `
+	return `
 typedef struct FastStringCmpNodeImpl FastStringCmpNode;
 
 typedef struct {
@@ -1489,22 +1382,24 @@ GENERATE_VARIANT_ALL_FAST_STRING_CMP_NODE()
 typedef struct {
 	FastStringCmpNode* root;
 } FastStringCmpTree;
-`
+`;
 }
 
 interface StringCompareFlags {
-    firstGenCall: boolean
-    static: boolean
+	firstGenCall: boolean;
+	static: boolean;
 }
 
 function generateFastStringCompareImpl(functionName: string, listOfStrings: string[], flags: StringCompareFlags = { firstGenCall: false, static: false }): string {
+	const preprocessedCompare: FastStringCompare = processStringFastCompare(listOfStrings);
 
-    const preprocessedCompare: FastStringCompare = processStringFastCompare(listOfStrings)
+	return `
+${!flags.firstGenCall ? '' : generateTypesForFastCompare()}
 
-    return `
-${!flags.firstGenCall ? "" : generateTypesForFastCompare()}
-
-${!flags.firstGenCall ? "" : `NODISCARD static FastStringCompareResult fast_compare_string_with_tree(const FastStringCmpTree tree, const tstr_view str_view){
+${
+	!flags.firstGenCall
+		? ''
+		: `NODISCARD static FastStringCompareResult fast_compare_string_with_tree(const FastStringCmpTree tree, const tstr_view str_view){
 	
 	const FastStringCmpNode* node = tree.root;
 	size_t index = 0;
@@ -1562,96 +1457,93 @@ ${!flags.firstGenCall ? "" : `NODISCARD static FastStringCompareResult fast_comp
 	
 	return (FastStringCompareResult){ .found = false, .index = 0 };
 }
-`}
+`
+}
 
-NODISCARD ${flags.static ? "static " : ""}FastStringCompareResult ${functionName}(const tstr_view str_view){
+NODISCARD ${flags.static ? 'static ' : ''}FastStringCompareResult ${functionName}(const tstr_view str_view){
 	switch(str_view.len){
-${Object.entries(preprocessedCompare).map(([key, tree]): string => {
+${Object.entries(preprocessedCompare)
+	.map(([key, tree]): string => {
+		const arrayName = `fast_string_cmp_nodes_${key}`;
+		const arrayNamePrefixes = `fast_string_cmp_prefixes_${key}`;
 
-        const arrayName = `fast_string_cmp_nodes_${key}`;
-        const arrayNamePrefixes = `fast_string_cmp_prefixes_${key}`;
+		const values = nodesAndPrefixesFromStrTree(tree);
 
-        const values = nodesAndPrefixesFromStrTree(tree)
+		if (tree.strings.length == 1) {
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+			const str: StringWithIdx = tree.strings[0]!;
 
-        if (tree.strings.length == 1) {
-
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            const str: StringWithIdx = tree.strings[0]!
-
-            return `		case ${key}: {
+			return `		case ${key}: {
 			if(strncmp(str_view.data, ${toCStr(str.str)}, ${key}) == 0){
 				return (FastStringCompareResult){ .found = true, .index = ${str.idx.toString()} };
 			}
 			return (FastStringCompareResult){ .found = false, .index = 0 };
-		}`
-        } else {
-
-            return `		case ${key}: {
+		}`;
+		} else {
+			return `		case ${key}: {
 			FastStringCmpNode ${arrayName}[${tree.nodeAmount.toString()}] = {};
 			FastStringCmpPrefix ${arrayNamePrefixes}[${tree.prefixAmount.toString()}] = {};
 
-			// handling strings: ${tree.strings.map(str => toCStr(str.str)).join(", ")}
+			// handling strings: ${tree.strings.map((str) => toCStr(str.str)).join(', ')}
 			{
 			// nodes
-${values.nodes.map((node): string => {
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                return `				${arrayName}[${node.id!.toString()}] = ${fastStringNodeToC(node, arrayNamePrefixes)};`
-            }).join("\n")}
+${values.nodes
+	.map((node): string => {
+		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+		return `				${arrayName}[${node.id!.toString()}] = ${fastStringNodeToC(node, arrayNamePrefixes)};`;
+	})
+	.join('\n')}
 			// prefixes
-${values.prefixes.map((prefixes): string => {
+${values.prefixes
+	.map((prefixes): string => {
+		return prefixes.prefixes
+			.map((prefix, idx): string => {
+				const totalIdx = prefixes.offset + idx;
 
-                return prefixes.prefixes.map((prefix, idx): string => {
-
-                    const totalIdx = prefixes.offset + idx;
-
-                    return `				${arrayNamePrefixes}[${totalIdx.toString()}] = ${fastStringPrefixToC(prefix, arrayName)};`
-                }).join("\n");
-            }).join("\n")}
+				return `				${arrayNamePrefixes}[${totalIdx.toString()}] = ${fastStringPrefixToC(prefix, arrayName)};`;
+			})
+			.join('\n');
+	})
+	.join('\n')}
 			}
 
 			FastStringCmpTree fast_string_cmp_tree_${key} = { .root = &(${arrayName}[${
-                /* eslint-disable-next-line @typescript-eslint/no-non-null-assertion */
-                tree.root.id!.toString()
-                }])};
+				/* eslint-disable-next-line @typescript-eslint/no-non-null-assertion */
+				tree.root.id!.toString()
+			}])};
 
 			return fast_compare_string_with_tree(fast_string_cmp_tree_${key}, str_view);
-		}`
-        }
-
-
-    }).join("\n")}
+		}`;
+		}
+	})
+	.join('\n')}
 
 		default:{
 			return (FastStringCompareResult){ .found = false, .index = 0 };
 		}
 	}
 }
-`
+`;
 }
-
-
 
 function uniqueArr<T>(arr: T[]): T[] {
-    return [...new Set<T>(arr)]
+	return [...new Set<T>(arr)];
 }
 
-
 export async function generateHpackHuffmanCodeC(generatedHpackHuffmanFileH: string): Promise<void> {
+	const tasks: Promise<void>[] = [];
 
-    const tasks: Promise<void>[] = []
+	const codes: HuffmanCode[] = rawCodes.map((code) => checkAndMapRawCode(code));
 
-    const codes: HuffmanCode[] = rawCodes.map(code => checkAndMapRawCode(code))
+	const treeResult = codesToTree(codes);
+	const map = codesToMap(codes);
 
+	assert(path.extname(generatedHpackHuffmanFileH) == '.h', 'hpack huffman file has to end in .h');
 
-    const treeResult = codesToTree(codes)
-    const map = codesToMap(codes)
-
-    assert(path.extname(generatedHpackHuffmanFileH) == ".h", "hpack huffman file has to end in .h")
-
-    const headerData = `
+	const headerData = `
 #pragma once
 
-${await addGenerateMacros("hpack huffman code")}
+${await addGenerateMacros('hpack huffman code')}
 
 #include "utils/utils.h"
 
@@ -1703,7 +1595,7 @@ typedef struct {
 	size_t index;
 } FastStringCompareResult;
 
-${generateFastStringCompareDecl("hpack_generated_is_common_field_key_fast_cmp")}
+${generateFastStringCompareDecl('hpack_generated_is_common_field_key_fast_cmp')}
 
 NODISCARD bool hpack_generated_is_common_field_key_fast(tstr_view str_view);
 
@@ -1714,49 +1606,49 @@ NODISCARD StaticTableFindResult hpack_generated_find_in_static_table_fast(const 
 #ifdef __cplusplus
 }
 #endif
-`
+`;
 
-    tasks.push(writeFileAndDirs(generatedHpackHuffmanFileH, headerData))
+	tasks.push(writeFileAndDirs(generatedHpackHuffmanFileH, headerData));
 
-    const nodesArrayValue = "nodes_array"
+	const nodesArrayValue = 'nodes_array';
 
-    const { nodeAmount, tree } = treeResult
+	const { nodeAmount, tree } = treeResult;
 
-    const nodes: string[] = treeToNodes(tree, nodeAmount, nodesArrayValue)
+	const nodes: string[] = treeToNodes(tree, nodeAmount, nodesArrayValue);
 
-    const encodeNodes: string[] = mapToEncodeNodes(map)
+	const encodeNodes: string[] = mapToEncodeNodes(map);
 
-    // note: hpack header keys are always small cased
-    const commonHpackKeyNames: string[] = ["date", "cookie", "server", "content-encoding", "host", "user-agent"]
+	// note: hpack header keys are always small cased
+	const commonHpackKeyNames: string[] = ['date', 'cookie', 'server', 'content-encoding', 'host', 'user-agent'];
 
-    const keyOfStaticTable: string[] = uniqueArr(rawHeaderTable.map(header => {
-        return header.key
-    }))
+	const keyOfStaticTable: string[] = uniqueArr(
+		rawHeaderTable.map((header) => {
+			return header.key;
+		})
+	);
 
-    const valueByKeyStaticTableStrings: Record<string, RawHeaderTable[] | undefined> = {}
+	const valueByKeyStaticTableStrings: Record<string, RawHeaderTable[] | undefined> = {};
 
-    for (const headerKey of keyOfStaticTable) {
-        const values = rawHeaderTable.filter((header): boolean => {
-            return header.key == headerKey
-        })
+	for (const headerKey of keyOfStaticTable) {
+		const values = rawHeaderTable.filter((header): boolean => {
+			return header.key == headerKey;
+		});
 
-        if (values.length <= 1) {
-            continue;
-        }
+		if (values.length <= 1) {
+			continue;
+		}
 
-        valueByKeyStaticTableStrings[headerKey] = values
+		valueByKeyStaticTableStrings[headerKey] = values;
+	}
 
-    }
+	function staticTableFastCmpValueFor(key: string): string {
+		return `hpack_generated_is_value_of_static_table_with_key_${key.replace(':', 'dp_')}_fast_cmp`;
+	}
 
-    function staticTableFastCmpValueFor(key: string): string {
-        return `hpack_generated_is_value_of_static_table_with_key_${key.replace(":", "dp_")}_fast_cmp`
-    }
-
-
-    const cFileData = `
+	const cFileData = `
 #include "./${path.basename(generatedHpackHuffmanFileH)}"
 
-${await addGenerateMacros("hpack huffman code")}
+${await addGenerateMacros('hpack huffman code')}
 
 #define HUFFMAN_NODE_AMOUNT ${nodeAmount.toString()}
 
@@ -1778,16 +1670,18 @@ NODISCARD HuffmanTree* get_hpack_huffman_tree(void) {
 
 	{
 	
-${nodes.map((val, i) => {
-
-        return `		${nodesArrayValue}[${i.toString()}] = ${val};`;
-    }).join("\n")}
+${nodes
+	.map((val, i) => {
+		return `		${nodesArrayValue}[${i.toString()}] = ${val};`;
+	})
+	.join('\n')}
 
 	}
 
 	HuffmanNode* root = (${nodesArrayValue} + ${
-        /* eslint-disable-next-line @typescript-eslint/no-non-null-assertion*/
-        tree.root.id!.toString()});
+		/* eslint-disable-next-line @typescript-eslint/no-non-null-assertion*/
+		tree.root.id!.toString()
+	});
 
 	*tree = (HuffmanTree){ .root = root, .memory = (void*)${nodesArrayValue} };
 
@@ -1812,9 +1706,11 @@ NODISCARD HuffmanEncodeMap* get_hpack_huffman_encode_map(void){
 	//NOTE: we could allocate a static array of this size, but I prefer dynamic allocation, so that the final executable doesn't have that huge array always in it, as ftp and non http code doesn't really need it, it can be initialized based on the need!
 
 	{
-		${encodeNodes.map((val, idx) => {
-            return `map->entries[${idx.toString()}] = ${val};`
-        }).join("\n		")}
+		${encodeNodes
+			.map((val, idx) => {
+				return `map->entries[${idx.toString()}] = ${val};`;
+			})
+			.join('\n		')}
 	}
 
 	return map;
@@ -1824,7 +1720,7 @@ void free_hpack_huffman_encode_map(HuffmanEncodeMap* const map) {
 	free(map);
 }
 
-${generateFastStringCompareImpl("hpack_generated_is_common_field_key_fast_cmp", commonHpackKeyNames, { firstGenCall: true, static: false })}
+${generateFastStringCompareImpl('hpack_generated_is_common_field_key_fast_cmp', commonHpackKeyNames, { firstGenCall: true, static: false })}
 
 NODISCARD bool hpack_generated_is_common_field_key_fast(const tstr_view str_view){
 	const size_t len = str_view.len;
@@ -1841,29 +1737,32 @@ NODISCARD bool hpack_generated_is_common_field_key_fast(const tstr_view str_view
 	return hpack_generated_is_common_field_key_fast_cmp(str_view).found;
 }
 
-${generateFastStringCompareImpl("hpack_generated_is_key_of_static_table_fast_cmp", keyOfStaticTable, { firstGenCall: false, static: true })}
+${generateFastStringCompareImpl('hpack_generated_is_key_of_static_table_fast_cmp', keyOfStaticTable, { firstGenCall: false, static: true })}
 
-${Object.entries(valueByKeyStaticTableStrings).map((val): string => {
+${Object.entries(valueByKeyStaticTableStrings)
+	.map((val): string => {
+		const name = staticTableFastCmpValueFor(val[0]);
 
-            const name = staticTableFastCmpValueFor(val[0])
-
-            return `
+		return `
 
 ${
-                /* eslint-disable-next-line @typescript-eslint/no-non-null-assertion */
-                generateFastStringCompareImpl(name, val[1]!.map((value): string => {
+	/* eslint-disable-next-line @typescript-eslint/no-non-null-assertion */
+	generateFastStringCompareImpl(
+		name,
+		val[1]!.map((value): string => {
+			if (value.value === null) {
+				throw new Error('Implementation error');
+			}
 
-                    if (value.value === null) {
-                        throw new Error("Implementation error")
-                    }
+			return value.value;
+		}),
+		{ firstGenCall: false, static: true }
+	)
+}
 
-                    return value.value;
-
-                }), { firstGenCall: false, static: true })}
-
-`
-
-        }).join("\n\n")}
+`;
+	})
+	.join('\n\n')}
 
 NODISCARD StaticTableFindResult hpack_generated_find_in_static_table_fast(const HttpHeaderField* const field){
 
@@ -1874,123 +1773,117 @@ NODISCARD StaticTableFindResult hpack_generated_find_in_static_table_fast(const 
 	}
 
 	switch(result.index){
-${keyOfStaticTable.map((str, idx) => {
+${keyOfStaticTable
+	.map((str, idx) => {
+		const values = rawHeaderTable.filter((header): boolean => {
+			return header.key == str;
+		});
 
-            const values = rawHeaderTable.filter((header): boolean => {
-                return header.key == str
-            })
+		if (values.length == 0) {
+			throw new Error('Implementation error');
+		}
 
-            if (values.length == 0) {
-                throw new Error("Implementation error")
-            }
+		if (values.length == 1) {
+			// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+			const value = values[0]!;
 
-            if (values.length == 1) {
-
-                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                const value = values[0]!
-
-                if (value.value === null) {
-                    return `		case ${idx.toString()}: {
+			if (value.value === null) {
+				return `		case ${idx.toString()}: {
 			return new_static_table_find_result_key_found(${value.index.toString()});
-		}`
-                }
+		}`;
+			}
 
-                return `		case ${idx.toString()}: {
+			return `		case ${idx.toString()}: {
 			if(strncmp(tstr_cstr(&(field->value)), ${toCStr(value.value)}, ${value.value.length.toString()}) == 0){
 				return new_static_table_find_result_all_found(${value.index.toString()});
 			}
 			return new_static_table_find_result_key_found(${value.index.toString()});
-		}`
-            }
+		}`;
+		}
 
-            if (valueByKeyStaticTableStrings[str] === undefined || !arrayIsEq(values, valueByKeyStaticTableStrings[str])) {
-                throw new Error("generated and used strings have to be the same!")
+		if (valueByKeyStaticTableStrings[str] === undefined || !arrayIsEq(values, valueByKeyStaticTableStrings[str])) {
+			throw new Error('generated and used strings have to be the same!');
+		}
 
-            }
-
-            return `		case ${idx.toString()}: {
+		return `		case ${idx.toString()}: {
 			const FastStringCompareResult value_cmp_res = ${staticTableFastCmpValueFor(str)}(tstr_as_view(&(field->value)));
 
 			if(value_cmp_res.found){
-				const size_t index_map[${values.length.toString()}] = {${values.map((value): string => {
-                return value.index.toString()
-            }).join(", ")}};
+				const size_t index_map[${values.length.toString()}] = {${values
+					.map((value): string => {
+						return value.index.toString();
+					})
+					.join(', ')}};
 
 				return new_static_table_find_result_all_found(index_map[value_cmp_res.index]);
 			}
 			return new_static_table_find_result_key_found(${
-                /* eslint-disable-next-line @typescript-eslint/no-non-null-assertion */
-                values[0]!.index.toString()});
-		}`
-
-        }).join("\n")}
+				/* eslint-disable-next-line @typescript-eslint/no-non-null-assertion */
+				values[0]!.index.toString()
+			});
+		}`;
+	})
+	.join('\n')}
 		default: {
 			assert(false && "UNREACHABLE");
 			return new_static_table_find_result_not_found();
 		}
 	}
 }
-`
+`;
 
-    const generatedHpackHuffmanFileC = getOtherFile(generatedHpackHuffmanFileH, ".h", ".c")
+	const generatedHpackHuffmanFileC = getOtherFile(generatedHpackHuffmanFileH, '.h', '.c');
 
-    tasks.push(writeFileAndDirs(generatedHpackHuffmanFileC, cFileData))
+	tasks.push(writeFileAndDirs(generatedHpackHuffmanFileC, cFileData));
 
-    await Promise.all(tasks)
-
+	await Promise.all(tasks);
 }
 
-
 interface HeaderTable {
-    key: string,
-    value: string | null
+	key: string;
+	value: string | null;
 }
 
 function headerToCValue(header: HeaderTable): string {
+	const value: string = header.value === null ? 'tstr_null()' : `TSTR_LIT(${toCStr(header.value)})`;
 
-    const value: string = header.value === null ? "tstr_null()" : `TSTR_LIT(${toCStr(header.value)})`
-
-    return `(HpackHeaderStaticEntry){ .key = TSTR_LIT(${toCStr(header.key)}), .value = ${value} }`
+	return `(HpackHeaderStaticEntry){ .key = TSTR_LIT(${toCStr(header.key)}), .value = ${value} }`;
 }
 
 export async function generateHpackHeaderTableCodeH(generatedHpackHeaderTableH: string): Promise<void> {
+	const tasks: Promise<void>[] = [];
 
-    const tasks: Promise<void>[] = []
+	assert(path.extname(generatedHpackHeaderTableH) == '.h', 'hpack header table file has to end in .h');
 
-    assert(path.extname(generatedHpackHeaderTableH) == ".h", "hpack header table file has to end in .h")
+	const headerMap: Record<number, HeaderTable> = {};
 
+	let maxSize = -Infinity;
 
-    const headerMap: Record<number, HeaderTable> = {}
+	for (const header of rawHeaderTable) {
+		if (headerMap[header.index] !== undefined) {
+			throw new Error('Duplicate header table index');
+		}
 
-    let maxSize = -Infinity;
+		headerMap[header.index] = { key: header.key, value: header.value };
+		maxSize = Math.max(header.index, maxSize);
+	}
 
-    for (const header of rawHeaderTable) {
-        if (headerMap[header.index] !== undefined) {
-            throw new Error("Duplicate header table index")
-        }
+	const headers: string[] = [];
 
-        headerMap[header.index] = { key: header.key, value: header.value }
-        maxSize = Math.max(header.index, maxSize)
-    }
+	for (let i = 0; i < maxSize; ++i) {
+		const value = headerMap[i + 1];
+		if (value === undefined) {
+			throw new Error('Missing header table index');
+		}
 
-    const headers: string[] = []
+		assert(headers.length == i, 'insertion is linear');
+		headers.push(headerToCValue(value));
+	}
 
-    for (let i = 0; i < maxSize; ++i) {
-        const value = headerMap[i + 1];
-        if (value === undefined) {
-            throw new Error("Missing header table index")
-        }
-
-        assert(headers.length == i, "insertion is linear")
-        headers.push(headerToCValue(value))
-    }
-
-
-
-    const headerData = `
+	const headerData = `
 #pragma once
 
-${await addGenerateMacros("hpack header table code")}
+${await addGenerateMacros('hpack header table code')}
 
 #include "utils/utils.h"
 #include <tstr.h>
@@ -2005,16 +1898,16 @@ typedef struct {
 NODISCARD HpackHeaderStaticEntry* get_hpack_static_header_table_entries(void);
 
 void free_hpack_static_header_table_entries(HpackHeaderStaticEntry* entries);
-`
+`;
 
-    tasks.push(writeFileAndDirs(generatedHpackHeaderTableH, headerData))
+	tasks.push(writeFileAndDirs(generatedHpackHeaderTableH, headerData));
 
-    const headerNodesValue = "local_entries_impl"
+	const headerNodesValue = 'local_entries_impl';
 
-    const cFileData = `
+	const cFileData = `
 #include "./${path.basename(generatedHpackHeaderTableH)}"
 
-${await addGenerateMacros("hpack header table code")}
+${await addGenerateMacros('hpack header table code')}
 
 NODISCARD HpackHeaderStaticEntry* get_hpack_static_header_table_entries(void){
 
@@ -2027,10 +1920,11 @@ NODISCARD HpackHeaderStaticEntry* get_hpack_static_header_table_entries(void){
 
 	{
 	
-${headers.map((val, i) => {
-
-        return `		${headerNodesValue}[${i.toString()}] = ${val};`;
-    }).join("\n")}
+${headers
+	.map((val, i) => {
+		return `		${headerNodesValue}[${i.toString()}] = ${val};`;
+	})
+	.join('\n')}
 
 	}
 
@@ -2041,318 +1935,289 @@ ${headers.map((val, i) => {
 void free_hpack_static_header_table_entries(HpackHeaderStaticEntry* const entries){
 	free(entries);
 }
-`
+`;
 
-    const generatedHpackHeaderTableC = getOtherFile(generatedHpackHeaderTableH, ".h", ".c")
+	const generatedHpackHeaderTableC = getOtherFile(generatedHpackHeaderTableH, '.h', '.c');
 
-    tasks.push(writeFileAndDirs(generatedHpackHeaderTableC, cFileData))
+	tasks.push(writeFileAndDirs(generatedHpackHeaderTableC, cFileData));
 
-    await Promise.all(tasks)
+	await Promise.all(tasks);
 }
 
-
 interface EncodedHuffmanValues {
-    bytes: BitArray,
+	bytes: BitArray;
 }
 
 class EncodedHuffman {
-    private values: EncodedHuffmanValues[]
+	private values: EncodedHuffmanValues[];
 
-    constructor(values: EncodedHuffmanValues[]) {
-        this.values = values
-    }
+	constructor(values: EncodedHuffmanValues[]) {
+		this.values = values;
+	}
 
-    toArray(): BitArray {
+	toArray(): BitArray {
+		let size = 0;
 
-        let size = 0;
+		for (const value of this.values) {
+			size += value.bytes.size;
+		}
 
-        for (const value of this.values) {
-            size += value.bytes.size;
-        }
+		if (size % 8 != 0) {
+			size += 8 - (size % 8);
+		}
 
-        if (size % 8 != 0) {
-            size += 8 - (size % 8);
-        }
+		assert(size % 8 == 0, 'implementation error');
 
-        assert((size % 8) == 0, "implementation error")
+		const result = new BitArray(size);
 
-        const result = new BitArray(size);
+		let index = 0;
 
-        let index = 0;
+		for (const value of this.values) {
+			const byteSize = value.bytes.size;
+			for (let i = 0; i < byteSize; ++i) {
+				result.set(index + i, value.bytes.get(i));
+			}
 
-        for (const value of this.values) {
+			index += byteSize;
+		}
 
-            const byteSize = value.bytes.size;
-            for (let i = 0; i < byteSize; ++i) {
-                result.set(index + i, value.bytes.get(i))
-            }
+		// set EOS bits
+		for (let i = index; i < size; ++i) {
+			result.set(i, true);
+		}
 
-            index += byteSize;
-        }
+		return result;
+	}
 
-        // set EOS bits
-        for (let i = index; i < size; ++i) {
-            result.set(i, true)
-        }
+	toNumArray(): number[] {
+		const arr = this.toArray();
 
+		if (arr.size % 8 != 0) {
+			console.error(arr.size, arr.size % 8);
+			throw new Error('Encoding error');
+		}
 
-        return result
-    }
+		const array = arr.toNumberArray();
 
-    toNumArray(): number[] {
-
-        const arr = this.toArray()
-
-        if (arr.size % 8 != 0) {
-            console.error(arr.size, arr.size % 8)
-            throw new Error("Encoding error")
-        }
-
-        const array = arr.toNumberArray()
-
-
-        return array;
-
-    }
-
+		return array;
+	}
 }
 
 interface EncodedHuffmanAscii {
-    type: "ascii",
-    value: string,
-    encoded: EncodedHuffman
+	type: 'ascii';
+	value: string;
+	encoded: EncodedHuffman;
 }
 
 interface EncodedHuffmanUtf8 {
-    type: "utf-8",
-    value: Uint8Array<ArrayBuffer>,
-    encoded: EncodedHuffman
+	type: 'utf-8';
+	value: Uint8Array<ArrayBuffer>;
+	encoded: EncodedHuffman;
 }
 
-type EncodedHuffmanGeneric = EncodedHuffmanAscii | EncodedHuffmanUtf8
-
+type EncodedHuffmanGeneric = EncodedHuffmanAscii | EncodedHuffmanUtf8;
 
 function encodeNormalStringWithHuffman(map: HuffmanEncodingMap, text: string): EncodedHuffmanAscii {
+	const values: EncodedHuffmanValues[] = [];
 
-    const values: EncodedHuffmanValues[] = []
+	for (const char of text) {
+		if (char.length != 1) {
+			throw new Error('Invalid decoding, use TextEncoder to encode it in bytes and not utf8');
+		}
 
-    for (const char of text) {
+		const charValue = char.charCodeAt(0);
 
-        if (char.length != 1) {
-            throw new Error("Invalid decoding, use TextEncoder to encode it in bytes and not utf8");
-        }
+		const value = map[charValue];
 
-        const charValue = char.charCodeAt(0)
+		if (value === undefined) {
+			console.error(charValue);
+			throw new Error('Invalid decoding, use TextEncoder to encode it in bytes and not utf8');
+		}
 
-        const value = map[charValue]
+		const val: EncodedHuffmanValues = { bytes: value.bytes };
 
-        if (value === undefined) {
-            console.error(charValue)
-            throw new Error("Invalid decoding, use TextEncoder to encode it in bytes and not utf8");
-        }
+		values.push(val);
+	}
 
-        const val: EncodedHuffmanValues = { bytes: value.bytes }
+	const result: EncodedHuffmanAscii = { type: 'ascii', value: text, encoded: new EncodedHuffman(values) };
 
-        values.push(val)
-    }
-
-    const result: EncodedHuffmanAscii = { type: "ascii", value: text, encoded: new EncodedHuffman(values) }
-
-    return result;
+	return result;
 }
 
-
 function encodeUTF8StringWithHuffman(map: HuffmanEncodingMap, text: string): EncodedHuffmanUtf8 {
+	const array = new TextEncoder().encode(text);
 
-    const array = new TextEncoder().encode(text)
+	const values: EncodedHuffmanValues[] = [];
 
-    const values: EncodedHuffmanValues[] = []
+	for (const char of array) {
+		const value = map[char];
 
-    for (const char of array) {
-        const value = map[char]
+		if (value === undefined) {
+			console.error(char);
+			throw new Error('Implementation error, or the number was out of bound of a char');
+		}
 
-        if (value === undefined) {
-            console.error(char)
-            throw new Error("Implementation error, or the number was out of bound of a char");
-        }
+		const val: EncodedHuffmanValues = { bytes: value.bytes };
 
-        const val: EncodedHuffmanValues = { bytes: value.bytes }
+		values.push(val);
+	}
 
-        values.push(val)
+	const result: EncodedHuffmanUtf8 = { type: 'utf-8', value: array, encoded: new EncodedHuffman(values) };
 
-    }
-
-    const result: EncodedHuffmanUtf8 = { type: "utf-8", value: array, encoded: new EncodedHuffman(values) }
-
-    return result;
+	return result;
 }
 
 function encodeStringWithHuffman(map: HuffmanEncodingMap, text: string): EncodedHuffmanGeneric {
+	if (!isUTF8String(text)) {
+		return encodeNormalStringWithHuffman(map, text);
+	}
 
-    if (!isUTF8String(text)) {
-        return encodeNormalStringWithHuffman(map, text);
-    }
-
-    return encodeUTF8StringWithHuffman(map, text)
+	return encodeUTF8StringWithHuffman(map, text);
 }
 
-
 function toHexString(num: number | bigint, byteAmount = 1): string {
-
-    return `0x${num.toString(16).padStart(byteAmount * 2, "0")}`
+	return `0x${num.toString(16).padStart(byteAmount * 2, '0')}`;
 }
 
 function normalTestToCPP(caze: EncodedHuffmanAscii): string {
+	const arr: number[] = caze.encoded.toNumArray();
 
-    const arr: number[] = caze.encoded.toNumArray();
-
-    return `		TestCaseAscii{ .str = std::string{${toCStr(caze.value)}}, .encoded = std::vector<std::uint8_t>{ ${arr.map((a) => toHexString(a)).join(", ")}} }`
-
+	return `		TestCaseAscii{ .str = std::string{${toCStr(caze.value)}}, .encoded = std::vector<std::uint8_t>{ ${arr.map((a) => toHexString(a)).join(', ')}} }`;
 }
 
-
 function normalTestsToCPP(cases: EncodedHuffmanGeneric[]): string[] {
-    return cases.filter(a => {
-        return (a.type === "ascii")
-    }).map(a => normalTestToCPP(a))
+	return cases
+		.filter((a) => {
+			return a.type === 'ascii';
+		})
+		.map((a) => normalTestToCPP(a));
 }
 
 function utf8TestToCpp(caze: EncodedHuffmanUtf8): string {
+	const arr: number[] = caze.encoded.toNumArray();
 
-    const arr: number[] = caze.encoded.toNumArray();
-
-    return `		TestCaseUtf8{ .value = std::vector<std::uint8_t>{${Array.from(caze.value).map((a) => toHexString(a)).join(", ")}}, .encoded = std::vector<std::uint8_t>{ ${arr.map((a) => toHexString(a)).join(", ")}} }`
-
+	return `		TestCaseUtf8{ .value = std::vector<std::uint8_t>{${Array.from(caze.value)
+		.map((a) => toHexString(a))
+		.join(', ')}}, .encoded = std::vector<std::uint8_t>{ ${arr.map((a) => toHexString(a)).join(', ')}} }`;
 }
-
 
 function utf8TestsToCpp(cases: EncodedHuffmanGeneric[]): string[] {
-    return cases.filter(a => {
-        return (a.type === "utf-8")
-    }).map(a => utf8TestToCpp(a))
+	return cases
+		.filter((a) => {
+			return a.type === 'utf-8';
+		})
+		.map((a) => utf8TestToCpp(a));
 }
 
-type ManualTest = [number, number]
+type ManualTest = [number, number];
 
 function getManualTestArr(manualTestArr: ManualTest[]): number[] {
+	let size = 0;
 
-    let size = 0;
+	for (const man of manualTestArr) {
+		size += man[1];
+	}
 
+	if (size % 8 != 0) {
+		size += 8 - (size % 8);
+	}
 
-    for (const man of manualTestArr) {
-        size += man[1]
-    }
+	assert(size % 8 == 0, 'implementation error');
 
+	const result = new BitArray(size);
 
-    if (size % 8 != 0) {
-        size += 8 - (size % 8);
-    }
+	let offset = 0;
 
-    assert((size % 8) == 0, "implementation error")
+	for (const man of manualTestArr) {
+		const localSize = man[1];
 
-    const result = new BitArray(size);
+		for (let i = 0; i < localSize; ++i) {
+			const value = ((man[0] >> (localSize - 1 - i)) & 0x1) != 0;
 
+			result.set(offset + i, value);
+		}
 
-    let offset = 0;
+		offset += localSize;
+	}
 
-    for (const man of manualTestArr) {
+	// set EOS bits
+	for (let i = offset; i < size; ++i) {
+		result.set(i, true);
+	}
 
-        const localSize = man[1];
-
-        for (let i = 0; i < localSize; ++i) {
-
-            const value = ((man[0] >> (localSize - 1 - i)) & 0x1) != 0;
-
-            result.set(offset + i, value)
-
-        }
-
-
-        offset += localSize
-    }
-
-
-    // set EOS bits
-    for (let i = offset; i < size; ++i) {
-        result.set(i, true)
-    }
-
-
-    return result.toNumberArray();
-
+	return result.toNumberArray();
 }
 
-
 export async function generateHpackTestCasesCPP(generatedHpackTestCasesFileHPP: string): Promise<void> {
+	const codes: HuffmanCode[] = rawCodes.map((code) => checkAndMapRawCode(code));
 
-    const codes: HuffmanCode[] = rawCodes.map(code => checkAndMapRawCode(code))
+	const map = codesToMap(codes);
 
-    const map = codesToMap(codes)
+	const tasks: Promise<void>[] = [];
 
-    const tasks: Promise<void>[] = []
+	assert(path.extname(generatedHpackTestCasesFileHPP) == '.hpp', 'hpack huffman test file has to end in .hpp');
 
-    assert(path.extname(generatedHpackTestCasesFileHPP) == ".hpp", "hpack huffman test file has to end in .hpp")
+	{
+		// test js encoding
+		const testTestResult = encodeNormalStringWithHuffman(map, '307');
 
-    { // test js encoding
-        const testTestResult = encodeNormalStringWithHuffman(map, "307");
+		const tesTestArr = testTestResult.encoded.toNumArray();
 
-        const tesTestArr = testTestResult.encoded.toNumArray()
+		// from the hpack spec examples
+		const testTestArrExpected = [0x64, 0x0e, 0xff];
 
-        // from the hpack spec examples
-        const testTestArrExpected = [0x64, 0x0e, 0xff]
+		// manually constructed for "307"
+		const testTestArrManaual = getManualTestArr([
+			[0b011001, 6],
+			[0b00000, 5],
+			[0b011101, 6],
+		]);
 
-        // manually constructed for "307"
-        const testTestArrManaual = getManualTestArr([[0b011001, 6], [0b00000, 5], [0b011101, 6]])
+		if (!arrayIsEq<number>(testTestArrManaual, testTestArrExpected)) {
+			throw new Error(`The manual encoding is not done correctly, as the manual and the expected array differ: ${testTestArrManaual.join(', ')} - ${testTestArrExpected.join(', ')}`);
+		}
 
-        if (!arrayIsEq<number>(testTestArrManaual, testTestArrExpected)) {
-            throw new Error(`The manual encoding is not done correctly, as the manual and the expected array differ: ${testTestArrManaual.join(", ")} - ${testTestArrExpected.join(", ")}`)
-        }
+		if (!arrayIsEq<number>(tesTestArr, testTestArrExpected)) {
+			throw new Error(`The js encoding is not done correctly, as the js encoded and the expected array differ: ${tesTestArr.join(', ')} - ${testTestArrExpected.join(', ')}`);
+		}
+	}
 
-        if (!arrayIsEq<number>(tesTestArr, testTestArrExpected)) {
-            throw new Error(`The js encoding is not done correctly, as the js encoded and the expected array differ: ${tesTestArr.join(", ")} - ${testTestArrExpected.join(", ")}`)
-        }
+	{
+		// test utf8 detection
 
-    }
+		assert(isUTF8String('UTF-8: üöäß '), 'utf-8 string detected correctly');
+	}
 
+	const testCases: string[] = [
+		'www.example.com',
+		'no-cache',
+		'custom-key',
+		'custom-value',
+		'307',
+		'hello world',
+		'sadsafipefbsafpidsbafabhfkjagfka',
+		'my test',
+		'somespecial-things1212*#*!!!##$%&/()[]{}',
+		'mreallylongtextthat goes on and on, on and on, like this',
+		'aeiaeiaeiaeiaeiaei', // really short encoding
+		'012012012012012', // really short encoding
+		'UTF-8: üöäß ', // utf8
+		'UTF-8: `´eè ', // utf8
+		'UTF-8: 🤌🏼 😁 🙈 🫳🏿', // utf8
+		'UTF-8: üöäß `´eè 🤌🏼 😁 🙈 🫳🏿', // utf8
+	];
 
+	const finalTestCase: EncodedHuffmanGeneric[] = testCases.map((original) => {
+		const encoded = encodeStringWithHuffman(map, original);
+		return encoded;
+	});
 
-    { // test utf8 detection
+	const fastStringCompareTestData: string[] = ['hello', 'hallo', 'common', 'common2', 'similar', 'test', 'toast', 'help', 'helo', 'one', 'two', 'onq', 'loooooooooongstring', '0', '01', '02', '03', '04', '123456', '193456', 'hells'];
 
-        assert(isUTF8String("UTF-8: üöäß "), "utf-8 string detected correctly")
-
-
-    }
-
-    const testCases: string[] = [
-        "www.example.com",
-        "no-cache",
-        "custom-key",
-        "custom-value",
-        "307",
-        "hello world",
-        "sadsafipefbsafpidsbafabhfkjagfka",
-        "my test",
-        "somespecial-things1212*#*!!!##$%&/()[]{}",
-        "mreallylongtextthat goes on and on, on and on, like this",
-        "aeiaeiaeiaeiaeiaei", // really short encoding
-        "012012012012012", // really short encoding
-        "UTF-8: üöäß ", // utf8
-        "UTF-8: `´eè ",// utf8
-        "UTF-8: 🤌🏼 😁 🙈 🫳🏿",// utf8
-        "UTF-8: üöäß `´eè 🤌🏼 😁 🙈 🫳🏿",// utf8
-    ]
-
-    const finalTestCase: EncodedHuffmanGeneric[] = testCases.map((original) => {
-        const encoded = encodeStringWithHuffman(map, original)
-        return encoded;
-    });
-
-    const fastStringCompareTestData: string[] = ["hello", "hallo", "common", "common2", "similar", "test", "toast", "help", "helo", "one", "two", "onq", "loooooooooongstring", "0", "01", "02", "03", "04", "123456", "193456", "hells"]
-
-    const hppData = `
+	const hppData = `
 #pragma once
 
-${await addGenerateMacros("hpack test cases C++")}
+${await addGenerateMacros('hpack test cases C++')}
 
 #include <cstdint>
 #include <string>
@@ -2371,11 +2236,11 @@ namespace generated::tests {
 	};
 
 	const std::vector<TestCaseAscii> test_cases_ascii = {
-${normalTestsToCPP(finalTestCase).join(",\n")}
+${normalTestsToCPP(finalTestCase).join(',\n')}
 	}; 
 
 	const std::vector<TestCaseUtf8> test_cases_utf8 = {
-${utf8TestsToCpp(finalTestCase).join(",\n")}
+${utf8TestsToCpp(finalTestCase).join(',\n')}
 	}; 
 
 } // namespace generated::tests
@@ -2388,47 +2253,41 @@ namespace generated::c_test_fns {
 #include "generated_hpack_huffman.h"
 
 extern "C" {
-	${generateFastStringCompareDecl("generated_c_test_fns_fast_string_compare_test_data")}
+	${generateFastStringCompareDecl('generated_c_test_fns_fast_string_compare_test_data')}
 }
 
-`
+`;
 
-    tasks.push(writeFileAndDirs(generatedHpackTestCasesFileHPP, hppData))
+	tasks.push(writeFileAndDirs(generatedHpackTestCasesFileHPP, hppData));
 
+	const generatedHpackTestCasesFileCPP = getOtherFile(generatedHpackTestCasesFileHPP, '.hpp', '.cpp');
 
-    const generatedHpackTestCasesFileCPP = getOtherFile(generatedHpackTestCasesFileHPP, ".hpp", ".cpp")
-
-
-    const cppData = `
+	const cppData = `
 #include "./${path.basename(generatedHpackTestCasesFileHPP)}"
 
-${await addGenerateMacros("hpack test cases C++")}
+${await addGenerateMacros('hpack test cases C++')}
 
 std::vector<std::string> generated::c_test_fns::get_test_data_strings(){
-	return std::vector<std::string>{${fastStringCompareTestData.map((str): string => toCStr(str)).join(", ")}};
+	return std::vector<std::string>{${fastStringCompareTestData.map((str): string => toCStr(str)).join(', ')}};
 }
-`
+`;
 
+	tasks.push(writeFileAndDirs(generatedHpackTestCasesFileCPP, cppData));
 
-    tasks.push(writeFileAndDirs(generatedHpackTestCasesFileCPP, cppData))
+	const generatedHpackTestCasesFileC = getOtherFile(generatedHpackTestCasesFileHPP, '.hpp', '.c');
 
-    const generatedHpackTestCasesFileC = getOtherFile(generatedHpackTestCasesFileHPP, ".hpp", ".c")
-
-
-    const cData = `
+	const cData = `
 #include "generated_hpack_huffman.h"
 
-${await addGenerateMacros("hpack test cases C")}
+${await addGenerateMacros('hpack test cases C')}
 
-${generateFastStringCompareDecl("generated_c_test_fns_fast_string_compare_test_data")}
+${generateFastStringCompareDecl('generated_c_test_fns_fast_string_compare_test_data')}
 
-${generateFastStringCompareImpl("generated_c_test_fns_fast_string_compare_test_data", fastStringCompareTestData, { firstGenCall: true, static: false })}
+${generateFastStringCompareImpl('generated_c_test_fns_fast_string_compare_test_data', fastStringCompareTestData, { firstGenCall: true, static: false })}
 
-`
+`;
 
-    tasks.push(writeFileAndDirs(generatedHpackTestCasesFileC, cData))
+	tasks.push(writeFileAndDirs(generatedHpackTestCasesFileC, cData));
 
-    await Promise.all(tasks)
-
+	await Promise.all(tasks);
 }
-
