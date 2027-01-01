@@ -12,10 +12,18 @@ index 3a71b21..73e0e24 100644
   * The output buffer size must be enough to fit the base64 representation of
   * the input buffer. Their lengths are related. For an input buffer of N bytes,
 diff --git a/bcrypt.c b/bcrypt.c
-index be85f92..4587c41 100644
+index be85f92..e817849 100644
 --- a/bcrypt.c
 +++ b/bcrypt.c
-@@ -80,6 +80,24 @@ static int timing_safe_strcmp(const char *str1, const char *str2)
+@@ -11,6 +11,7 @@
+  * with this software. If not, see
+  * <http://creativecommons.org/publicdomain/zero/1.0/>.
+  */
++#define BCRYPT_MACOS_COMPAT_IMPL
+ #include <string.h>
+ #include <stdint.h>
+ #include <stdlib.h>
+@@ -80,6 +81,24 @@ static int timing_safe_strcmp(const char *str1, const char *str2)
  	return ret;
  }
  
@@ -66,10 +74,10 @@ index bead1b2..773f586 100644
  #endif
 diff --git a/macos_compat.h b/macos_compat.h
 new file mode 100644
-index 0000000..a2e1629
+index 0000000..78d6349
 --- /dev/null
 +++ b/macos_compat.h
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,20 @@
 +#pragma once
 +
 +#if defined(__APPLE__) || defined(__MACOSX__)
@@ -81,9 +89,13 @@ index 0000000..a2e1629
 +#include <string.h>
 +#include <stddef.h>
 +
-+static void explicit_bzero(void* b, size_t len) {
++void explicit_bzero(void* b, size_t len);
++
++#ifdef BCRYPT_MACOS_COMPAT_IMPL
++void explicit_bzero(void* b, size_t len) {
 +	memset_s(b, len, 0, len);
 +}
++#endif
 +
 +#endif
 diff --git a/sha512.h b/sha512.h
