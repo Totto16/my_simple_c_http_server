@@ -53,7 +53,7 @@ jobs:
             - name: Install dependencies
               run: |
                   sudo apt-get update
-                  sudo apt-get install ninja-build openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev wget ca-certificates bzip2 pipx libgmp-dev libpam0g-dev libaudit-dev -y --no-install-recommends
+                  sudo apt-get install ninja-build openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev wget ca-certificates bzip2 pipx libgmp-dev libpam0g-dev libaudit-dev libfuse3-dev -y --no-install-recommends
 
             # NOTE: the repos hav 7.0 but we need >= 8.4, so we install gcovr with pipx (it has to much dependencies for a raw install with --break-system-packages)
             - name: Setup gcovr
