@@ -179,7 +179,7 @@ ftp_control_socket_connection_handler_impl(FTPControlConnectionArgument* const a
 		// raw_ftp_commands gets freed in here
 		FTPCommand* ftp_command = parse_single_ftp_command(buffered_reader);
 
-		// invlaidate old data, this makes all alloced data invalid, but it frees some space and the
+		// invalidate old data, this makes all alloced data invalid, but it frees some space and the
 		// command should have duped the necessary bytes
 		buffered_reader_invalidate_old_data(buffered_reader);
 

@@ -471,6 +471,12 @@ NODISCARD static FileWithMetadata* get_metadata_for_file_folder(const char* cons
 	return result;
 }
 
+#ifdef __APPLE__
+	#define STAT_SIZE_FMT "%lld"
+#else
+	#define STAT_SIZE_FMT "%ld"
+#endif
+
 NODISCARD FileWithMetadata* get_metadata_for_file(
     const char* const absolute_path, // NOLINT(bugprone-easily-swappable-parameters)
     const char* const name) {
@@ -494,8 +500,8 @@ NODISCARD FileWithMetadata* get_metadata_for_file(
 
 	if(stat_result.st_size < 0) {
 		LOG_MESSAGE(COMBINE_LOG_FLAGS(LogLevelError, LogPrintLocation),
-		            "Couldn't stat file '%s': file size is negative: %ld\n", absolute_path,
-		            stat_result.st_size);
+		            "Couldn't stat file '%s': file size is negative: " STAT_SIZE_FMT "\n",
+		            absolute_path, stat_result.st_size);
 
 		free(metadata);
 		return NULL;
