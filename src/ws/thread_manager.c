@@ -300,7 +300,7 @@ NODISCARD static GenericResult ws_send_message_raw_internal(WebSocketConnection*
 	const uint8_t header_two =
 	    (uint8_t)(((has_mask & 0b1)        // NOLINT(readability-implicit-bool-conversion)
 	               << 7) |                 // NOLINT(readability-magic-numbers)
-		          (payload_len_1 & 0x7F)); // NOLINT(readability-magic-numbers)
+	              (payload_len_1 & 0x7F)); // NOLINT(readability-magic-numbers)
 
 	resulting_frame[0] = header_one;
 	resulting_frame[1] = header_two;
@@ -549,9 +549,9 @@ NODISCARD static CloseReasonResult maybe_parse_close_reason(WebSocketRawMessage 
 		return (CloseReasonResult){
 		    .success = false,
 		    .reason = {.code =
-			               CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-			           .message = NULL,
-			           .message_len = 0}};
+		                   CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+		               .message = NULL,
+		               .message_len = 0}};
 	}
 
 	uint64_t payload_len = raw_message.payload.size;
@@ -560,9 +560,9 @@ NODISCARD static CloseReasonResult maybe_parse_close_reason(WebSocketRawMessage 
 		return (CloseReasonResult){
 		    .success = false,
 		    .reason = {.code =
-			               CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-			           .message = NULL,
-			           .message_len = 0}};
+		                   CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+		               .message = NULL,
+		               .message_len = 0}};
 	}
 
 	uint8_t* message = (uint8_t*)raw_message.payload.data;
@@ -573,24 +573,24 @@ NODISCARD static CloseReasonResult maybe_parse_close_reason(WebSocketRawMessage 
 		return (CloseReasonResult){
 		    .success = false,
 		    .reason = {.code =
-			               CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-			           .message = NULL,
-			           .message_len = 0}};
+		                   CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+		               .message = NULL,
+		               .message_len = 0}};
 	}
 
 	if(payload_len > 2 && also_parse_message) { // NOLINT(readability-implicit-bool-conversion)
 		return (CloseReasonResult){
 		    .success = true,
 		    .reason = {.code = code, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-			           .message = (char*)(message + 2),
-			           .message_len = (int16_t)(payload_len - 2)}};
+		               .message = (char*)(message + 2),
+		               .message_len = (int16_t)(payload_len - 2)}};
 	}
 
 	return (CloseReasonResult){
 	    .success = true,
 	    .reason = {.code = code, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-		           .message = NULL,
-		           .message_len = 0}
+	               .message = NULL,
+	               .message_len = 0}
 
 	};
 }

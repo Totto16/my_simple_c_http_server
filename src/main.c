@@ -332,7 +332,7 @@ NODISCARD static ExitCode subcommand_http(const tstr_static program_name, const 
 	LOG_MESSAGE(LogLevelTrace, "Setting LogLevel to %s\n", get_level_name(log_level));
 	const tstr_static secure_string =
 	    secure ? TSTR_STATIC_LIT("true") // NOLINT(readability-implicit-bool-conversion)
-		       : TSTR_STATIC_LIT("false");
+	           : TSTR_STATIC_LIT("false");
 	LOG_MESSAGE(LogLevelTrace, "Using secure connections: " TSTR_FMT "\n",
 	            TSTR_STATIC_FMT_ARGS(secure_string));
 
@@ -513,7 +513,7 @@ NODISCARD static ExitCode subcommand_ftp(const tstr_static program_name, const P
 
 	const tstr_static secure_string =
 	    secure ? TSTR_STATIC_LIT("true") // NOLINT(readability-implicit-bool-conversion)
-		       : TSTR_STATIC_LIT("false");
+	           : TSTR_STATIC_LIT("false");
 	LOG_MESSAGE(LogLevelTrace, "Providing implicit TLS: " TSTR_FMT "\n",
 	            TSTR_STATIC_FMT_ARGS(secure_string));
 
