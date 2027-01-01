@@ -238,14 +238,14 @@ NODISCARD static ServeFolderFolderEntry get_folder_entry_for_file(
 
 	if(stat_result.st_size < 0) {
 		LOG_MESSAGE(COMBINE_LOG_FLAGS(LogLevelError, LogPrintLocation),
-		            "Couldn't stat file '%s': file size is negative: %ld\n", absolute_path,
-		            stat_result.st_size);
+		            "Couldn't stat file '%s': file size is negative: " STAT_SIZE_FMT "\n",
+		            absolute_path, stat_result.st_size);
 
 		result.file_name = tstr_null();
 		return result;
 	}
 
-	size_t name_len = strlen(name);
+	const size_t name_len = strlen(name);
 
 	char* new_name = (char*)malloc(name_len + 1);
 

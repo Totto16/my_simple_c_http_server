@@ -471,12 +471,6 @@ NODISCARD static FileWithMetadata* get_metadata_for_file_folder(const char* cons
 	return result;
 }
 
-#ifdef __APPLE__
-	#define STAT_SIZE_FMT "%lld"
-#else
-	#define STAT_SIZE_FMT "%ld"
-#endif
-
 NODISCARD FileWithMetadata* get_metadata_for_file(
     const char* const absolute_path, // NOLINT(bugprone-easily-swappable-parameters)
     const char* const name) {
