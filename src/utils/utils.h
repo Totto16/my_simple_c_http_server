@@ -168,6 +168,8 @@ typedef enum C_23_NARROW_ENUM_TO(uint8_t) {
 // Type helper for readability
 #define ANY_TYPE(type) ANY
 
+#define ANY_RETURN(val) ((ANY)(val) /*NOLINT(performance-no-int-to-ptr)*/)
+
 #define TRTTI_PTR(Type) RTTIAnnotatedPtr
 
 typedef void* GenericData;

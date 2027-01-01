@@ -231,11 +231,11 @@ ftp_control_socket_connection_handler(TRTTI_PTR(FTPControlConnectionArgument) ar
 	FTPControlConnectionArgument* const argument =
 	    TRTTI_ANNOTATED_PTR_CAST(FTPControlConnectionArgument, arg);
 
-	JobError result = ftp_control_socket_connection_handler_impl(argument, worker_info);
+	const JobError result = ftp_control_socket_connection_handler_impl(argument, worker_info);
 
 	TRTTI_DESTROY(FTPControlConnectionArgument, argument);
 
-	return (ANY)result;
+	return ANY_RETURN(result);
 }
 
 #define SEND_RESPONSE_WITH_ERROR_CHECK(code, msg) \
@@ -1615,7 +1615,7 @@ ftp_control_listener_thread_function(TRTTI_PTR(FTPControlThreadArgument*) arg) {
 
 	TRTTI_DESTROY(FTPControlThreadArgument, argument);
 
-	return (ANY)result;
+	return ANY_RETURN(result);
 }
 
 #define POLL_INTERVALL 5000
@@ -1779,7 +1779,7 @@ ANY_TYPE(ListenerError) ftp_data_listener_thread_function(TRTTI_PTR(FTPDataThrea
 
 	TRTTI_DESTROY(FTPDataThreadArgument, argument);
 
-	return (ANY)result;
+	return ANY_RETURN(result);
 }
 
 NODISCARD static ListenerError
@@ -1836,6 +1836,7 @@ ftp_data_orchestrator_thread_function_impl(FTPDataOrchestratorArgument* argument
 		FTPDataThreadArgument* data_thread_argument = TRTTI_ALLOC(FTPDataThreadArgument);
 
 		if(data_thread_argument == NULL) {
+			free(local_port_status_arr);
 			return ListenerErrorGeneric;
 		}
 
@@ -1864,7 +1865,7 @@ ftp_data_orchestrator_thread_function_impl(FTPDataOrchestratorArgument* argument
 	for(size_t i = 0; i < argument->port_amount; ++i) {
 		FTPPassivePortStatus port_status = local_port_status_arr[i];
 
-		ANY_TYPE(ListenerError) return_value = (ANY)ListenerErrorNone;
+		ANY_TYPE(ListenerError) return_value = ANY_RETURN(ListenerErrorNone);
 		int result = pthread_join(port_status.thread_ref, &return_value);
 		CHECK_FOR_THREAD_ERROR(result,
 		                       "An Error occurred while trying to wait for a port listening Thread",
@@ -1904,7 +1905,7 @@ ftp_data_orchestrator_thread_function(TRTTI_PTR(FTPDataOrchestratorArgument*) ar
 
 	TRTTI_DESTROY(FTPDataOrchestratorArgument, argument);
 
-	return (ANY)result;
+	return ANY_RETURN(result);
 }
 
 ExitCode start_ftp_server(const FTPPortField control_port, tstr folder,
@@ -2096,7 +2097,7 @@ ExitCode start_ftp_server(const FTPPortField control_port, tstr folder,
 
 	// wait for the single listener thread to finish, that happens when he is cancelled via
 	// shutdown request
-	ANY_TYPE(ListenerError) control_return_value = (ANY)ListenerErrorNone;
+	ANY_TYPE(ListenerError) control_return_value = ANY_RETURN(ListenerErrorNone);
 	result1 = pthread_join(control_listener_thread, &control_return_value);
 	CHECK_FOR_THREAD_ERROR(result1, "An Error occurred while trying to wait for a control Thread",
 	                       return ExitCodeFailure;);
@@ -2116,7 +2117,7 @@ ExitCode start_ftp_server(const FTPPortField control_port, tstr folder,
 		            control_return_value);
 	}
 
-	ANY_TYPE(ListenerError) data_return_value = (ANY)ListenerErrorNone;
+	ANY_TYPE(ListenerError) data_return_value = ANY_RETURN(ListenerErrorNone);
 	result2 = pthread_join(data_orchestrator_thread, &data_return_value);
 	CHECK_FOR_THREAD_ERROR(result2, "An Error occurred while trying to wait for a data Thread",
 	                       return ExitCodeFailure;);
