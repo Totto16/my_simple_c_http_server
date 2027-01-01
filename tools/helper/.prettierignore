@@ -1,0 +1,9 @@
+# Ignore artifacts:
+build
+node_modules
+.prettierrc
+package.json
+*.json
+*.md
+*.yaml
+subprojects/
