@@ -257,7 +257,7 @@ JobId* pool_submit(ThreadPool* pool, JobFunction start_routine, ANY_TYPE(JobArg)
 	}
 
 	LOG_MESSAGE_SIMPLE(LogLevelWarn, "invalid job_function passed to pool_submit!\n");
-	return (JobId*)SubmitErrorInvalidStartRoutine;
+	return (JobId*)SubmitErrorInvalidStartRoutine; /*NOLINT(performance-no-int-to-ptr)*/
 }
 
 // if a job is not awaited, its memory is NOT freed, and some other problems occur, so ALWAYS await
@@ -299,7 +299,7 @@ ANY_TYPE(JobResult) pool_await(JobId* job_description) {
 	}
 
 	LOG_MESSAGE_SIMPLE(LogLevelError, "WARNING: invalid job_function passed to pool_submit!\n");
-	return (JobResult)JobErrorInvalidJob;
+	return (JobResult)JobErrorInvalidJob; /*NOLINT(performance-no-int-to-ptr)*/
 }
 
 // destroys the thread_pool, has to be called AFTER all jobs where awaited, otherwise it'S undefined
