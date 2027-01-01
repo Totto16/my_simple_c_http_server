@@ -926,10 +926,10 @@ static ANY ws_listener_function_impl(const WebSocketListenerArg* const argument)
 							return NULL;
 						}
 
-						SimpleHttpUtf8DataResult utf8_result = get_utf8_string(
+						Utf8DataResult utf8_result = get_utf8_string(
 						    ((char*)(raw_message.payload.data)) + 2, raw_message.payload.size - 2);
 
-						IF_SIMPLE_HTTP_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
+						IF_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
 							char* error_message = NULL;
 							FORMAT_STRING(
 							    &error_message,
@@ -960,7 +960,7 @@ static ANY ws_listener_function_impl(const WebSocketListenerArg* const argument)
 							return NULL;
 						}
 
-						Utf8Data data = simple_http_utf8_data_result_get_as_ok(utf8_result)
+						Utf8Data data = utf8_data_result_get_as_ok(utf8_result)
 						                    .result; // NOLINT(clang-analyzer-unix.Malloc)
 						// TODO(Totto): do something with this
 						free_utf8_data(data);
@@ -1068,10 +1068,10 @@ static ANY ws_listener_function_impl(const WebSocketListenerArg* const argument)
 					}
 
 					if(current_message.is_text) {
-						SimpleHttpUtf8DataResult utf8_result = get_utf8_string(
+						Utf8DataResult utf8_result = get_utf8_string(
 						    current_message.buffer.data, current_message.buffer.size);
 
-						IF_SIMPLE_HTTP_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
+						IF_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
 
 							char* error_message = NULL;
 							// TODO(Totto): better report error
@@ -1101,7 +1101,7 @@ static ANY ws_listener_function_impl(const WebSocketListenerArg* const argument)
 							return NULL;
 						}
 
-						Utf8Data data = simple_http_utf8_data_result_get_as_ok(utf8_result).result;
+						Utf8Data data = utf8_data_result_get_as_ok(utf8_result).result;
 						// TODO(Totto): do something with this
 						free_utf8_data(data);
 					}
@@ -1180,10 +1180,10 @@ static ANY ws_listener_function_impl(const WebSocketListenerArg* const argument)
 					}
 
 					if(current_message.is_text) {
-						SimpleHttpUtf8DataResult utf8_result = get_utf8_string(
+						Utf8DataResult utf8_result = get_utf8_string(
 						    current_message.buffer.data, current_message.buffer.size);
 
-						IF_SIMPLE_HTTP_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
+						IF_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
 							char* error_message = NULL;
 							FORMAT_STRING(
 							    &error_message,
@@ -1215,7 +1215,7 @@ static ANY ws_listener_function_impl(const WebSocketListenerArg* const argument)
 							return NULL;
 						}
 
-						Utf8Data data = simple_http_utf8_data_result_get_as_ok(utf8_result)
+						Utf8Data data = utf8_data_result_get_as_ok(utf8_result)
 						                    .result; // NOLINT(clang-analyzer-unix.Malloc)
 						// TODO(Totto): do something with this
 						free_utf8_data(data);

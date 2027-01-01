@@ -91,8 +91,8 @@ static bool file_exists(const tstr_static file) {
 // NOTE: this has to return the number of bytes written, if this returns <= 0, the error reporting
 // stops, see
 // https://github.com/openssl/openssl/blob/3b90a847ece93b3886f14adc7061e70456d564e1/crypto/err/err_prn.c#L44
-static int error_logger(const LibCChar* const str, const size_t len,
-                        const RTTIAnnotatedPtr user_data) { // NOLINT(totto-const-correctness-c)
+static LibCInt error_logger(const LibCChar* const str, const size_t len,
+                            RTTIAnnotatedPtr user_data) { // NOLINT(totto-const-correctness-c)
 
 	UNUSED(user_data);
 
@@ -108,7 +108,7 @@ static const unsigned char g_alpn_protos[] = {
 
 // inspired by the docs and
 // https://github.com/openssl/openssl/blob/master/demos/guide/quic-server-block.c#L95
-static int alpn_select_cb(SSL* const /* ssl */,
+static LibCInt alpn_select_cb(SSL* const /* ssl */,
                           const unsigned char** out,   // NOLINT(totto-use-fixed-width-types-var)
                           unsigned char* const outlen, // NOLINT(totto-use-fixed-width-types-var)
                           const unsigned char* in_buf, // NOLINT(totto-use-fixed-width-types-var)

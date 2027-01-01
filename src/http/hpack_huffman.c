@@ -35,7 +35,7 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 		return new_huffman_decode_result_error(TSTR_STATIC_LIT("input is NULL or empty"));
 	}
 
-	size_t memory_size = (((buffer.size * 8) + // NOLINT(readability-magic-numbers)
+	const size_t memory_size = (((buffer.size * 8) + // NOLINT(readability-magic-numbers)
 	                       (MIN_HPACK_BITS_PER_CHAR - 1)) /
 	                      MIN_HPACK_BITS_PER_CHAR);
 
@@ -70,7 +70,7 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 
 		const HuffmanNode* const next_node =
 		    bit ? current_node_node->bit_1 // NOLINT(readability-implicit-bool-conversion)
-		        : current_node_node->bit_0;
+			    : current_node_node->bit_0;
 
 		IF_HUFFMAN_NODE_IS_ERROR_CONST(*next_node) {
 			free(values);
@@ -122,7 +122,7 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 		    TSTR_STATIC_LIT("more than one byte not decoded, invalid decoding"));
 	}
 
-	size_t bits_not_decoded = 8 - // NOLINT(readability-magic-numbers)
+	const size_t bits_not_decoded = 8 - // NOLINT(readability-magic-numbers)
 	                          last_pos.bits_pos;
 
 	if(bits_not_decoded >= 8) { // NOLINT(readability-magic-numbers)
@@ -131,7 +131,7 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 		    TSTR_STATIC_LIT("8 or more bits not decoded, is also invalid"));
 	}
 
-	uint8_t bits_mask = (uint8_t)((1U << bits_not_decoded) - 1U);
+	const uint8_t bits_mask = (uint8_t)((1U << bits_not_decoded) - 1U);
 
 	if((data[last_pos.pos] & bits_mask) != (EOS_BYTE & bits_mask)) {
 		// last not decoded bits are not the eos bytes
@@ -206,7 +206,7 @@ NODISCARD static size_t hpack_huffman_get_encoded_size_impl(const HuffmanEncodeM
 
 NODISCARD size_t hpack_huffman_get_encoded_size(const tstr* const str) {
 	if(g_huffman_data.map == NULL) {
-		ASSERT(false && "global map is not initialized");
+		ASSERT(false && "global map is not initialized"); // NOLINT(misc-static-assert,cert-dcl03-c)
 		return 0;
 	};
 
@@ -214,9 +214,8 @@ NODISCARD size_t hpack_huffman_get_encoded_size(const tstr* const str) {
 }
 
 NODISCARD static HuffmanEncodeFixedResult
-hpack_huffman_encode_value_fixed_size_impl(const HuffmanEncodeMap* const map,
-                                           const GenericData data, const size_t max_size,
-                                           const tstr* const str) {
+hpack_huffman_encode_value_fixed_size_impl(const HuffmanEncodeMap* const map, GenericData data,
+                                           const size_t max_size, const tstr* const str) {
 
 	const size_t str_len = tstr_len(str);
 
@@ -277,7 +276,7 @@ hpack_huffman_encode_value_fixed_size_impl(const HuffmanEncodeMap* const map,
 	return new_huffman_encode_fixed_result_ok(current_pos.pos);
 }
 
-NODISCARD HuffmanEncodeFixedResult hpack_huffman_encode_value_fixed_size(const GenericData data,
+NODISCARD HuffmanEncodeFixedResult hpack_huffman_encode_value_fixed_size(GenericData data,
                                                                          const size_t max_size,
                                                                          const tstr* const str) {
 	if(g_huffman_data.map == NULL) {

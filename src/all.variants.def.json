@@ -727,7 +727,7 @@
         }
     },
     {
-        "name": "SimpleHttpUtf8DataResult",
+        "name": "Utf8DataResult",
         "member": [
             {
                 "name": "Ok",
@@ -757,7 +757,7 @@
             }
         ],
         "enum": {
-            "name": "SimpleHttpUtf8DataResultType",
+            "name": "Utf8DataResultType",
             "underlyingType": "bool"
         },
         "options": {
