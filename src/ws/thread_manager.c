@@ -706,7 +706,7 @@ NODISCARD static GenericResult close_websocket_connection(WebSocketConnection** 
 // sequence
 // note: regarding utf8 parsing
 
-static ANY ws_listener_function_impl(WebSocketListenerArg* argument) {
+static ANY ws_listener_function_impl(const WebSocketListenerArg* const argument) {
 
 	char* thread_name_buffer = NULL;
 	// TODO(Totto): better report error
@@ -725,7 +725,6 @@ static ANY ws_listener_function_impl(WebSocketListenerArg* argument) {
 	do { \
 		unset_thread_name(); \
 		free(thread_name_buffer); \
-		free(argument); \
 		FREE_ADDITIONALLY(); \
 		FREE_WS_MESSAGES_IMPL(); \
 	} while(false)

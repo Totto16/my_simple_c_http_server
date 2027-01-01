@@ -210,7 +210,7 @@ NODISCARD static GenericResult process_http_error(const HttpRequestError error,
 NODISCARD static JobError
 process_http_request(const HttpRequest http_request, ConnectionDescriptor* const descriptor,
                      HTTPReader* const http_reader, const RouteManager* const route_manager,
-                     HTTPConnectionArgument* argument, const WorkerInfo worker_info,
+                     HTTPConnectionArgument* const argument, const WorkerInfo worker_info,
                      const RequestSettings request_settings, const IPAddress address) {
 
 	ConnectionContext* context =
@@ -413,7 +413,7 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 					// just cancel the listener thread, then no new connection are accepted
 					// and the main thread cleans the pool and queue, all jobs are finished
 					// so shutdown gracefully
-					int cancel_result = pthread_cancel(argument->listener_thread);
+					const int cancel_result = pthread_cancel(argument->listener_thread);
 					CHECK_FOR_ERROR(cancel_result, "While trying to cancel the listener Thread", {
 						FREE_AT_END();
 						return JobErrorThreadCancel;
@@ -433,7 +433,7 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 							                      TSTR_LIT("GET"));
 						}
 
-						HTTPResponseToSend to_send = {
+						const HTTPResponseToSend to_send = {
 						    .status = HttpStatusMethodNotAllowed,
 						    .body = http_response_body_from_static_string(
 						        "Only GET supported to this URL", send_body),
@@ -568,7 +568,7 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 					HTTPResponseToSend to_send = {
 					    .status = HttpStatusInternalServerError,
 					    .body = http_response_body_from_static_string("Internal Server Error: 3",
-					                                                  send_body),
+						                                              send_body),
 					    .mime_type = MIME_TYPE_TEXT,
 					    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
@@ -720,7 +720,7 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 					HTTPResponseToSend to_send = {
 					    .status = HttpStatusInternalServerError,
 					    .body = http_response_body_from_static_string("Internal Server Error: 5",
-					                                                  send_body),
+						                                              send_body),
 					    .mime_type = MIME_TYPE_TEXT,
 					    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
@@ -762,8 +762,9 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 // pool, but the listener adds it
 // it receives all the necessary information and also handles the html parsing and response
 
-NODISCARD static JobError http_socket_connection_handler_impl(HTTPConnectionArgument* argument,
-                                                              const WorkerInfo worker_info) {
+NODISCARD static JobError
+http_socket_connection_handler_impl(HTTPConnectionArgument* const argument,
+                                    const WorkerInfo worker_info) {
 
 	ConnectionContext* context =
 	    TVEC_AT(ConnectionContextPtr, argument->contexts, worker_info.worker_index);
@@ -779,10 +780,9 @@ NODISCARD static JobError http_socket_connection_handler_impl(HTTPConnectionArgu
 	do { \
 		unset_thread_name(); \
 		free(thread_name_buffer); \
-		free(argument); \
 	} while(false)
 
-	bool sig_result = setup_sigpipe_signal_handler();
+	const bool sig_result = setup_sigpipe_signal_handler();
 
 	if(!sig_result) {
 		FREE_AT_END();
@@ -814,8 +814,8 @@ NODISCARD static JobError http_socket_connection_handler_impl(HTTPConnectionArgu
 
 		const GenericResult result =
 		    send_http_message_to_connection(NULL, // not yet available!
-		                                    descriptor, to_send,
-		                                    (SendSettings){
+			                                descriptor, to_send,
+			                                (SendSettings){
 		                                        .compression_to_use = CompressionTypeNone,
 		                                        .protocol_data = DEFAULT_RESPONSE_PROTOCOL_DATA,
 		                                    });
@@ -845,7 +845,7 @@ NODISCARD static JobError http_socket_connection_handler_impl(HTTPConnectionArgu
 
 				const GenericResult result =
 				    process_http_error(http_request_result.value.error, descriptor, general_context,
-				                       default_send_settings, true);
+					                   default_send_settings, true);
 
 				IF_GENERIC_RESULT_IS_ERROR_IGN(result) {
 					LOG_MESSAGE_SIMPLE(COMBINE_LOG_FLAGS(LogLevelError, LogPrintLocation),
@@ -901,7 +901,7 @@ cleanup:
 	// TODO(Totto): should we log, if the reader had an error or what the reason for the exit of the
 	// loop was?
 
-	bool finished_cleanly = finish_reader(http_reader, context);
+	const bool finished_cleanly = finish_reader(http_reader, context);
 
 	// free the malloced stuff
 	// needs to be called at the very end, as some things here are in use by the http_reader
@@ -922,17 +922,17 @@ http_socket_connection_handler(TRTTI_PTR(HTTPConnectionArgument*) arg,
 
 	HTTPConnectionArgument* const argument = TRTTI_ANNOTATED_PTR_CAST(HTTPConnectionArgument, arg);
 
-	JobError result = http_socket_connection_handler_impl(argument, worker_info);
+	const JobError result = http_socket_connection_handler_impl(argument, worker_info);
 
 	TRTTI_DESTROY(HTTPConnectionArgument, argument);
 
-	return (ANY)result;
+	return ANY_RETURN(result);
 }
 
 // this is the function, that runs in the listener, it receives all necessary information
 // trough the argument
 NODISCARD static ListenerError
-http_listener_thread_function_impl(HTTPThreadArgument* const argument) {
+http_listener_thread_function_impl(const HTTPThreadArgument* const argument) {
 
 	set_thread_name("listener thread");
 
@@ -1068,11 +1068,11 @@ http_listener_thread_function_impl(HTTPThreadArgument* const argument) {
 ANY_TYPE(ListenerError) http_listener_thread_function(TRTTI_PTR(HTTPThreadArgument*) arg) {
 	HTTPThreadArgument* const argument = TRTTI_ANNOTATED_PTR_CAST(HTTPThreadArgument, arg);
 
-	ListenerError result = http_listener_thread_function_impl(argument);
+	const ListenerError result = http_listener_thread_function_impl(argument);
 
 	TRTTI_DESTROY(HTTPThreadArgument, argument);
 
-	return (ANY)result;
+	return ANY_RETURN(result);
 }
 
 ExitCode start_http_server(const uint16_t port, SecureOptions* const options,
