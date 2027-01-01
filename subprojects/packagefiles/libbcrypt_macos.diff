@@ -66,10 +66,10 @@ index bead1b2..773f586 100644
  #endif
 diff --git a/macos_compat.h b/macos_compat.h
 new file mode 100644
-index 0000000..c483063
+index 0000000..a2e1629
 --- /dev/null
 +++ b/macos_compat.h
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,16 @@
 +#pragma once
 +
 +#if defined(__APPLE__) || defined(__MACOSX__)
@@ -77,6 +77,9 @@ index 0000000..c483063
 +/*
 + * macOS doesn't have explicit_bzero but has memset_s() since C11.
 + */
++
++#include <string.h>
++#include <stddef.h>
 +
 +static void explicit_bzero(void* b, size_t len) {
 +	memset_s(b, len, 0, len);
