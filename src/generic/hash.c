@@ -231,7 +231,7 @@ SizedBuffer get_sha1_from_string(const char* const string) {
 
 	SHA1Init(&sha_context);
 
-	SHA1Update(&sha_context, (const uint8_t*)string, strlen(string));
+	SHA1Update(&sha_context, (const uint8_t*)string, (uint32_t)strlen(string));
 
 	uint8_t* sha1_result = malloc(SHA1_LEN * sizeof(uint8_t));
 
