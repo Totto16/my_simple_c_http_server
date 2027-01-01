@@ -1,7 +1,7 @@
 [wrap-git]
 directory = trtti
 url = https://github.com/Totto16/trtti.git
-revision = aee2482b1849b2e5dccb2d80315fb699bff9d567
+revision = 849096ae6a704580382660c4c0ffb93e28143ab4
 depth = 1
 
 [provide]
