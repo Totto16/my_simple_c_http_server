@@ -1422,6 +1422,8 @@ ExitCode start_http_server(const uint16_t port, SecureOptions* const options,
 	CHECK_FOR_THREAD_ERROR(result, "An Error occurred while trying to wait for a Thread",
 	                       return ExitCodeFailure;);
 
+	TRTTI_DESTROY(HTTPThreadArgument, thread_argument);
+
 	if(is_listener_error(return_value)) {
 		if((ListenerError)return_value != ListenerErrorNone) {
 			print_listener_error((ListenerError)return_value);
