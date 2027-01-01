@@ -2,12 +2,12 @@
 
 #pragma once
 
+#include "./protocol.h"
+#include "./v2.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-#include "./protocol.h"
-#include "./v2.h"
 
 NODISCARD HTTPRequestMethod get_http_method_from_string(tstr_view method, OUT_PARAM(bool) success);
 

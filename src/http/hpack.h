@@ -2,13 +2,13 @@
 
 #pragma once
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #include "http/protocol.h"
 #include "utils/sized_buffer.h"
 #include "utils/utils.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 typedef struct HpackDecompressStateImpl HpackDecompressState;
 

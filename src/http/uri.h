@@ -6,6 +6,10 @@
 #include <tmap.h>
 #include <tstr.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef struct {
 	tstr /* NULLABLE */ username;
 	tstr /* NULLABLE */ password;
@@ -97,3 +101,7 @@ NODISCARD tstr get_uri_as_string(ParsedURI uri);
 NODISCARD tstr get_request_uri_as_string(ParsedRequestURI uri);
 
 NODISCARD ParsedRequestURI duplicate_request_uri(ParsedRequestURI uri);
+
+#ifdef __cplusplus
+}
+#endif
