@@ -172,8 +172,12 @@ typedef struct {
 	const LibCChar* const* data;
 } ProgramArgs;
 
-#define PROGRAM_ARGS_AT(args, index) \
-	(ASSERT((index) < (args).size), tstr_static_from_static_cstr((args).data[(index)]))
+#ifdef NDEBUG
+	#define PROGRAM_ARGS_AT(args, index) tstr_static_from_static_cstr((args).data[(index)])
+#else
+	#define PROGRAM_ARGS_AT(args, index) \
+		(ASSERT((index) < (args).size), tstr_static_from_static_cstr((args).data[(index)]))
+#endif
 
 static inline ProgramArgs advance_program_args(const ProgramArgs args, const size_t amount) {
 	ASSERT(args.size >= amount);
@@ -328,7 +332,7 @@ NODISCARD static ExitCode subcommand_http(const tstr_static program_name, const 
 	LOG_MESSAGE(LogLevelTrace, "Setting LogLevel to %s\n", get_level_name(log_level));
 	const tstr_static secure_string =
 	    secure ? TSTR_STATIC_LIT("true") // NOLINT(readability-implicit-bool-conversion)
-	           : TSTR_STATIC_LIT("false");
+		       : TSTR_STATIC_LIT("false");
 	LOG_MESSAGE(LogLevelTrace, "Using secure connections: " TSTR_FMT "\n",
 	            TSTR_STATIC_FMT_ARGS(secure_string));
 
@@ -509,7 +513,7 @@ NODISCARD static ExitCode subcommand_ftp(const tstr_static program_name, const P
 
 	const tstr_static secure_string =
 	    secure ? TSTR_STATIC_LIT("true") // NOLINT(readability-implicit-bool-conversion)
-	           : TSTR_STATIC_LIT("false");
+		       : TSTR_STATIC_LIT("false");
 	LOG_MESSAGE(LogLevelTrace, "Providing implicit TLS: " TSTR_FMT "\n",
 	            TSTR_STATIC_FMT_ARGS(secure_string));
 
