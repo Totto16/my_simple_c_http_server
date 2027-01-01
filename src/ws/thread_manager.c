@@ -172,7 +172,7 @@ read_raw_message(WebSocketConnection* connection,
 	uint64_t payload_len = (uint64_t)raw_header.payload_len;
 
 	if(payload_len == EXTENDED_PAYLOAD_MAGIC_NUMBER1) {
-		BufferedReadResult payload_len_result =
+		const BufferedReadResult payload_len_result =
 		    buffered_reader_get_amount(connection->reader, RAW_MESSAGE_PAYLOAD_1_SIZE);
 
 		if(payload_len_result.type != BufferedReadResultTypeOk) {
@@ -180,7 +180,7 @@ read_raw_message(WebSocketConnection* connection,
 			    TSTR_STATIC_LIT("couldn't read extended payload length bytes (2)"));
 		}
 
-		ASSERT(RAW_MESSAGE_PAYLOAD_1_SIZE == sizeof(uint16_t) && "Implementation error");
+		static_assert(RAW_MESSAGE_PAYLOAD_1_SIZE == sizeof(uint16_t), "Implementation error");
 		payload_len = (uint64_t)deserialize_u16_be_to_host(payload_len_result.value.buffer.data);
 
 		// not needed, but kept for eventual leakagereasoning
@@ -188,7 +188,7 @@ read_raw_message(WebSocketConnection* connection,
 
 	} else if(payload_len == EXTENDED_PAYLOAD_MAGIC_NUMBER2) {
 
-		BufferedReadResult payload_len_result =
+		const BufferedReadResult payload_len_result =
 		    buffered_reader_get_amount(connection->reader, RAW_MESSAGE_PAYLOAD_2_SIZE);
 
 		if(payload_len_result.type != BufferedReadResultTypeOk) {
@@ -196,7 +196,7 @@ read_raw_message(WebSocketConnection* connection,
 			    TSTR_STATIC_LIT("couldn't read extended payload length bytes (8)"));
 		}
 
-		ASSERT(RAW_MESSAGE_PAYLOAD_2_SIZE == sizeof(uint64_t) && "Implementation error");
+		static_assert(RAW_MESSAGE_PAYLOAD_2_SIZE == sizeof(uint64_t), "Implementation error");
 		payload_len = deserialize_u64_be_to_host(payload_len_result.value.buffer.data);
 
 		// not needed, but kept for eventual leakagereasoning
@@ -1068,8 +1068,8 @@ static ANY ws_listener_function_impl(const WebSocketListenerArg* const argument)
 					}
 
 					if(current_message.is_text) {
-						Utf8DataResult utf8_result = get_utf8_string(
-						    current_message.buffer.data, current_message.buffer.size);
+						Utf8DataResult utf8_result = get_utf8_string(current_message.buffer.data,
+						                                             current_message.buffer.size);
 
 						IF_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
 
@@ -1180,8 +1180,8 @@ static ANY ws_listener_function_impl(const WebSocketListenerArg* const argument)
 					}
 
 					if(current_message.is_text) {
-						Utf8DataResult utf8_result = get_utf8_string(
-						    current_message.buffer.data, current_message.buffer.size);
+						Utf8DataResult utf8_result = get_utf8_string(current_message.buffer.data,
+						                                             current_message.buffer.size);
 
 						IF_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
 							char* error_message = NULL;

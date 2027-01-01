@@ -16,9 +16,10 @@ typedef struct {
 	pthread_mutex_t mutex;
 } GlobalLogState;
 
-static GlobalLogState g_global_value_log_entry = {
-    // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
-    .log_level = DEFAULT_LOG_LEVEL};
+static GlobalLogState
+    g_global_value_log_entry /*NOLINT(cppcoreguidelines-avoid-non-const-global-variables)*/ = {
+
+        .log_level = DEFAULT_LOG_LEVEL};
 
 // thread state
 
@@ -26,9 +27,11 @@ typedef struct {
 	const char* name;
 } ThreadState;
 
-static _Thread_local ThreadState g_global_value_log_thread_state = {
-    // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
-    .name = NULL};
+static _Thread_local ThreadState
+    g_global_value_log_thread_state /* NOLINT(cppcoreguidelines-avoid-non-const-global-variables)*/
+    = {
+
+        .name = NULL};
 
 bool log_should_log(LogLevel level) {
 	if(g_global_value_log_entry.log_level == LogLevelOff) {

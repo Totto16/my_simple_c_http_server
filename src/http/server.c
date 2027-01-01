@@ -568,7 +568,7 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 					HTTPResponseToSend to_send = {
 					    .status = HttpStatusInternalServerError,
 					    .body = http_response_body_from_static_string("Internal Server Error: 3",
-						                                              send_body),
+					                                                  send_body),
 					    .mime_type = MIME_TYPE_TEXT,
 					    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
@@ -720,7 +720,7 @@ process_http_request(const HttpRequest http_request, ConnectionDescriptor* const
 					HTTPResponseToSend to_send = {
 					    .status = HttpStatusInternalServerError,
 					    .body = http_response_body_from_static_string("Internal Server Error: 5",
-						                                              send_body),
+					                                                  send_body),
 					    .mime_type = MIME_TYPE_TEXT,
 					    .additional_headers = TVEC_EMPTY(HttpHeaderField)};
 
@@ -814,8 +814,8 @@ http_socket_connection_handler_impl(HTTPConnectionArgument* const argument,
 
 		const GenericResult result =
 		    send_http_message_to_connection(NULL, // not yet available!
-			                                descriptor, to_send,
-			                                (SendSettings){
+		                                    descriptor, to_send,
+		                                    (SendSettings){
 		                                        .compression_to_use = CompressionTypeNone,
 		                                        .protocol_data = DEFAULT_RESPONSE_PROTOCOL_DATA,
 		                                    });
@@ -845,7 +845,7 @@ http_socket_connection_handler_impl(HTTPConnectionArgument* const argument,
 
 				const GenericResult result =
 				    process_http_error(http_request_result.value.error, descriptor, general_context,
-					                   default_send_settings, true);
+				                       default_send_settings, true);
 
 				IF_GENERIC_RESULT_IS_ERROR_IGN(result) {
 					LOG_MESSAGE_SIMPLE(COMBINE_LOG_FLAGS(LogLevelError, LogPrintLocation),
@@ -1398,7 +1398,7 @@ ExitCode start_http_server(const uint16_t port, SecureOptions* const options,
 	HTTPThreadArgument* thread_argument = TRTTI_ALLOC(HTTPThreadArgument);
 
 	if(thread_argument == NULL) {
-		// TODO: Use FREE_AT_END
+		// TODO(Totto): Use FREE_AT_END
 		return ExitCodeFailure;
 	}
 
@@ -1417,7 +1417,7 @@ ExitCode start_http_server(const uint16_t port, SecureOptions* const options,
 
 	// wait for the single listener thread to finish, that happens when he is cancelled via
 	// shutdown request
-	ANY_TYPE(ListenerError) return_value = (ANY)ListenerErrorNone;
+	ANY_TYPE(ListenerError) return_value = ANY_RETURN(ListenerErrorNone);
 	result = pthread_join(listener_thread, &return_value);
 	CHECK_FOR_THREAD_ERROR(result, "An Error occurred while trying to wait for a Thread",
 	                       return ExitCodeFailure;);

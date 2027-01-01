@@ -576,9 +576,9 @@ static ExitCode rich_main(const ProgramArgs args) {
 	return ExitCodeFailure;
 }
 
-int main(const LibCInt argc, const LibCChar* const* const argv) {
+LibCInt main(const LibCInt argc, const LibCChar* const* const argv) {
 	if(argc < 0) {
-		return 42;
+		return 42; // NOLINT(readability-magic-numbers)
 	}
 
 	const ProgramArgs args = {.size = (size_t)argc, .data = argv};

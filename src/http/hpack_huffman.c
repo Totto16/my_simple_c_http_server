@@ -36,8 +36,8 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 	}
 
 	const size_t memory_size = (((buffer.size * 8) + // NOLINT(readability-magic-numbers)
-	                       (MIN_HPACK_BITS_PER_CHAR - 1)) /
-	                      MIN_HPACK_BITS_PER_CHAR);
+	                             (MIN_HPACK_BITS_PER_CHAR - 1)) /
+	                            MIN_HPACK_BITS_PER_CHAR);
 
 	uint8_t* const values = malloc(memory_size + 1);
 
@@ -70,7 +70,7 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 
 		const HuffmanNode* const next_node =
 		    bit ? current_node_node->bit_1 // NOLINT(readability-implicit-bool-conversion)
-			    : current_node_node->bit_0;
+		        : current_node_node->bit_0;
 
 		IF_HUFFMAN_NODE_IS_ERROR_CONST(*next_node) {
 			free(values);
@@ -123,7 +123,7 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 	}
 
 	const size_t bits_not_decoded = 8 - // NOLINT(readability-magic-numbers)
-	                          last_pos.bits_pos;
+	                                last_pos.bits_pos;
 
 	if(bits_not_decoded >= 8) { // NOLINT(readability-magic-numbers)
 		// 8 bits not decoded, is also invalid

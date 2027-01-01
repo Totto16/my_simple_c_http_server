@@ -33,7 +33,9 @@ NODISCARD static Http2Identifier deserialize_identifier(const uint8_t* const byt
 
 	const uint32_t identifier = deserialize_u32_be_to_host(bytes);
 
-	return (Http2Identifier){.identifier = identifier & 0x7fffffffULL};
+	return (Http2Identifier){
+	    .identifier = identifier & 0x7fffffffULL, // NOLINT(readability-magic-numbers)
+	};
 }
 
 NODISCARD static SerializeResult32 serialize_identifier(const Http2Identifier identifier) {
@@ -45,17 +47,19 @@ NODISCARD static SerializeResult32 serialize_identifier(const Http2Identifier id
 
 typedef struct {
 	uint32_t value : 24;
-} uint24_t;
+} UInt24;
 
 #define UINT24_T_MAX ((uint32_t)(0x00FFFFFFULL))
 
-NODISCARD static uint24_t special_impl_deserialize_u24_be_to_host(const uint8_t* bytes) {
+NODISCARD static UInt24 special_impl_deserialize_u24_be_to_host(const uint8_t* bytes) {
 
 	const uint8_t actual_value[4] = {0, bytes[0], bytes[1], bytes[2]};
 
 	const uint32_t value = deserialize_u32_be_to_host(actual_value);
 
-	return (uint24_t){.value = value & 0x00FFFFFFULL};
+	return (UInt24){
+	    .value = value & 0x00FFFFFFULL, // NOLINT(readability-magic-numbers)
+	};
 }
 
 NODISCARD static Http2RawHeader parse_http2_raw_header(const uint8_t* const header_data) {
@@ -64,7 +68,7 @@ NODISCARD static Http2RawHeader parse_http2_raw_header(const uint8_t* const head
 
 	const uint8_t flags = header_data[4];
 
-	const uint24_t length = special_impl_deserialize_u24_be_to_host(header_data);
+	const UInt24 length = special_impl_deserialize_u24_be_to_host(header_data);
 
 	const Http2Identifier stream_identifier =
 	    deserialize_identifier(header_data + 5); // NOLINT(readability-magic-numbers)

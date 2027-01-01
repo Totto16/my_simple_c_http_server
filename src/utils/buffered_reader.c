@@ -67,15 +67,14 @@ static size_t buffered_reader_get_more_data_partially(BufferedReader* const read
 		return 0;
 	}
 
-	const GenericData new_buffer =
-	    realloc(reader->data.buffer.data, reader->data.buffer.size + amount);
+	GenericData new_buffer = realloc(reader->data.buffer.data, reader->data.buffer.size + amount);
 
 	if(new_buffer == NULL) {
 		reader->state = StreamStateError;
 		return 0;
 	}
 
-	const GenericData buffer = (Byte*)new_buffer + reader->data.buffer.size;
+	GenericData buffer = (Byte*)new_buffer + reader->data.buffer.size;
 
 	reader->data.buffer.data = new_buffer;
 

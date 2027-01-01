@@ -51,7 +51,7 @@ NODISCARD bool file_is_absolute(const char* const file) {
 	return cwk_path_is_absolute(file);
 }
 
-// TODO: replace with stat and open instead of fopen and ftell with fseek
+// TODO(Totto): replace with stat and open instead of fopen and ftell with fseek
 NODISCARD bool get_file_size_of_file(const char* file_path, OUT_PARAM(size_t) out_len) {
 
 	if(out_len == NULL) {
@@ -73,6 +73,7 @@ NODISCARD bool get_file_size_of_file(const char* file_path, OUT_PARAM(size_t) ou
 		LOG_MESSAGE(LogLevelError, "Couldn't seek to end of file '%s': %s\n", file_path,
 		            strerror(errno));
 
+		fclose(file);
 		return false;
 	}
 
@@ -80,6 +81,8 @@ NODISCARD bool get_file_size_of_file(const char* file_path, OUT_PARAM(size_t) ou
 
 	if(file_size < 0) {
 		LOG_MESSAGE(LogLevelError, "File size is negative: '%s': %ld\n", file_path, file_size);
+
+		fclose(file);
 		return false;
 	}
 
@@ -116,6 +119,7 @@ NODISCARD GenericData read_entire_file(const char* file_path, OUT_PARAM(size_t) 
 		LOG_MESSAGE(LogLevelError, "Couldn't seek to end of file '%s': %s\n", file_path,
 		            strerror(errno));
 
+		fclose(file);
 		return NULL;
 	}
 
@@ -124,6 +128,7 @@ NODISCARD GenericData read_entire_file(const char* file_path, OUT_PARAM(size_t) 
 	if(file_size < 0) {
 		LOG_MESSAGE(LogLevelError, "File size is negative: '%s': %ld\n", file_path, file_size);
 
+		fclose(file);
 		return NULL;
 	}
 
@@ -133,6 +138,7 @@ NODISCARD GenericData read_entire_file(const char* file_path, OUT_PARAM(size_t) 
 		LOG_MESSAGE(LogLevelError, "Couldn't seek to start of file '%s': %s\n", file_path,
 		            strerror(errno));
 
+		fclose(file);
 		return NULL;
 	}
 

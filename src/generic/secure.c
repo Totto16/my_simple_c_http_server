@@ -108,12 +108,13 @@ static const unsigned char g_alpn_protos[] = {
 
 // inspired by the docs and
 // https://github.com/openssl/openssl/blob/master/demos/guide/quic-server-block.c#L95
-static LibCInt alpn_select_cb(SSL* const /* ssl */,
-                          const unsigned char** out,   // NOLINT(totto-use-fixed-width-types-var)
-                          unsigned char* const outlen, // NOLINT(totto-use-fixed-width-types-var)
-                          const unsigned char* in_buf, // NOLINT(totto-use-fixed-width-types-var)
-                          unsigned int inlen,          // NOLINT(totto-use-fixed-width-types-var)
-                          RTTIAnnotatedPtr /* arg */) {
+static LibCInt
+alpn_select_cb(SSL* const /* ssl */,
+               const unsigned char** out,   // NOLINT(totto-use-fixed-width-types-var)
+               unsigned char* const outlen, // NOLINT(totto-use-fixed-width-types-var)
+               const unsigned char* in_buf, // NOLINT(totto-use-fixed-width-types-var)
+               unsigned int inlen,          // NOLINT(totto-use-fixed-width-types-var)
+               RTTIAnnotatedPtr /* arg */) {
 
 	// this is an exception, as we don't modify the char that the pointer double points too, but
 	// the function signature says that, but ut isn't true

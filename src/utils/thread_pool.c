@@ -98,16 +98,16 @@ thread_pool_worker_thread_function_impl(MyThreadPoolThreadArgument* const argume
 }
 
 ANY_TYPE(WorkerError)
-thread_pool_worker_thread_function(TRTTI_PTR(MyThreadPoolThreadArgument) const arg) {
+thread_pool_worker_thread_function(TRTTI_PTR(MyThreadPoolThreadArgument) arg) {
 
 	MyThreadPoolThreadArgument* const argument =
 	    TRTTI_ANNOTATED_PTR_CAST(MyThreadPoolThreadArgument, arg);
 
-	WorkerError result = thread_pool_worker_thread_function_impl(argument);
+	const WorkerError result = thread_pool_worker_thread_function_impl(argument);
 
 	TRTTI_DESTROY(MyThreadPoolThreadArgument, argument);
 
-	return (ANY)result;
+	return ANY_RETURN(result);
 }
 
 // using get_nprocs_conf to make a dynamic amount of worker Threads
@@ -218,29 +218,30 @@ static JobId* int_pool_submit(ThreadPool* pool, JobFunction start_routine, ANY_T
 	JobId* job_description = (JobId*)malloc(sizeof(JobId));
 
 	if(!job_description) {
-		return (JobId*)SubmitErrorMalloc;
+		return (JobId*)SubmitErrorMalloc /*NOLINT(performance-no-int-to-ptr)*/;
 	}
 
 	// initializing the struct
 	job_description->argument = arg;
 	job_description->job_function = start_routine;
-	job_description->result = (JobResult)JobErrorNoResult;
+	job_description->result = (JobResult)JobErrorNoResult /*NOLINT(performance-no-int-to-ptr)*/;
 
 	// initializing with 0, it gets posted after the job was proccessed by a worker!!
 	// pshared i 0, since it'S shared between threads!
 	const LibCInt result = comp_sem_init(&(job_description->status), 0, true);
 	CHECK_FOR_ERROR(result,
 	                "Couldn't initialize the internal thread pool Semaphore for a single job",
-	                return (JobId*)SubmitErrorSemInit;);
+	                return (JobId*)SubmitErrorSemInit)
+	/*NOLINT(performance-no-int-to-ptr)*/;
 	// then finally push the job to the queue, so it can worked upon
 	const GenericResult push_res = tqueue_push(&(pool->job_queue), job_description);
 	IF_GENERIC_RESULT_IS_ERROR_IGN(push_res) {
-		return (JobId*)SubmitErrorQueuePush;
+		return (JobId*)SubmitErrorQueuePush /*NOLINT(performance-no-int-to-ptr)*/;
 	}
 	// after the push the semaphore gets posted, so a worker can get the job already, if available
 	const LibCInt result2 = comp_sem_post(&(pool->jobs_available));
 	CHECK_FOR_ERROR(result2, "Couldn't post the internal thread pool Semaphore",
-	                return (JobId*)SubmitErrorSemPost);
+	                return /*NOLINT(performance-no-int-to-ptr)*/ (JobId*)SubmitErrorSemPost);
 
 	// finally return the job_id struct, it's malloced, so it has to be freed later! (that is done
 	// by the pool_await!)
@@ -270,12 +271,12 @@ static ANY_TYPE(JobResult) impl_pool_await(JobId* const job_description) {
 	// wait for the internal semaphore, that can block
 	LibCInt result = comp_sem_wait(&(job_description->status));
 	CHECK_FOR_ERROR(result, "Couldn't wait for the internal thread pool Semaphore for a single job",
-	                return (JobResult)JobErrorSemWait;);
+	                return /*NOLINT(performance-no-int-to-ptr)*/ (JobResult)JobErrorSemWait);
 
 	// then finally destroy the semaphore, it isn't used anymore
 	result = comp_sem_destroy(&(job_description->status));
 	CHECK_FOR_ERROR(result, "Couldn't destroy the internal thread pool Semaphore",
-	                return (JobResult)JobErrorSemDest;);
+	                return /*NOLINT(performance-no-int-to-ptr)*/ (JobResult)JobErrorSemDest);
 
 	OOM_ASSERT(job_description != (GenericData)THREAD_SHUTDOWN_JOB_INTERNAL, "error description");
 

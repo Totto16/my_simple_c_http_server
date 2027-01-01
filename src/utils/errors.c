@@ -54,8 +54,8 @@ void print_job_error(JobError error) {
 }
 
 bool is_listener_error(ANY_TYPE(ListenerError) error) {
-	return (ListenerError)error ==
-	           ListenerErrorNone || // NOLINT(readability-implicit-bool-conversion)
+	return (ListenerError)error == // NOLINT(readability-implicit-bool-conversion)
+	           ListenerErrorNone ||
 	       ((ListenerError)error >= ListenerErrorStart && (ListenerError)error <= ListenerErrorEnd);
 }
 
