@@ -29,6 +29,8 @@ NODISCARD size_t hpack_dynamic_table_size(const HpackHeaderDynamicTable* const d
 void free_dynamic_entry(HpackHeaderDynamicEntry* const entry) {
 	tstr_free(&(entry->key));
 	tstr_free(&(entry->value));
+	// NOTE: we expect tstr_free to set tstr_null() after the freeing, otherwise the tests fail,
+	// maybe don't assume tat and set it manually?
 }
 
 #define DYNAMIC_HPACK_TABLE_FORTIFIED _SIMPLE_SERVER_DYNAMIC_HPACK_TABLE_FORTIFIED
