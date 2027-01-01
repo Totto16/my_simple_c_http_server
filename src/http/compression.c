@@ -15,7 +15,14 @@
 #endif
 #ifdef _SIMPLE_SERVER_COMPRESSION_SUPPORT_COMPRESS
 	#include <buffer.h>
+
+	#pragma GCC diagnostic push
+	#pragma GCC diagnostic ignored "-Wsign-conversion"
+
 	#include <compressor/main.h>
+
+	#pragma GCC diagnostic pop
+
 #endif
 
 bool is_compression_supported(CompressionType format) {
