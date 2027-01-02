@@ -151,7 +151,7 @@ all_tests = executable(
     },
 )
 
-# in the future if we use thos, set to true, see also tjson!
+# in the future if we use those, set to true, see also tjson!
 use_newer_gcovr_features = false
 
 if get_option('b_coverage') and use_newer_gcovr_features

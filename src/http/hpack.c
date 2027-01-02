@@ -385,7 +385,7 @@ NODISCARD static LiteralStringResult parse_literal_string_value(size_t* pos, con
 		return new_literal_string_result_error(TSTR_STATIC_LIT("OOM"));
 	}
 
-	value[length] = 0;
+	value[length] = '\0';
 	memcpy(value, raw_bytes.data, raw_bytes.size);
 
 	const tstr result = tstr_own(value, length, length);
@@ -499,9 +499,9 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_with_incremental
 			return GENERIC_RES_ERR_UNIQUE();
 		}
 
-		const tstr literal_ok_result = literal_string_result_get_as_ok(string_literal_result).value;
+		const tstr literal_header_key = literal_string_result_get_as_ok(string_literal_result).value;
 
-		header_key = literal_ok_result;
+		header_key = literal_header_key;
 
 	} else {
 		// first variant
@@ -529,11 +529,11 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_with_incremental
 		return GENERIC_RES_ERR_UNIQUE();
 	}
 
-	const tstr literal_ok_result = literal_string_result_get_as_ok(header_value).value;
+	const tstr literal_header_value = literal_string_result_get_as_ok(header_value).value;
 
 	const HttpHeaderField header_field = {
 	    .key = header_key,
-	    .value = literal_ok_result,
+	    .value = literal_header_value,
 	};
 
 	const TvecResult insert_result = TVEC_PUSH(HttpHeaderField, headers, header_field);
@@ -545,7 +545,7 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_with_incremental
 
 	const HpackHeaderDynamicEntry entry = {
 	    .key = header_key,
-	    .value = literal_ok_result,
+	    .value = literal_header_value,
 	};
 
 	insert_entry_into_dynamic_table(&(decompress_state->dynamic_table_state), entry);
@@ -630,9 +630,9 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_never_indexed(
 			return GENERIC_RES_ERR_UNIQUE();
 		}
 
-		const tstr literal_ok_result = literal_string_result_get_as_ok(string_literal_result).value;
+		const tstr literal_header_key = literal_string_result_get_as_ok(string_literal_result).value;
 
-		header_key = literal_ok_result;
+		header_key = literal_header_key;
 
 	} else {
 		// first variant
@@ -660,11 +660,11 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_never_indexed(
 		return GENERIC_RES_ERR_UNIQUE();
 	}
 
-	const tstr literal_ok_result = literal_string_result_get_as_ok(header_value).value;
+	const tstr literal_header_value = literal_string_result_get_as_ok(header_value).value;
 
 	const HttpHeaderField header_field = {
 	    .key = header_key,
-	    .value = literal_ok_result,
+	    .value = literal_header_value,
 	};
 
 	const TvecResult insert_result = TVEC_PUSH(HttpHeaderField, headers, header_field);
@@ -730,9 +730,9 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_without_indexing
 			return GENERIC_RES_ERR_UNIQUE();
 		}
 
-		const tstr literal_ok_result = literal_string_result_get_as_ok(string_literal_result).value;
+		const tstr literal_header_key = literal_string_result_get_as_ok(string_literal_result).value;
 
-		header_key = literal_ok_result;
+		header_key = literal_header_key;
 
 	} else {
 		// first variant
@@ -760,11 +760,11 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_without_indexing
 		return GENERIC_RES_ERR_UNIQUE();
 	}
 
-	const tstr literal_ok_result = literal_string_result_get_as_ok(header_value).value;
+	const tstr literal_header_value = literal_string_result_get_as_ok(header_value).value;
 
 	const HttpHeaderField header_field = {
 	    .key = header_key,
-	    .value = literal_ok_result,
+	    .value = literal_header_value,
 	};
 
 	const TvecResult insert_result = TVEC_PUSH(HttpHeaderField, headers, header_field);

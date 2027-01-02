@@ -1063,6 +1063,7 @@ http_listener_thread_function_impl(const HTTPThreadArgument* const argument) {
 	}
 
 	RUN_LIFECYCLE_FN(argument->fns.shutdown_fn);
+	return ListenerErrorNone;
 }
 
 ANY_TYPE(ListenerError) http_listener_thread_function(TRTTI_PTR(HTTPThreadArgument*) arg) {
