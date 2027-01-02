@@ -30,7 +30,7 @@ openssl_dep = dependency(
     version: ['>=3.0', '<5'],
 )
 
-if openssl_dep.found()
+if secure_option.allowed() and openssl_dep.found()
 
     deps += openssl_dep
 
@@ -121,7 +121,7 @@ endif
 
 quic_implementation = 'none'
 
-if openssl_dep.found()
+if secure_option.allowed() and openssl_dep.found()
 
     openssl_version = openssl_dep.version()[0]
 
@@ -135,8 +135,6 @@ if openssl_dep.found()
             dependencies: [openssl_dep],
         )
 
-
-
         if has_openssl_quic_header
 
             openssl_quic_compiles = cc.compiles(
@@ -147,7 +145,9 @@ if openssl_dep.found()
 #error 'no QUIC support'
 #endif
 
-OSSL_QUIC_server_method();
+void test(void){
+    (void)OSSL_QUIC_server_method();
+}
 ''',
                 dependencies: [openssl_dep],
             )
@@ -155,6 +155,10 @@ OSSL_QUIC_server_method();
 
                 deps += openssl_dep
                 quic_implementation = 'openssl'
+            else
+                error(
+                    'openssl has QUIC headers but the example wan\'t compile, this is likely a check error'
+                )
             endif
         endif
 
@@ -166,7 +170,7 @@ OSSL_QUIC_server_method();
 
 endif
 
-if quic_implementation == 'none'
+if secure_option.allowed() and quic_implementation == 'none'
 
     ngtcp2_dep = dependency(
         'libngtcp2',
@@ -192,6 +196,13 @@ if quic_implementation == 'none'
     endif
 
 
+endif
+
+if quic_implementation != 'none'
+    message('using ' + quic_implementation + ' to provide QUIC / HTTP/3 support')
+    if secure_option.disabled()
+        error('can\'t provide http3, when secure is disabled')
+    endif
 endif
 
 if quic_implementation == 'none'
