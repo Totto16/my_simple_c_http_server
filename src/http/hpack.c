@@ -499,7 +499,8 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_with_incremental
 			return GENERIC_RES_ERR_UNIQUE();
 		}
 
-		const tstr literal_header_key = literal_string_result_get_as_ok(string_literal_result).value;
+		const tstr literal_header_key =
+		    literal_string_result_get_as_ok(string_literal_result).value;
 
 		header_key = literal_header_key;
 
@@ -630,7 +631,8 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_never_indexed(
 			return GENERIC_RES_ERR_UNIQUE();
 		}
 
-		const tstr literal_header_key = literal_string_result_get_as_ok(string_literal_result).value;
+		const tstr literal_header_key =
+		    literal_string_result_get_as_ok(string_literal_result).value;
 
 		header_key = literal_header_key;
 
@@ -730,7 +732,8 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_without_indexing
 			return GENERIC_RES_ERR_UNIQUE();
 		}
 
-		const tstr literal_header_key = literal_string_result_get_as_ok(string_literal_result).value;
+		const tstr literal_header_key =
+		    literal_string_result_get_as_ok(string_literal_result).value;
 
 		header_key = literal_header_key;
 
