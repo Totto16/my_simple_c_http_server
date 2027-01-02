@@ -72,6 +72,7 @@ endif
 other_features_dict = {
     'bcrypt': false,
     'pam': false,
+    'http3': false,
 }
 
 other_features = get_option('other_features')
@@ -116,6 +117,93 @@ if pam_dep.found()
         compile_flags += '-D_SIMPLE_SERVER_HAVE_PAM'
     endif
 
+endif
+
+quic_implementation = 'none'
+
+if openssl_dep.found()
+
+    openssl_version = openssl_dep.version()[0]
+
+    if openssl_version == '3' or openssl_version == '4'
+        #note we do some openssl 3 or 4 specific checks here (maybe we need to split this in the future)
+
+        cc = meson.get_compiler('c')
+
+        has_openssl_quic_header = cc.check_header(
+            'openssl/quic.h',
+            dependencies: [openssl_dep],
+        )
+
+
+
+        if has_openssl_quic_header
+
+            openssl_quic_compiles = cc.compiles(
+                '''
+#include <openssl/quic.h>
+
+#ifdef OPENSSL_NO_QUIC
+#error 'no QUIC support'
+#endif
+
+OSSL_QUIC_server_method();
+''',
+                dependencies: [openssl_dep],
+            )
+            if openssl_quic_compiles
+
+                deps += openssl_dep
+                quic_implementation = 'openssl'
+            endif
+        endif
+
+    else
+        error('Unsupported openssl version: ' + openssl_version + ' full: ' + openssl_dep.version())
+    endif
+
+
+
+endif
+
+if quic_implementation == 'none'
+
+    ngtcp2_dep = dependency(
+        'libngtcp2',
+        required: other_features_dict['http3'],
+        allow_fallback: false,
+        version: ['>=1.0.0', '<2'],
+    )
+
+    if ngtcp2_dep.found()
+
+        libngtcp2_crypto_ossl_dep = dependency(
+            'libngtcp2_crypto_ossl',
+            required: other_features_dict['http3'],
+            allow_fallback: false,
+            version: ['>=1.0.0', '<2'],
+        )
+        # note can we use libngtcp2_crypto without openssl? cause when we use ngtcp2 for the quic implemantation we useally don#t want openssl to be used internally (libngtcp2_crypto supports multiple crypto backends, but debian / ubuntu only has libngtcp2_crypto_gnutls, should we use that?)
+
+        if libngtcp2_crypto_ossl_dep.found()
+            deps += [libngtcp2_crypto_ossl_dep, ngtcp2_dep]
+            quic_implementation = 'ngtcp2'
+        endif
+    endif
+
+
+endif
+
+if quic_implementation == 'none'
+    if other_features_dict['http3']
+        error('We need a QUIC implementation if that feature is required')
+    endif
+elif quic_implementation == 'openssl'
+    compile_flags += ['-D_SIMPLE_SERVER_QUIC_AVAILABLE', '-D_SIMPLE_SERVER_QUIC_IMPLEMENTATION=0']
+elif quic_implementation == 'ngtcp2'
+    compile_flags += ['-D_SIMPLE_SERVER_QUIC_AVAILABLE', '-D_SIMPLE_SERVER_QUIC_IMPLEMENTATION=1']
+else
+    error('Unsupported QUIC implementation: ' + quic_implementation)
 endif
 
 

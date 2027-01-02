@@ -9,6 +9,7 @@
 
 // all headers that are needed, so modular dependencies can be solved easily and also some "topics"
 // stay in the same file
+#include "./quic.h"
 #include "./routes.h"
 #include "generic/authentication.h"
 #include "generic/secure.h"
@@ -28,10 +29,15 @@
 // structs for the listenerThread
 
 typedef struct {
+	NativeFd tcp_fd;
+	QUICSocket quic;
+} HTTPSockets;
+
+typedef struct {
 	ThreadPool* pool;
 	TQueue* job_id_queue;
 	ConnectionContextPtrs contexts;
-	NativeFd socket_fd;
+	HTTPSockets sockets;
 	WebSocketThreadManager* web_socket_manager;
 	const RouteManager* route_manager;
 	LifecycleFunctions fns;
@@ -60,6 +66,7 @@ NODISCARD ANY_TYPE(JobError)
 NODISCARD ANY_TYPE(NULL) http_listener_thread_function(ANY_TYPE(HTTPThreadArgument*) arg);
 
 NODISCARD ExitCode start_http_server(uint16_t port, MOVED(SecureOptions* options),
+                                     QUICOptions quic_options,
                                      MOVED(AuthenticationProviders* auth_providers),
                                      MOVED(HTTPRoutes* routes));
 

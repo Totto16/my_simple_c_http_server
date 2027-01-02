@@ -42,7 +42,7 @@ void global_setup_port_data(uint16_t port) {
 	LibCInt result =
 	    snprintf(g_alt_svc_constant_data, SIZE_OF_GLOBAL_ALT_SVC_DATA, "h2=\"%u\"", port);
 
-	ASSERT(result <= SIZE_OF_GLOBAL_ALT_SVC_DATA);
+	ASSERT(result >= 0 && result <= SIZE_OF_GLOBAL_ALT_SVC_DATA);
 }
 
 static bool construct_http1_headers_for_request(

@@ -944,7 +944,7 @@ http_listener_thread_function_impl(const HTTPThreadArgument* const argument) {
 
 	struct pollfd poll_fds[POLL_FD_AMOUNT] = {};
 	// initializing the structs for poll
-	poll_fds[0].fd = argument->socket_fd;
+	poll_fds[0].fd = argument->sockets.tcp_fd;
 	poll_fds[0].events = POLLIN;
 
 	int sig_fd = get_signal_like_fd(SIGINT);
@@ -993,7 +993,8 @@ http_listener_thread_function_impl(const HTTPThreadArgument* const argument) {
 		socklen_t addr_len = sizeof(client_addr);
 
 		// would be better to set cancel state in the right places!!
-		int connection_fd = accept(argument->socket_fd, (struct sockaddr*)&client_addr, &addr_len);
+		int connection_fd =
+		    accept(argument->sockets.tcp_fd, (struct sockaddr*)&client_addr, &addr_len);
 		CHECK_FOR_ERROR(connection_fd, "While Trying to accept a socket",
 		                return ListenerErrorAccept;);
 
@@ -1077,6 +1078,7 @@ ANY_TYPE(ListenerError) http_listener_thread_function(TRTTI_PTR(HTTPThreadArgume
 }
 
 ExitCode start_http_server(const uint16_t port, SecureOptions* const options,
+                           const QUICOptions quic_options,
                            AuthenticationProviders* const auth_providers,
                            HTTPRoutes* const routes) {
 
@@ -1084,12 +1086,13 @@ ExitCode start_http_server(const uint16_t port, SecureOptions* const options,
 	// so essentially a socket is created, the protocol is AF_INET alias the IPv4 Prototol,
 	// the socket type is SOCK_STREAM, meaning it has reliable read and write capabilities,
 	// all other types are not that well suited for that example
-	int socket_fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-	CHECK_FOR_ERROR(socket_fd, "While Trying to create socket", return ExitCodeFailure;);
+	int tcp_socket_fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+	CHECK_FOR_ERROR(tcp_socket_fd, "While Trying to create socket", return ExitCodeFailure;);
 
 	// set the reuse port option to the socket, so it can be reused
 	const int optval = 1;
-	int option_return = setsockopt(socket_fd, SOL_SOCKET, SO_REUSEPORT, &optval, sizeof(optval));
+	int option_return =
+	    setsockopt(tcp_socket_fd, SOL_SOCKET, SO_REUSEPORT, &optval, sizeof(optval));
 	CHECK_FOR_ERROR(option_return, "While Trying to set socket option 'SO_REUSEPORT'",
 	                return ExitCodeFailure;);
 
@@ -1115,21 +1118,33 @@ ExitCode start_http_server(const uint16_t port, SecureOptions* const options,
 	// ports below 1024 are  privileged ports, meaning, that you require special permissions
 	// to be able to bind to them ( CAP_NET_BIND_SERVICE capability) (the simple way of
 	// getting that is being root, or executing as root: sudo ...)
-	int result = bind(socket_fd, (struct sockaddr*)&addr, sizeof(addr));
+	int result = bind(tcp_socket_fd, (struct sockaddr*)&addr, sizeof(addr));
 	CHECK_FOR_ERROR(result, "While trying to bind socket to port", return ExitCodeFailure;);
 
 	// SOCKET_BACKLOG_SIZE is used, to be able to change it easily, here it denotes the
 	// connections that can be unaccepted in the queue, to be accepted, after that is full,
 	// the protocol discards these requests listen starts listening on that socket, meaning
 	// new connections can be accepted
-	result = listen(socket_fd, HTTP_SOCKET_BACKLOG_SIZE);
+	result = listen(tcp_socket_fd, HTTP_SOCKET_BACKLOG_SIZE);
 	CHECK_FOR_ERROR(result, "While trying to listen on socket", return ExitCodeFailure;);
 
 	const char* protocol_string =
 	    is_secure(options) ? "https" : "http"; // NOLINT(readability-implicit-bool-conversion)
 
-	LOG_MESSAGE(LogLevelInfo, "To use this simple Http Server visit '%s://localhost:%d'.\n",
+	LOG_MESSAGE(LogLevelInfo, "To use this simple Http Server visit '%s://localhost:%u'.\n",
 	            protocol_string, port);
+
+	QUICSocket quic_socket = {.impl = NULL};
+
+	IF_QUIC_OPTIONS_IS_PRESENT_CONST(quic_options, q_opts) {
+
+		if(q_opts.port == port) {
+			LOG_MESSAGE_SIMPLE(LogLevelInfo, "HTTP/3 is also available at that port\n");
+		} else {
+			LOG_MESSAGE(LogLevelInfo, "To access the HTTP/3 server go to 'https://localhost:%u'.\n",
+			            q_opts.port);
+		}
+	}
 
 	if(routes == NULL) {
 		return ExitCodeFailure;
@@ -1402,11 +1417,12 @@ ExitCode start_http_server(const uint16_t port, SecureOptions* const options,
 		// TODO(Totto): Use FREE_AT_END
 		return ExitCodeFailure;
 	}
+	const HTTPSockets sockets = {.tcp_fd = tcp_socket_fd, .quic = quic_socket};
 
 	*thread_argument = (HTTPThreadArgument){.pool = &pool,
 	                                        .job_id_queue = &job_id_queue,
 	                                        .contexts = contexts,
-	                                        .socket_fd = socket_fd,
+	                                        .sockets = sockets,
 	                                        .web_socket_manager = web_socket_manager,
 	                                        .route_manager = route_manager,
 	                                        .fns = {.startup_fn = NULL, .shutdown_fn = NULL}};
@@ -1478,7 +1494,7 @@ ExitCode start_http_server(const uint16_t port, SecureOptions* const options,
 	// Care should be taken when using this flag as it makes TCP less reliable." So
 	// essentially saying, also correctly closed sockets aren't available after a certain
 	// time, even if closed correctly!
-	result = close(socket_fd);
+	result = close(tcp_socket_fd);
 	CHECK_FOR_ERROR(result, "While trying to close the socket", return ExitCodeFailure;);
 
 	for(size_t i = 0; i < pool.worker_threads_amount; ++i) {

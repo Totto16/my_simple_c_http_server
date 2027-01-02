@@ -991,5 +991,36 @@
                 "order": "best_size"
             }
         }
+    },
+    {
+        "name": [
+            "QUIC",
+            "options"
+        ],
+        "member": [
+            {
+                "name": "Disabled",
+                "type": null
+            },
+            {
+                "name": "Present",
+                "type": {
+                    "name": "QUICOptionsImplementation"
+                }
+            }
+        ],
+        "enum": {
+            "name": [
+                "QUIC",
+                "options",
+                "type"
+            ],
+            "underlyingType": "bool"
+        },
+        "options": {
+            "requirements": {
+                "order": "best_size"
+            }
+        }
     }
 ]

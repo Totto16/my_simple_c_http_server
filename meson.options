@@ -24,6 +24,6 @@ option(
     'other_features',
     type: 'array',
     value: [],
-    choices: ['bcrypt', 'pam'],
+    choices: ['bcrypt', 'pam', 'http3'],
     description: 'specify other needed features',
 )

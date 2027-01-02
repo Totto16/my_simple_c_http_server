@@ -32,3 +32,14 @@ src_files += files(
     'v2.c',
     'v2.h',
 )
+
+
+if quic_implementation != 'none'
+    src_files += files(
+        'quic.c',
+        'quic.h',
+        'v3.c',
+        'v3.h',
+    )
+
+endif

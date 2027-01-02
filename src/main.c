@@ -25,6 +25,8 @@ static void print_http_server_usage(const bool is_subcommand) {
 	printf(IDENT1 "options:\n");
 	printf(IDENT2 "-s, --secure <public_cert_file> <private_cert_file>: Use a secure connection "
 	              "(https), you have to provide the public and private certificates\n");
+	printf(IDENT2 "-3, --http3: Also provide "
+	              "HTTP/3 at the same port, needs secure\n");
 	printf(IDENT2 "-r, --route <route_name>: Use a certain route mapping\n");
 	printf(IDENT2 "-l, --loglevel <loglevel>: Set the log level for the application\n");
 }
@@ -194,6 +196,7 @@ typedef enum C_23_NARROW_ENUM_TO(uint8_t) {
 
 NODISCARD static ExitCode subcommand_http(const tstr_static program_name, const ProgramArgs args) {
 
+	// TODO(Totto): use the tio_colored library
 	if(args.size < 1) {
 		fprintf(stderr, "missing <port>\n");
 		print_usage(program_name, UsageCommandHttp);
@@ -229,6 +232,7 @@ NODISCARD static ExitCode subcommand_http(const tstr_static program_name, const 
 	const uint16_t port = (uint16_t)parsed;
 
 	bool secure = false;
+	bool http3 = false;
 	tstr_static public_cert_file = tstr_static_null();
 	tstr_static private_cert_file = tstr_static_null();
 
@@ -266,6 +270,16 @@ NODISCARD static ExitCode subcommand_http(const tstr_static program_name, const 
 			public_cert_file = PROGRAM_ARGS_AT(args, processed_args + 1);
 			private_cert_file = PROGRAM_ARGS_AT(args, processed_args + 2);
 			processed_args += 3;
+#endif
+		} else if(tstr_static_eq(arg, TSTR_STATIC_LIT("-3")) ||
+		          tstr_static_eq(arg, TSTR_STATIC_LIT("--http3"))) {
+#ifndef _SIMPLE_SERVER_QUIC_AVAILABLE
+			fprintf(stderr, "Server was build without support for http3\n");
+			print_usage(program_name, UsageCommandHttp);
+			return ExitCodeFailure;
+#else
+			http3 = true;
+			processed_args += 1;
 #endif
 		} else if(tstr_static_eq(arg, TSTR_STATIC_LIT("-l")) ||
 		          tstr_static_eq(arg, TSTR_STATIC_LIT("--loglevel"))) {
@@ -374,7 +388,24 @@ NODISCARD static ExitCode subcommand_http(const tstr_static program_name, const 
 		return ExitCodeFailure;
 	}
 
-	return start_http_server(port, MOVE(options), MOVE(auth_providers), MOVE(routes));
+	QUICOptions quic_options = new_quic_options_disabled();
+
+#ifndef _SIMPLE_SERVER_QUIC_AVAILABLE
+	if(http3) {
+
+		const bool quic_options_ok =
+		    initialize_quic_options(&quic_options, public_cert_file, private_cert_file, port);
+
+		if(!quic_options_ok) {
+			fprintf(stderr, "Couldn't initialize quic options\n");
+			return ExitCodeFailure;
+		}
+	}
+#else
+	UNUSED(http3);
+#endif
+
+	return start_http_server(port, MOVE(options), quic_options, MOVE(auth_providers), MOVE(routes));
 }
 
 NODISCARD static ExitCode subcommand_ftp(const tstr_static program_name, const ProgramArgs args) {
