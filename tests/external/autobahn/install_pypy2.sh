@@ -3,27 +3,34 @@
 # from https://github.com/docker-library/pypy/blob/master/2.7/bookworm/Dockerfile
 # modified for ci runs, not docker images
 
+##see: https://github.com/docker-library/pypy/blob/7f50f551e84015bc2c26560e651409828be43e20/2.7/bookworm/Dockerfile
+#and also: https://github.com/docker-library/pypy/blob/7f50f551e84015bc2c26560e651409828be43e20/2.7/trixie/Dockerfile
+
 set -eux
 set -o pipefail
 
 export PATH="/opt/pypy/bin:$PATH"
 
+# http://bugs.python.org/issue19846
+# > At the moment, setting "LANG=C" on a Linux system *fundamentally breaks Python 3*, and that's not OK.
+export LANG="C.UTF-8"
+
 # Python 2.7.18
-PYPY_VERSION="7.3.19"
+PYPY_VERSION="8.1.1"
 
 DPKG_ARCH="$(dpkg --print-architecture)"
 case "${DPKG_ARCH##*-}" in
 'amd64')
-    url='https://downloads.python.org/pypy/pypy2.7-v7.3.19-linux64.tar.bz2'
-    sha256='d38445508c2eaf14ebb380d9c1ded321c5ebeae31c7e66800173d83cb8ddf423'
+    url='https://downloads.python.org/pypy/pypy2.7-v8.1.1-linux64.tar.gz'
+    sha256='7f5b4e888da76bdf4c0e4d13a6bb978650b2d47bd715c89c72e7492808ba5812'
     ;;
 'arm64')
-    url='https://downloads.python.org/pypy/pypy2.7-v7.3.19-aarch64.tar.bz2'
-    sha256='fe89d4fd4af13f76dfe7315975003518cf176520e3ccec1544a88d174f50910e'
+    url='https://downloads.python.org/pypy/pypy2.7-v8.1.1-aarch64.tar.gz'
+    sha256='a5b9128dfb83aa008c02efc2aa34f2185286644f04b5c7780b01d7b7638f4bb7'
     ;;
 'i386')
-    url='https://downloads.python.org/pypy/pypy2.7-v7.3.19-linux32.tar.bz2'
-    sha256='cc52df02b6926bd8645c1651cd7f6637ce51c2f352d0fb3c6b9330d15194b409'
+    url='https://downloads.python.org/pypy/pypy2.7-v8.1.1-linux32.tar.gz'
+    sha256='fbd6857832a54ad01eb55dd23155be9124cc1d9b0afa7b5fe1adcb08e9121f3b'
     ;;
 *)
     echo >&2 "error: current architecture ($DPKG_ARCH) does not have a corresponding PyPy $PYPY_VERSION binary release"
@@ -56,20 +63,23 @@ savedAptMark="$(apt-mark showmanual)"
 
 "$SUDO" apt-get update
 
-# sometimes "pypy" itself is linked against libexpat1 / libncurses5, sometimes they're ".so" files in "/opt/pypy/lib_pypy"
+# sometimes "pypy" (or associated .so files) has dynamic links to different system libraries
+# we install them here, and then use "ldd" further down to only keep what we actually need (which might even differ per architecture)
 "$SUDO" apt-get install -y --no-install-recommends \
     libexpat1 \
     libncurses6 \
-    libncursesw6 \
-    libsqlite3-0
+    libfreetype6
 # (so we'll add them temporarily, then use "ldd" later to determine which to keep based on usage per architecture)
 
-wget -O pypy.tar.bz2 "$url" --progress=dot:giga
-echo "$sha256 *pypy.tar.bz2" | sha256sum --check --strict -
+wget -O pypy.tar.gz "$url" --progress=dot:giga
+echo "$sha256 *pypy.tar.gz" | sha256sum --check --strict -
 mkdir -p /opt/pypy
-tar -xjC /opt/pypy --strip-components=1 -f pypy.tar.bz2
+tar -xzC /opt/pypy --strip-components=1 -f pypy.tar.gz
 find /opt/pypy/lib* -depth -type d -a \( -name test -o -name tests \) -exec rm -rf '{}' +
-rm pypy.tar.bz2
+rm pypy.tar.gz
+
+# delete a few (sometimes) problematic bundled libraries
+rm -v /opt/pypy/lib/libtk*.so /opt/pypy/lib/libz.so*
 
 ln -sv '/opt/pypy/bin/pypy' /usr/local/bin/
 
@@ -83,9 +93,12 @@ if [ -n "$KEEP_AUTO_PACKAGES_INSTALLED" ]; then
     # shellcheck disable=SC2086
     [ -z "$savedAptMark" ] || "$SUDO" apt-mark manual $savedAptMark >/dev/null
 
+    export shellPid="$$"
+
     set +o pipefail
 
-    TO_MARK_MANUAL="$(find /opt/pypy -type f -executable -exec ldd '{}' ';' | awk '/=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1) { next }; gsub("^/(usr/)?", "", so); printf "*%s\n", so }' | sort -u | xargs -r dpkg-query --search | cut -d: -f1 | sort -u)"
+    TO_MARK_MANUAL="$(find /opt/pypy -type f -executable -exec ldd '{}' ';' | awk '/=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1) { next }; gsub("^/(usr/)?", "", so); printf "*%s\n", so }' | grep -vE 'lib(tcl|tk|X[a-z]*)[0-9]*[.]' | awk '/not found/ { print >> "/dev/stderr"; system("kill -9 -$shellPid") } /=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1 || index(so, "/opt/pypy/") == 1) { next }; gsub("^/(usr/)?", "", so); printf "*%s\n", so }' | sort -u | sort -u | xargs -r dpkg-query --search | xargs -rt dpkg-query --search | cut -d: -f1 | # https://manpages.debian.org/bookworm/dpkg/dpkg-query.1.en.html#S (we ignore diversions and it'll be really unusual for more than one package to provide any given .so file)
+        awk 'sub(":$", "", $1) { print $1 }' | sort -u | sort -u)"
 
     set -o pipefail
 
@@ -98,32 +111,15 @@ fi
 # smoke test again, to be sure
 pypy --version
 
-find /opt/pypy -depth \
-    \( \
-    \( -type d -a \( -name test -o -name tests \) \) \
-    -o \
-    \( -type f -a \( -name '*.pyc' -o -name '*.pyo' \) \) \
-    \) -exec rm -rf '{}' +
-
-# https://github.com/pypa/get-pip
-PYTHON_GET_PIP_URL="https://github.com/pypa/get-pip/raw/3843bff3a0a61da5b63ea0b7d34794c5c51a2f11/get-pip.py"
-PYTHON_GET_PIP_SHA256="95c5ee602b2f3cc50ae053d716c3c89bea62c58568f64d7d25924d399b2d5218"
-
-wget -O get-pip.py "$PYTHON_GET_PIP_URL"
-echo "$PYTHON_GET_PIP_SHA256 *get-pip.py" | sha256sum --check --strict -
-
-pipVersion="$(pypy -c 'import ensurepip; print(ensurepip._PIP_VERSION)')"
-setuptoolsVersion="$(pypy -c 'import ensurepip; print(ensurepip._SETUPTOOLS_VERSION)')"
-
-pypy get-pip.py \
-    --disable-pip-version-check \
-    --no-cache-dir \
-    "pip == $pipVersion" \
-    "setuptools == $setuptoolsVersion" \
-    ;
+pypy -m ensurepip --default-pip
 
 # smoke test
 pip --version
+
+# https://github.com/docker-library/python/issues/952
+# https://github.com/docker-library/python/issues/1023
+pip install --disable-pip-version-check --no-cache-dir --no-compile 'wheel<0.46'
+
 find /opt/pypy -depth \
     \( \
     \( -type d -a \( -name test -o -name tests \) \) \
