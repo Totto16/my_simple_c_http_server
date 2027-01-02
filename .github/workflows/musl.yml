@@ -43,7 +43,7 @@ jobs:
           fetch-depth: '0'
   
       - name: Configure
-        run: meson setup build -Dbuildtype=release -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
+        run: meson setup build -Dbuildtype=release -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam,http3 --fatal-meson-warnings
 
       - name: Build
         run: meson compile -C build

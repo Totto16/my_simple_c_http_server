@@ -21,9 +21,9 @@ compile_clang:
         - wget -qO- https://deb.nodesource.com/setup_24.x | bash -
         - apt-get install -y nodejs
     script:
-        - meson setup build -Dbuildtype=release -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
+        - meson setup build -Dbuildtype=release -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam,http3 --fatal-meson-warnings
         - meson compile -C build
-        - meson setup build_debug -Dbuildtype=debug -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
+        - meson setup build_debug -Dbuildtype=debug -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam,http3 --fatal-meson-warnings
         - meson compile -C build_debug
         - meson setup build_no_secure -Dbuildtype=release -Dsecure=disabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
         - meson compile -C build_no_secure
@@ -43,9 +43,9 @@ compile_gcc:
         - wget -qO- https://deb.nodesource.com/setup_24.x | bash -
         - apt-get install -y nodejs
     script:
-        - meson setup build -Dbuildtype=release -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
+        - meson setup build -Dbuildtype=release -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam,http3 --fatal-meson-warnings
         - meson compile -C build
-        - meson setup build_debug -Dbuildtype=debug -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
+        - meson setup build_debug -Dbuildtype=debug -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam,http3 --fatal-meson-warnings
         - meson compile -C build_debug
         - meson setup build_no_secure -Dbuildtype=release -Dsecure=disabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
         - meson compile -C build_no_secure
@@ -78,7 +78,7 @@ unit_tests:
         - apt-get install -y nodejs
     script:
         # run unit tests
-        - meson setup test_build -Dbuildtype=debug -Db_coverage=true -Dtests=true -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
+        - meson setup test_build -Dbuildtype=debug -Db_coverage=true -Dtests=true -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam,http3 --fatal-meson-warnings
         - meson compile -C test_build
         - GCOV_EXIT_AT_ERROR=1 DOCTEST_TEST_MULTIPLIER=3 meson test -C test_build --verbose -j $(nproc) -t 3
         - ninja coverage -C test_build
@@ -130,7 +130,7 @@ ws_tests:
     script:
         - exit 2
         # setup ws tests
-        - meson setup build -Dbuildtype=debug -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
+        - meson setup build -Dbuildtype=debug -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam,http3 --fatal-meson-warnings
         - meson compile -C build
         # setup wait-on-sh script
         - wget -q https://raw.githubusercontent.com/vishnubob/wait-for-it/refs/heads/master/wait-for-it.sh
