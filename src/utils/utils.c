@@ -11,11 +11,11 @@
 
 NODISCARD uint32_t get_random_byte(void) {
 #ifdef __APPLE__
-	srandom(time(NULL));
-	uint32_t random_bytes = random();
+	srandom((unsigned int)time(NULL));
+	uint32_t random_bytes = (uint32_t)random();
 #else
 	uint32_t random_bytes = 0;
-	ssize_t result = getrandom((uint8_t*)(&random_bytes), sizeof(uint32_t), 0);
+	const ssize_t result = getrandom((uint8_t*)(&random_bytes), sizeof(uint32_t), 0);
 	if(result != sizeof(uint32_t)) {
 		if(result < 0) {
 			LOG_MESSAGE(LogLevelWarn, "Get random failed: %s\n", strerror(errno));
