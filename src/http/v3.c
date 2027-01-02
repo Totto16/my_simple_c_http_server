@@ -7,5 +7,6 @@
 //  https://github.com/openssl/openssl/blob/master/demos/http3/README.md
 //  https://docs.openssl.org/4.1/man3/SSL_new_listener/#description
 
-
-static int todo(void);
+int todo_v3(void) {
+	return 1;
+}
