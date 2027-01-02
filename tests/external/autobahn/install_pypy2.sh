@@ -97,8 +97,14 @@ if [ -n "$KEEP_AUTO_PACKAGES_INSTALLED" ]; then
 
     set +o pipefail
 
-    TO_MARK_MANUAL="$(find /opt/pypy -type f -executable -exec ldd '{}' ';' | awk '/=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1) { next }; gsub("^/(usr/)?", "", so); printf "*%s\n", so }' | grep -vE 'lib(tcl|tk|X[a-z]*)[0-9]*[.]' | awk '/not found/ { print >> "/dev/stderr"; system("kill -9 -$shellPid") } /=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1 || index(so, "/opt/pypy/") == 1) { next }; gsub("^/(usr/)?", "", so); printf "*%s\n", so }' | sort -u | sort -u | xargs -r dpkg-query --search | xargs -rt dpkg-query --search | cut -d: -f1 | # https://manpages.debian.org/bookworm/dpkg/dpkg-query.1.en.html#S (we ignore diversions and it'll be really unusual for more than one package to provide any given .so file)
-        awk 'sub(":$", "", $1) { print $1 }' | sort -u | sort -u)"
+    # https://manpages.debian.org/bookworm/dpkg/dpkg-query.1.en.html#S (we ignore diversions and it'll be really unusual for more than one package to provide any given .so file)
+    TO_MARK_MANUAL="$(find /opt/pypy -type f -executable -exec ldd '{}' ';' |
+        grep -vE 'lib(tcl|tk|X[a-z]*)[0-9]*[.]' |
+        awk '/not found/ { print >> "/dev/stderr"; system("kill -9 -$shellPid") } /=>/ { so = $(NF-1); if (index(so, "/usr/local/") == 1 || index(so, "/opt/pypy/") == 1) { next }; gsub("^/(usr/)?", "", so); printf "*%s\n", so }' |
+        sort -u |
+        xargs -rt dpkg-query --search |
+        awk 'sub(":$", "", $1) { print $1 }' |
+        sort -u)"
 
     set -o pipefail
 
