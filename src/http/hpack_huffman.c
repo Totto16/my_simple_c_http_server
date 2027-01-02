@@ -35,9 +35,9 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 		return new_huffman_decode_result_error(TSTR_STATIC_LIT("input is NULL or empty"));
 	}
 
-	size_t memory_size = (((buffer.size * 8) + // NOLINT(readability-magic-numbers)
-	                       (MIN_HPACK_BITS_PER_CHAR - 1)) /
-	                      MIN_HPACK_BITS_PER_CHAR);
+	const size_t memory_size = (((buffer.size * 8) + // NOLINT(readability-magic-numbers)
+	                             (MIN_HPACK_BITS_PER_CHAR - 1)) /
+	                            MIN_HPACK_BITS_PER_CHAR);
 
 	uint8_t* const values = malloc(memory_size + 1);
 
@@ -48,20 +48,20 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 	memset(values, '\0', memory_size);
 
 	// the index gets the bit at position of that index
-	const uint8_t bit_pos_mask[8] = { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
+	const uint8_t bit_pos_mask[8] = {0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01};
 
 	const uint8_t* const data = (const uint8_t*)buffer.data;
 
 	size_t values_idx = 0;
 
-	BitPos current_pos = { .pos = 0, .bits_pos = 0 };
+	BitPos current_pos = {.pos = 0, .bits_pos = 0};
 
 	BitPos last_pos = current_pos;
 
 	const HuffmanNode* current_node = tree->root;
 
 	while(current_pos.pos < buffer.size) {
-		assert(get_current_tag_type_for_huffman_node(*current_node) == HuffmanNodeTypeNode);
+		ASSERT(get_current_tag_type_for_huffman_node(*current_node) == HuffmanNodeTypeNode);
 
 		const HuffmanNodeNode* const current_node_node =
 		    huffman_node_get_as_node_const_ref(current_node);
@@ -122,8 +122,8 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 		    TSTR_STATIC_LIT("more than one byte not decoded, invalid decoding"));
 	}
 
-	size_t bits_not_decoded = 8 - // NOLINT(readability-magic-numbers)
-	                          last_pos.bits_pos;
+	const size_t bits_not_decoded = 8 - // NOLINT(readability-magic-numbers)
+	                                last_pos.bits_pos;
 
 	if(bits_not_decoded >= 8) { // NOLINT(readability-magic-numbers)
 		// 8 bits not decoded, is also invalid
@@ -131,7 +131,7 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 		    TSTR_STATIC_LIT("8 or more bits not decoded, is also invalid"));
 	}
 
-	uint8_t bits_mask = ((1 << bits_not_decoded) - 1);
+	const uint8_t bits_mask = (uint8_t)((1U << bits_not_decoded) - 1U);
 
 	if((data[last_pos.pos] & bits_mask) != (EOS_BYTE & bits_mask)) {
 		// last not decoded bits are not the eos bytes
@@ -142,14 +142,14 @@ NODISCARD static HuffmanDecodeResult decode_bytes_huffman_impl(const HuffmanTree
 huffman_return_ok:
 
 	// resize the actual buffer
-	void* new_values = realloc(values, values_idx + 1);
+	GenericData new_values = realloc(values, values_idx + 1);
 
 	if(new_values == NULL) {
 		return new_huffman_decode_result_error(
 		    TSTR_STATIC_LIT("realloc to smaller size failed, LOL, you really got unlucky xD"));
 	}
 
-	return new_huffman_decode_result_ok((SizedBuffer){ .data = new_values, .size = values_idx });
+	return new_huffman_decode_result_ok((SizedBuffer){.data = new_values, .size = values_idx});
 }
 
 typedef struct {
@@ -159,7 +159,7 @@ typedef struct {
 
 GlobalHpackHuffmanData
     g_huffman_data = // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
-    { .tree = NULL, .map = NULL };
+    {.tree = NULL, .map = NULL};
 
 void global_initialize_http2_hpack_huffman_data(void) {
 	if(g_huffman_data.tree == NULL) {
@@ -206,7 +206,7 @@ NODISCARD static size_t hpack_huffman_get_encoded_size_impl(const HuffmanEncodeM
 
 NODISCARD size_t hpack_huffman_get_encoded_size(const tstr* const str) {
 	if(g_huffman_data.map == NULL) {
-		assert(false && "global map is not initialized");
+		ASSERT(false && "global map is not initialized"); // NOLINT(misc-static-assert,cert-dcl03-c)
 		return 0;
 	};
 
@@ -214,7 +214,7 @@ NODISCARD size_t hpack_huffman_get_encoded_size(const tstr* const str) {
 }
 
 NODISCARD static HuffmanEncodeFixedResult
-hpack_huffman_encode_value_fixed_size_impl(const HuffmanEncodeMap* const map, void* const data,
+hpack_huffman_encode_value_fixed_size_impl(const HuffmanEncodeMap* const map, GenericData data,
                                            const size_t max_size, const tstr* const str) {
 
 	const size_t str_len = tstr_len(str);
@@ -231,7 +231,7 @@ hpack_huffman_encode_value_fixed_size_impl(const HuffmanEncodeMap* const map, vo
 
 	const uint8_t* const str_ptr = (const uint8_t*)tstr_cstr(str);
 
-	BitPos current_pos = { .pos = 0, .bits_pos = 0 };
+	BitPos current_pos = {.pos = 0, .bits_pos = 0};
 
 	for(size_t i = 0; i < str_len; ++i) {
 		const uint8_t char_val = str_ptr[i];
@@ -253,9 +253,9 @@ hpack_huffman_encode_value_fixed_size_impl(const HuffmanEncodeMap* const map, vo
 			const uint8_t bit = value & 0x01;
 			value = value >> 1;
 
-			data_ptr[current_pos.pos] =
-			    data_ptr[current_pos.pos] | (bit << (7 - // NOLINT(readability-magic-numbers)
-			                                         current_pos.bits_pos));
+			data_ptr[current_pos.pos] = data_ptr[current_pos.pos] |
+			                            (uint8_t)(bit << (7U - // NOLINT(readability-magic-numbers)
+			                                              current_pos.bits_pos));
 
 			bit_pos_inc(&current_pos);
 		}
@@ -266,7 +266,8 @@ hpack_huffman_encode_value_fixed_size_impl(const HuffmanEncodeMap* const map, vo
 	if(current_pos.bits_pos > 0) {
 		const size_t missing_bits = 8 - current_pos.bits_pos;
 		// set the last bits to EOS bits (all 1s)
-		data_ptr[current_pos.pos] = data_ptr[current_pos.pos] | ((1 << missing_bits) - 1);
+		data_ptr[current_pos.pos] =
+		    data_ptr[current_pos.pos] | (uint8_t)((1U << missing_bits) - 1U);
 
 		current_pos.bits_pos = 0;
 		current_pos.pos += 1;
@@ -275,7 +276,7 @@ hpack_huffman_encode_value_fixed_size_impl(const HuffmanEncodeMap* const map, vo
 	return new_huffman_encode_fixed_result_ok(current_pos.pos);
 }
 
-NODISCARD HuffmanEncodeFixedResult hpack_huffman_encode_value_fixed_size(void* const data,
+NODISCARD HuffmanEncodeFixedResult hpack_huffman_encode_value_fixed_size(GenericData data,
                                                                          const size_t max_size,
                                                                          const tstr* const str) {
 	if(g_huffman_data.map == NULL) {
@@ -292,7 +293,7 @@ hpack_huffman_encode_value_impl(const HuffmanEncodeMap* const map, const tstr* s
 	const size_t size = hpack_huffman_get_encoded_size(str);
 
 	if(size == 0) {
-		return new_huffman_encode_result_ok((SizedBuffer){ .data = NULL, .size = 0 });
+		return new_huffman_encode_result_ok((SizedBuffer){.data = NULL, .size = 0});
 	}
 
 	uint8_t* const values = malloc(size);
@@ -317,7 +318,7 @@ hpack_huffman_encode_value_impl(const HuffmanEncodeMap* const map, const tstr* s
 		    TSTR_STATIC_LIT("Size that got calculated not exact"));
 	}
 
-	const SizedBuffer result = { .data = values, .size = size };
+	const SizedBuffer result = {.data = values, .size = size};
 
 	return new_huffman_encode_result_ok(result);
 }

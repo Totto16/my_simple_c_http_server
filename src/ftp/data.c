@@ -131,6 +131,7 @@ DataController* initialize_data_controller(size_t passive_port_amount) {
 	controller->connections = TVEC_EMPTY(DataConnectionPtr);
 
 	controller->port_amount = passive_port_amount;
+	// TODO(Totto): use C_SIMPLE_HTTP_NEW or C_SIMPLE_HTTP_NEW_ARRAY for allocation
 	PortMetadata* ports = (PortMetadata*)malloc(sizeof(PortMetadata) * passive_port_amount);
 
 	if(!ports) {
@@ -520,7 +521,7 @@ nts_internal_try_if_active_connection_is_connected(ActiveConnectionData* const a
 
 connected:
 
-	const ActiveConnectedDataImpl active_data = { .sock_fd = resume_data->sock_fd };
+	const ActiveConnectedDataImpl active_data = {.sock_fd = resume_data->sock_fd};
 	free(resume_data->connect_addr);
 
 	*active_conn_data = new_active_connection_data_connected(active_data);
@@ -564,7 +565,7 @@ nts_internal_setup_new_active_connection(FTPConnectAddr addr) {
 	connect_addr->sin_addr = addr.addr.underlying;
 
 	*active_conn_data = new_active_connection_data_resumed(
-	    (ActiveResumeDataImpl){ .sock_fd = sock_fd, .connect_addr = connect_addr });
+	    (ActiveResumeDataImpl){.sock_fd = sock_fd, .connect_addr = connect_addr});
 
 	if(!nts_internal_try_if_active_connection_is_connected(active_conn_data)) {
 		free(active_conn_data);

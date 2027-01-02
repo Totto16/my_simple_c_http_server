@@ -14,8 +14,8 @@ TMAP_IMPLEMENT_MAP_TYPE(tstr_view, TStringView, tstr, MimeTypeEntryHashMap)
 MimeTypeMappings
     g_mime_type_mappings = // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
     {
-	    .entries = TMAP_EMPTY(MimeTypeEntryHashMap),
-    };
+        .entries = TMAP_EMPTY(MimeTypeEntryHashMap),
+};
 
 #if defined(__GNUC__) && !defined(__clang__)
 	#pragma GCC diagnostic pop
@@ -24,7 +24,7 @@ MimeTypeMappings
 #define TMAP_INSERT_AND_ASSERT(Typename, map, key, value) \
 	do { \
 		const TmapInsertResult insert_result = TMAP_INSERT(Typename, map, key, value, false); \
-		assert(insert_result == TmapInsertResultOk && "insertion failed"); \
+		ASSERT(insert_result == TmapInsertResultOk && "insertion failed"); \
 	} while(false)
 
 #define TMAP_INSERT_AND_ASSERT_MIME_ENTRY(key, value) \

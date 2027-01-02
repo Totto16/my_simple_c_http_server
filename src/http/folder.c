@@ -108,7 +108,7 @@ static char* get_final_file_path(HTTPRouteServeFolder data, const char* const ro
 static ServeFolderResult get_serve_folder_content_for_file(const tstr* const path,
                                                            const bool send_body) {
 
-	ServeFolderResult result = { .type = ServeFolderResultTypeServerError };
+	ServeFolderResult result = {.type = ServeFolderResultTypeServerError};
 
 	tstr_view base_name = tstr_as_view(path);
 
@@ -162,7 +162,7 @@ static ServeFolderResult get_serve_folder_content_for_file(const tstr* const pat
 
 	size_t file_size = 0;
 
-	SizedBuffer file_content = { .data = NULL, .size = 0 };
+	SizedBuffer file_content = {.data = NULL, .size = 0};
 
 	if(!send_body) {
 		// we just need the size, no need to read the entire file
@@ -175,9 +175,9 @@ static ServeFolderResult get_serve_folder_content_for_file(const tstr* const pat
 			return result;
 		}
 
-		file_content = (SizedBuffer){ .data = NULL, .size = file_size };
+		file_content = (SizedBuffer){.data = NULL, .size = file_size};
 	} else {
-		void* file_data = read_entire_file(tstr_cstr(path), &file_size);
+		GenericData file_data = read_entire_file(tstr_cstr(path), &file_size);
 
 		if(file_data == NULL) {
 
@@ -186,13 +186,13 @@ static ServeFolderResult get_serve_folder_content_for_file(const tstr* const pat
 			return result;
 		}
 
-		file_content = (SizedBuffer){ .data = file_data, .size = file_size };
+		file_content = (SizedBuffer){.data = file_data, .size = file_size};
 	}
 
 	ServeFolderFileInfo file_info = {
-		.file_content = file_content,
-		.mime_type = mime_type,
-		.file_name = file_name,
+	    .file_content = file_content,
+	    .mime_type = mime_type,
+	    .file_name = file_name,
 	};
 
 	result.type = ServeFolderResultTypeFile;
@@ -223,20 +223,29 @@ NODISCARD static ServeFolderFolderEntry get_folder_entry_for_file(
     const char* const absolute_path, // NOLINT(bugprone-easily-swappable-parameters)
     const char* const name) {
 
-	ServeFolderFolderEntry result = { .file_name = tstr_null() };
+	ServeFolderFolderEntry result = {.file_name = tstr_null()};
 
 	struct stat stat_result;
 	int result_stat_int = stat(absolute_path, &stat_result);
 
 	if(result_stat_int != 0) {
 		LOG_MESSAGE(COMBINE_LOG_FLAGS(LogLevelError, LogPrintLocation),
-		            "Couldn't stat folder '%s': %s\n", absolute_path, strerror(errno));
+		            "Couldn't stat file '%s': %s\n", absolute_path, strerror(errno));
 
 		result.file_name = tstr_null();
 		return result;
 	}
 
-	size_t name_len = strlen(name);
+	if(stat_result.st_size < 0) {
+		LOG_MESSAGE(COMBINE_LOG_FLAGS(LogLevelError, LogPrintLocation),
+		            "Couldn't stat file '%s': file size is negative: " STAT_SIZE_FMT "\n",
+		            absolute_path, stat_result.st_size);
+
+		result.file_name = tstr_null();
+		return result;
+	}
+
+	const size_t name_len = strlen(name);
 
 	char* new_name = (char*)malloc(name_len + 1);
 
@@ -262,7 +271,7 @@ NODISCARD static ServeFolderFolderEntry get_folder_entry_for_file(
 	result.date = time_from_struct(stat_result.st_mtim);
 #endif
 
-	result.size = stat_result.st_size;
+	result.size = (size_t)stat_result.st_size;
 
 	return result;
 }
@@ -270,7 +279,7 @@ NODISCARD static ServeFolderFolderEntry get_folder_entry_for_file(
 NODISCARD static ServeFolderFolderEntry get_folder_entry(const char* const folder,
                                                          const char* const name) {
 
-	ServeFolderFolderEntry result = { .file_name = tstr_null() };
+	ServeFolderFolderEntry result = {.file_name = tstr_null()};
 
 	size_t folder_len = strlen(folder);
 	size_t name_len = strlen(name);
@@ -309,11 +318,11 @@ NODISCARD static ServeFolderFolderEntry get_folder_entry(const char* const folde
 NODISCARD static ServeFolderResult
 get_serve_folder_content_for_folder(const char* const folder_path, bool has_valid_parent) {
 
-	ServeFolderResult result = { .type = ServeFolderResultTypeServerError };
+	ServeFolderResult result = {.type = ServeFolderResultTypeServerError};
 
 	ServeFolderFolderInfo folder_info = {
-		.entries = TVEC_EMPTY(ServeFolderFolderEntry),
-		.has_valid_parent = has_valid_parent,
+	    .entries = TVEC_EMPTY(ServeFolderFolderEntry),
+	    .has_valid_parent = has_valid_parent,
 	};
 
 	DIR* dir = opendir(folder_path);
@@ -411,7 +420,7 @@ NODISCARD static bool is_the_same_path(const tstr* const path1, const tstr* cons
 		return tstr_eq(path1, path2);
 	}
 
-	uint64_t diff = abs_i64((int64_t)len1) - ((int64_t)len2);
+	uint64_t diff = abs_i64((int64_t)len1 - (int64_t)len2);
 
 	if(diff > 1) {
 		return false;
@@ -606,10 +615,10 @@ NODISCARD StringBuilder* folder_content_to_html(ServeFolderFolderInfo folder_inf
 		tstr file_name_dup = TSTR_LIT("..");
 
 		ServeFolderFolderEntry parent = {
-			.file_name = file_name_dup,
-			.dir = true,
-			.date = empty_time(),
-			.size = 0,
+		    .file_name = file_name_dup,
+		    .dir = true,
+		    .date = empty_time(),
+		    .size = 0,
 		};
 
 		if(!folder_content_add_entry(body, parent)) {

@@ -36,14 +36,13 @@ send_concatted_http1_response_to_connection(const ConnectionDescriptor* const de
 
 // support h2 alt-sv, populate it once, use it after that
 char g_alt_svc_constant_data // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
-    [SIZE_OF_GLOBAL_ALT_SVC_DATA] = { 'h', '2', '=', '"', 0, 0, 0, 0, 0, '"', '\0' };
+    [SIZE_OF_GLOBAL_ALT_SVC_DATA] = {'h', '2', '=', '"', 0, 0, 0, 0, 0, '"', '\0'};
 
 void global_setup_port_data(uint16_t port) {
-	size_t result =
+	LibCInt result =
 	    snprintf(g_alt_svc_constant_data, SIZE_OF_GLOBAL_ALT_SVC_DATA, "h2=\"%u\"", port);
 
-	assert(result <= SIZE_OF_GLOBAL_ALT_SVC_DATA);
-	UNUSED(result);
+	ASSERT(result <= SIZE_OF_GLOBAL_ALT_SVC_DATA);
 }
 
 static bool construct_http1_headers_for_request(
@@ -97,7 +96,8 @@ static bool construct_http1_headers_for_request(
 	{
 		// Server
 
-		const tstr server_value = TSTR_LIT("Simple C HTTP Server: v" STRINGIFY(VERSION_STRING));
+		const tstr server_value =
+		    TSTR_LIT("Simple C HTTP Server: v" STRINGIFY(_SIMPLE_SERVER_VERSION_STRING));
 
 		add_http_header_field(result_header_fields, tstr_from_static_tstr(HTTP_HEADER_NAME(server)),
 		                      server_value);
@@ -256,16 +256,14 @@ NODISCARD static Http1Response* construct_http1_response(HTTPResponseToSend to_s
 		return NULL;
 	}
 
-	*response = (Http1Response){ 
-		.head = {
-			.header_fields = 	TVEC_EMPTY(HttpHeaderField),
-			.response_line = {
-				.protocol_version = tstr_null(),
-				.status_code_str =  tstr_null(),
-				.status_message = tstr_null(),
-			} 
-		},
-		.body = (SizedBuffer){ .data = NULL, .size = 0 } };
+	*response = (Http1Response){.head = {.header_fields = TVEC_EMPTY(HttpHeaderField),
+	                                     .response_line =
+	                                         {
+	                                             .protocol_version = tstr_null(),
+	                                             .status_code_str = tstr_null(),
+	                                             .status_message = tstr_null(),
+	                                         }},
+	                            .body = (SizedBuffer){.data = NULL, .size = 0}};
 
 	HTTPProtocolVersion version_to_use = send_settings.protocol_data.version;
 
@@ -351,9 +349,9 @@ NODISCARD static Http2Response* construct_http2_response(Http2ContextState* cons
 	}
 
 	*response = (Http2Response){
-		.hpack_encoded_headers = (SizedBuffer){ .data = NULL, .size = 0 },
-		.body = (SizedBuffer){ .data = NULL, .size = 0 },
-		.stream_identifier = send_settings.protocol_data.value.v2.stream_identifier,
+	    .hpack_encoded_headers = (SizedBuffer){.data = NULL, .size = 0},
+	    .body = (SizedBuffer){.data = NULL, .size = 0},
+	    .stream_identifier = send_settings.protocol_data.value.v2.stream_identifier,
 	};
 
 	CompressionType format_used = send_settings.compression_to_use;
@@ -404,9 +402,9 @@ NODISCARD static Http2Response* construct_http2_response(Http2ContextState* cons
 	}
 
 	const Http2HpackCompressOptions default_compress_options = {
-		.huffman_usage = Http2HpackHuffmanUsageAuto,
-		.type = Http2HpackCompressTypeStaticTableUsage,
-		.table_add_type = Http2HpackTableAddTypeCommon,
+	    .huffman_usage = Http2HpackHuffmanUsageAuto,
+	    .type = Http2HpackCompressTypeStaticTableUsage,
+	    .table_add_type = Http2HpackTableAddTypeCommon,
 	};
 
 	response->hpack_encoded_headers = http2_hpack_compress_data(
@@ -446,8 +444,7 @@ NODISCARD static Http1ConcattedResponse* http1_response_concat(Http1Response* re
 	}
 
 	*concatted_response =
-	    (Http1ConcattedResponse){ .headers = NULL,
-		                          .body = (SizedBuffer){ .data = NULL, .size = 0 } };
+	    (Http1ConcattedResponse){.headers = NULL, .body = (SizedBuffer){.data = NULL, .size = 0}};
 
 	StringBuilder* result = string_builder_init();
 
@@ -574,19 +571,23 @@ NODISCARD HTTPResponseBody http_response_body_from_string(char* string, bool sen
 	return http_response_body_from_data(string, strlen(string), send_body);
 }
 
+NODISCARD HTTPResponseBody http_response_body_from_tstr(tstr* string, bool send_body) {
+	return http_response_body_from_data(tstr_data(string), tstr_len(string), send_body);
+}
+
 NODISCARD HTTPResponseBody http_response_body_from_string_builder(StringBuilder** string_builder,
                                                                   bool send_body) {
-	SizedBuffer string_builder_buffer = string_builder_release_into_sized_buffer(string_builder);
-	HTTPResponseBody result = http_response_body_from_data(string_builder_buffer.data,
-	                                                       string_builder_buffer.size, send_body);
+	tstr string_builder_buffer = string_builder_release_into_tstr(string_builder);
+	HTTPResponseBody result = http_response_body_from_tstr(&string_builder_buffer, send_body);
 	return result;
 }
 
-NODISCARD HTTPResponseBody http_response_body_from_data(void* data, size_t size, bool send_body) {
-	return (HTTPResponseBody){ .content = (SizedBuffer){ .data = data, .size = size },
-		                       .send_body_data = send_body };
+NODISCARD HTTPResponseBody http_response_body_from_data(GenericData data, size_t size,
+                                                        bool send_body) {
+	return (HTTPResponseBody){.content = (SizedBuffer){.data = data, .size = size},
+	                          .send_body_data = send_body};
 }
 
 NODISCARD HTTPResponseBody http_response_body_empty(void) {
-	return (HTTPResponseBody){ .content = get_empty_sized_buffer(), .send_body_data = false };
+	return (HTTPResponseBody){.content = get_empty_sized_buffer(), .send_body_data = false};
 }

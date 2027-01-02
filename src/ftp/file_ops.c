@@ -3,8 +3,9 @@
 #include "./file_ops.h"
 #include "generic/send.h"
 #include "utils/clock.h"
+#include "utils/log.h"
 #include "utils/path.h"
-#include "utils/string_builder.h"
+#include "utils/utils.h"
 
 #include <cwalk.h>
 #include <dirent.h>
@@ -13,6 +14,7 @@
 #include <stdio.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <tstr_builder.h>
 #include <unistd.h>
 
 typedef struct {
@@ -300,7 +302,7 @@ NODISCARD SendProgress* setup_send_progress(const SendData* const data, SendMode
 	}
 
 	progress->finished = false;
-	progress->data = (SendProgressData){ .total_count = 0, .sent_count = 0 };
+	progress->data = (SendProgressData){.total_count = 0, .sent_count = 0};
 
 	size_t original_data_count = 0;
 
@@ -369,16 +371,16 @@ NODISCARD static FilePermissions permissions_from_mode(mode_t mode) {
 
 	char special_type = get_type_from_mode(mode);
 
-	FilePermissions file_permissions = { .special_type = special_type, .permissions = {} };
+	FilePermissions file_permissions = {.special_type = special_type, .permissions = {}};
 
-	int masks[3] = { S_IRWXU, S_IRWXG, S_IRWXO };
+	mode_t masks[3] = {S_IRWXU, S_IRWXG, S_IRWXO};
 	for(size_t i = 0; i < 3; ++i) {
-		int mask = masks[i];
+		mode_t mask = masks[i];
 		mode_t value =
 		    (mode & mask) >> ((2 - i) * 3); // NOLINT(readability-implicit-bool-conversion)
-		file_permissions.permissions[i] = (OnePermission){ .read = (value & 0b100) != 0,
-			                                               .write = (value & 0b010) != 0,
-			                                               .execute = (value & 0b001) != 0 };
+		file_permissions.permissions[i] = (OnePermission){.read = (value & 0b100) != 0,
+		                                                  .write = (value & 0b010) != 0,
+		                                                  .execute = (value & 0b001) != 0};
 	}
 
 	return file_permissions;
@@ -392,7 +394,7 @@ NODISCARD static FileWithMetadata* get_metadata_for_file_abs(const char* const a
 
 	// TODO(Totto). factor out  into helper function or use cwalk
 	while(true) {
-		char* result = strstr(name_ptr, "/");
+		const char* result = strstr(name_ptr, "/");
 
 		if(result == NULL) {
 			break;
@@ -484,13 +486,22 @@ NODISCARD FileWithMetadata* get_metadata_for_file(
 
 	if(result != 0) {
 		LOG_MESSAGE(COMBINE_LOG_FLAGS(LogLevelError, LogPrintLocation),
-		            "Couldn't stat folder '%s': %s\n", absolute_path, strerror(errno));
+		            "Couldn't stat file '%s': %s\n", absolute_path, strerror(errno));
 
 		free(metadata);
 		return NULL;
 	}
 
-	Owners owners = { .user = stat_result.st_uid, .group = stat_result.st_gid };
+	if(stat_result.st_size < 0) {
+		LOG_MESSAGE(COMBINE_LOG_FLAGS(LogLevelError, LogPrintLocation),
+		            "Couldn't stat file '%s': file size is negative: " STAT_SIZE_FMT "\n",
+		            absolute_path, stat_result.st_size);
+
+		free(metadata);
+		return NULL;
+	}
+
+	Owners owners = {.user = stat_result.st_uid, .group = stat_result.st_gid};
 
 	size_t name_len = strlen(name);
 
@@ -508,7 +519,7 @@ NODISCARD FileWithMetadata* get_metadata_for_file(
 	metadata->mode = stat_result.st_mode;
 	metadata->link_amount = stat_result.st_nlink;
 	metadata->owners = owners;
-	metadata->size = stat_result.st_size;
+	metadata->size = (size_t)stat_result.st_size;
 #ifdef __APPLE__
 	metadata->last_mod = time_from_struct(stat_result.st_mtimespec);
 #else
@@ -588,7 +599,7 @@ NODISCARD static MultipleFiles* get_files_in_folder(const char* const folder,
 	}
 
 	result->files = TVEC_EMPTY(FileWithMetadataPtr);
-	result->sizes = (MaxSize){ .link = 0, .user = 0, .group = 0, .size = 0 };
+	result->sizes = (MaxSize){.link = 0, .user = 0, .group = 0, .size = 0};
 	result->format = format;
 
 	DIR* dir = opendir(folder);
@@ -703,7 +714,7 @@ NODISCARD SendData* get_data_to_send_for_retr(const char* path) {
 
 	size_t file_size = 0;
 
-	void* file_data = read_entire_file(path, &file_size);
+	GenericData file_data = read_entire_file(path, &file_size);
 
 	if(file_data == NULL) {
 
@@ -711,7 +722,7 @@ NODISCARD SendData* get_data_to_send_for_retr(const char* path) {
 		return NULL;
 	}
 
-	SizedBuffer raw_data = { .data = file_data, .size = file_size };
+	SizedBuffer raw_data = {.data = file_data, .size = file_size};
 
 	*data = new_send_data_raw_data(raw_data);
 
@@ -936,7 +947,8 @@ NODISCARD bool send_data_to_send(const SendData* const data, ConnectionDescripto
 
 			size_t offset = progress->data.sent_count;
 
-			const void* const to_send = ((const uint8_t*)raw_data.data.data) + offset;
+			const GenericDataConst to_send =
+			    (const GenericDataConst)(((const uint8_t* const)raw_data.data.data) + offset);
 
 			size_t send_length = SEND_CHUNK_SIZE;
 

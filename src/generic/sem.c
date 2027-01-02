@@ -20,7 +20,7 @@ LibCInt comp_sem_init(SemaphoreType* sem, uint32_t value, bool shared) {
 LibCInt comp_sem_wait(SemaphoreType* sem) {
 
 #ifdef __APPLE__
-	return dispatch_semaphore_wait(*sem, DISPATCH_TIME_FOREVER);
+	return (LibCInt)dispatch_semaphore_wait(*sem, DISPATCH_TIME_FOREVER);
 #else
 	return sem_wait(sem);
 #endif
@@ -29,7 +29,7 @@ LibCInt comp_sem_wait(SemaphoreType* sem) {
 LibCInt comp_sem_post(SemaphoreType* sem) {
 
 #ifdef __APPLE__
-	return dispatch_semaphore_signal(*sem);
+	return (LibCInt)dispatch_semaphore_signal(*sem);
 #else
 	return sem_post(sem);
 #endif

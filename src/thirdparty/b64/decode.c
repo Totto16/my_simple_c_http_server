@@ -10,6 +10,15 @@
 #include <ctype.h>
 #include "b64.h"
 
+#pragma GCC diagnostic push
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic ignored "-Wconversion"
+#else
+#pragma GCC diagnostic ignored "-Wimplicit-int-conversion"
+#endif
+#pragma GCC diagnostic ignored "-Wsign-conversion"
+
+
 #ifdef b64_USE_CUSTOM_MALLOC
 extern void* b64_malloc(size_t);
 #endif
@@ -115,3 +124,5 @@ b64_decode_ex (const char *src, size_t len, size_t *decsize) {
 
   return (unsigned char*) decbuf.ptr;
 }
+
+#pragma GCC diagnostic pop

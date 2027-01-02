@@ -29,7 +29,7 @@ NODISCARD HpackVariableIntegerResult decode_hpack_variable_integer(size_t* pos, 
                                                                    uint8_t prefix_bits) {
 	// see: https://datatracker.ietf.org/doc/html/rfc7541#section-5.1
 
-	const uint8_t mask = (1 << prefix_bits) - 1;
+	const uint8_t mask = (uint8_t)((((uint8_t)1U) << prefix_bits) - (uint8_t)1U);
 	const uint8_t first_byte = (data[*pos]) & mask;
 
 	if(first_byte < mask) {
@@ -58,9 +58,8 @@ NODISCARD HpackVariableIntegerResult decode_hpack_variable_integer(size_t* pos, 
 			    TSTR_STATIC_LIT("final integer would be too big"));
 		}
 
-		result += (byte & 0x7F) // NOLINT(readability-magic-numbers)
-		          << amount;
-		if((byte & 0x80) == // NOLINT(readability-magic-numbers)
+		result += (byte & 0x7FU) << amount; // NOLINT(readability-magic-numbers)
+		if((byte & 0x80) ==                 // NOLINT(readability-magic-numbers)
 		   0) {
 			// this was the last byte
 			break;
@@ -79,11 +78,11 @@ NODISCARD static int8_t encode_hpack_variable_integer(
 
 	// see: https://datatracker.ietf.org/doc/html/rfc7541#section-5.1
 
-	const uint8_t mask = (1 << prefix_bits) - 1;
+	const uint8_t mask = (uint8_t)((((uint8_t)1U) << prefix_bits) - (uint8_t)1U);
 
 	if(input < mask) {
 		// it can be done in one value
-		out_bytes[0] = out_bytes[0] | (input & mask);
+		out_bytes[0] = out_bytes[0] | ((uint8_t)input & mask);
 		return 1;
 	}
 
@@ -112,7 +111,7 @@ NODISCARD static int8_t encode_hpack_variable_integer(
 			                   to_encode;
 			value /= 0x80; // NOLINT(readability-magic-numbers)
 		} else {
-			out_bytes[idx++] = value;
+			out_bytes[idx++] = (uint8_t)value;
 			break;
 		}
 	}
@@ -126,7 +125,7 @@ typedef struct {
 } GlobalHpackData;
 
 GlobalHpackData g_hpack_static_data = // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
-    { .static_header_table = NULL };
+    {.static_header_table = NULL};
 
 static void global_initialize_hpack_static_header_table_data() {
 	g_hpack_static_data.static_header_table = get_hpack_static_header_table_entries();
@@ -144,12 +143,12 @@ hpack_get_table_entry_at(const HpackDynamicTableState* const state, size_t value
 	}
 
 	if(value <= HPACK_STATIC_HEADER_TABLE_SIZE) {
-		assert(g_hpack_static_data.static_header_table != NULL);
+		ASSERT(g_hpack_static_data.static_header_table != NULL);
 
 		HpackHeaderStaticEntry static_entry = g_hpack_static_data.static_header_table[value - 1];
 
 		return new_hpack_header_entry_result_value((HpackHeaderDynamicEntry){
-		    .key = tstr_dup(&static_entry.key), .value = tstr_dup(&static_entry.value) });
+		    .key = tstr_dup(&static_entry.key), .value = tstr_dup(&static_entry.value)});
 	}
 
 	const size_t dynamic_index = value - HPACK_STATIC_HEADER_TABLE_SIZE - 1;
@@ -168,11 +167,11 @@ hpack_get_table_entry_at(const HpackDynamicTableState* const state, size_t value
 	}
 
 	// asserts errors in the underlying dynamic table
-	assert(!tstr_is_null(&(dynamic_entry_res.entry.key)));
+	ASSERT(!tstr_is_null(&(dynamic_entry_res.entry.key)));
 
 	return new_hpack_header_entry_result_value(
-	    (HpackHeaderDynamicEntry){ .key = tstr_dup(&dynamic_entry_res.entry.key),
-	                               .value = tstr_dup(&dynamic_entry_res.entry.value) });
+	    (HpackHeaderDynamicEntry){.key = tstr_dup(&dynamic_entry_res.entry.key),
+	                              .value = tstr_dup(&dynamic_entry_res.entry.value)});
 }
 
 NODISCARD static GenericResult
@@ -228,7 +227,7 @@ parse_hpack_indexed_header_field(size_t* pos, const size_t size, const uint8_t* 
 		return GENERIC_RES_ERR_UNIQUE();
 	}
 
-	const HttpHeaderField header_field = { .key = entry.key, .value = entry.value };
+	const HttpHeaderField header_field = {.key = entry.key, .value = entry.value};
 
 #elif HPACK_STRICT_ENTRY_DECODING == 0
 
@@ -245,9 +244,9 @@ parse_hpack_indexed_header_field(size_t* pos, const size_t size, const uint8_t* 
 	#define TEST_ENV_PREFIX "TOTTO_SIMPLE_HTTP_SERVER___ENV___HACK_IMPL"
 	#define UNION_CAST_TRICK(Name, val) \
 		((union { \
-			void* v; \
+			GenericData v; \
 			Name fn; \
-		}){ .v = (val) }) \
+		}){.v = (val)}) \
 		    .fn
 
 		const char* const err_callback = getenv(TEST_ENV_PREFIX "_CALLBACK_FN");
@@ -262,22 +261,25 @@ parse_hpack_indexed_header_field(size_t* pos, const size_t size, const uint8_t* 
 				        "STRICT VIOLATION: used value of entry with a null value, key: " TSTR_FMT
 				        "\n",
 				        TSTR_FMT_ARGS(entry.key));
-			} else if(err_cb_size == (sizeof(void*) + sizeof(uint8_t))) {
+			} else if(err_cb_size == (sizeof(GenericData) + sizeof(uint8_t))) {
+
+				static_assert(sizeof(GenericData) == sizeof(uint8_t*));
 
 				typedef void (*CbFn)(const tstr* const str);
 
-				const void* const err_callback_bytes = (const void* const)err_callback;
+				const GenericDataConst err_callback_bytes = (const GenericDataConst)err_callback;
 
-				const uint8_t mask_byte = *(((const uint8_t*)err_callback_bytes) + sizeof(void*));
+				const uint8_t mask_byte =
+				    *(((const uint8_t*)err_callback_bytes) + sizeof(GenericData));
 
-				void* cb_fn_raw = NULL;
-				memcpy((void*)&cb_fn_raw, err_callback_bytes, sizeof(void*));
+				GenericData cb_fn_raw = NULL;
+				memcpy((GenericData)&cb_fn_raw, err_callback_bytes, sizeof(GenericData));
 
 				{ // patch fn ptr
 
 					uint8_t* const raw_fb_ptr = (uint8_t*)(&cb_fn_raw);
 
-					for(size_t i = 0; i < sizeof(void*); ++i) {
+					for(size_t i = 0; i < sizeof(GenericData); ++i) {
 						if((mask_byte & (1 << i)) == 0) {
 							raw_fb_ptr[i] = 0x00;
 						}
@@ -291,7 +293,7 @@ parse_hpack_indexed_header_field(size_t* pos, const size_t size, const uint8_t* 
 				fprintf(stderr,
 				        "ERROR: cb is wrongly formatted, it has size %zu (not equal to 0 or %zu), "
 				        "which means we have encoded it incorrectly, the text was: %s\n",
-				        err_cb_size, (sizeof(void*) + sizeof(uint8_t)), err_callback);
+				        err_cb_size, (sizeof(GenericData) + sizeof(uint8_t)), err_callback);
 				abort();
 			}
 		}
@@ -299,7 +301,7 @@ parse_hpack_indexed_header_field(size_t* pos, const size_t size, const uint8_t* 
 		entry_value = tstr_init();
 	}
 
-	const HttpHeaderField header_field = { .key = entry.key, .value = entry_value };
+	const HttpHeaderField header_field = {.key = entry.key, .value = entry_value};
 
 #else
 	#error "invalid value for HPACK_STRICT_ENTRY_DECODING"
@@ -353,7 +355,7 @@ NODISCARD static LiteralStringResult parse_literal_string_value(size_t* pos, con
 		    TSTR_STATIC_LIT("not enough bytes for the amount of data of a string literal"));
 	}
 
-	const ReadonlyBuffer raw_bytes = { .data = data + (*pos), .size = length };
+	const ReadonlyBuffer raw_bytes = {.data = data + (*pos), .size = length};
 
 	(*pos) += length;
 
@@ -369,7 +371,7 @@ NODISCARD static LiteralStringResult parse_literal_string_value(size_t* pos, con
 		const SizedBuffer result_buf = huffman_decode_result_get_as_ok(huffman_res).result;
 
 #ifndef NDEBUG
-		assert(strlen(result_buf.data) == result_buf.size);
+		ASSERT(strlen(result_buf.data) == result_buf.size);
 #endif
 
 		const tstr result = tstr_own(result_buf.data, result_buf.size, result_buf.size);
@@ -383,7 +385,7 @@ NODISCARD static LiteralStringResult parse_literal_string_value(size_t* pos, con
 		return new_literal_string_result_error(TSTR_STATIC_LIT("OOM"));
 	}
 
-	value[length] = 0;
+	value[length] = '\0';
 	memcpy(value, raw_bytes.data, raw_bytes.size);
 
 	const tstr result = tstr_own(value, length, length);
@@ -435,8 +437,8 @@ static void insert_entry_into_dynamic_table(HpackDynamicTableState* const state,
 
 	// finally insert the entry
 
-	const HpackHeaderDynamicEntry new_entry_dup = { .key = tstr_dup(&new_entry.key),
-		                                            .value = tstr_dup(&new_entry.value) };
+	const HpackHeaderDynamicEntry new_entry_dup = {.key = tstr_dup(&new_entry.key),
+	                                               .value = tstr_dup(&new_entry.value)};
 
 	bool success = hpack_dynamic_table_insert_at_start(&(state->dynamic_table), new_entry_dup);
 
@@ -497,9 +499,10 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_with_incremental
 			return GENERIC_RES_ERR_UNIQUE();
 		}
 
-		const tstr literal_ok_result = literal_string_result_get_as_ok(string_literal_result).value;
+		const tstr literal_header_key =
+		    literal_string_result_get_as_ok(string_literal_result).value;
 
-		header_key = literal_ok_result;
+		header_key = literal_header_key;
 
 	} else {
 		// first variant
@@ -527,11 +530,11 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_with_incremental
 		return GENERIC_RES_ERR_UNIQUE();
 	}
 
-	const tstr literal_ok_result = literal_string_result_get_as_ok(header_value).value;
+	const tstr literal_header_value = literal_string_result_get_as_ok(header_value).value;
 
 	const HttpHeaderField header_field = {
-		.key = header_key,
-		.value = literal_ok_result,
+	    .key = header_key,
+	    .value = literal_header_value,
 	};
 
 	const TvecResult insert_result = TVEC_PUSH(HttpHeaderField, headers, header_field);
@@ -542,8 +545,8 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_with_incremental
 	}
 
 	const HpackHeaderDynamicEntry entry = {
-		.key = header_key,
-		.value = literal_ok_result,
+	    .key = header_key,
+	    .value = literal_header_value,
 	};
 
 	insert_entry_into_dynamic_table(&(decompress_state->dynamic_table_state), entry);
@@ -628,9 +631,10 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_never_indexed(
 			return GENERIC_RES_ERR_UNIQUE();
 		}
 
-		const tstr literal_ok_result = literal_string_result_get_as_ok(string_literal_result).value;
+		const tstr literal_header_key =
+		    literal_string_result_get_as_ok(string_literal_result).value;
 
-		header_key = literal_ok_result;
+		header_key = literal_header_key;
 
 	} else {
 		// first variant
@@ -658,11 +662,11 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_never_indexed(
 		return GENERIC_RES_ERR_UNIQUE();
 	}
 
-	const tstr literal_ok_result = literal_string_result_get_as_ok(header_value).value;
+	const tstr literal_header_value = literal_string_result_get_as_ok(header_value).value;
 
 	const HttpHeaderField header_field = {
-		.key = header_key,
-		.value = literal_ok_result,
+	    .key = header_key,
+	    .value = literal_header_value,
 	};
 
 	const TvecResult insert_result = TVEC_PUSH(HttpHeaderField, headers, header_field);
@@ -728,9 +732,10 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_without_indexing
 			return GENERIC_RES_ERR_UNIQUE();
 		}
 
-		const tstr literal_ok_result = literal_string_result_get_as_ok(string_literal_result).value;
+		const tstr literal_header_key =
+		    literal_string_result_get_as_ok(string_literal_result).value;
 
-		header_key = literal_ok_result;
+		header_key = literal_header_key;
 
 	} else {
 		// first variant
@@ -758,11 +763,11 @@ NODISCARD static GenericResult parse_hpack_literal_header_field_without_indexing
 		return GENERIC_RES_ERR_UNIQUE();
 	}
 
-	const tstr literal_ok_result = literal_string_result_get_as_ok(header_value).value;
+	const tstr literal_header_value = literal_string_result_get_as_ok(header_value).value;
 
 	const HttpHeaderField header_field = {
-		.key = header_key,
-		.value = literal_ok_result,
+	    .key = header_key,
+	    .value = literal_header_value,
 	};
 
 	const TvecResult insert_result = TVEC_PUSH(HttpHeaderField, headers, header_field);
@@ -854,7 +859,7 @@ http2_hpack_decompress_data_impl(HpackDecompressState* const decompress_state,
 				goto return_error;
 			}
 		} else {
-			assert(
+			ASSERT(
 			    (byte & 0xF0) == 0 &&
 			    "this should always be true logically, this is an implementation error otherwise");
 
@@ -886,9 +891,9 @@ return_error:
 NODISCARD static HpackDynamicTableState
 get_default_hpack_dynamic_table_state(size_t max_dynamic_table_byte_size) {
 	return (HpackDynamicTableState){
-		.dynamic_table = hpack_dynamic_table_get_empty(),
-		.current_dynamic_table_byte_size = 0,
-		.max_dynamic_table_byte_size = max_dynamic_table_byte_size,
+	    .dynamic_table = hpack_dynamic_table_get_empty(),
+	    .current_dynamic_table_byte_size = 0,
+	    .max_dynamic_table_byte_size = max_dynamic_table_byte_size,
 	};
 }
 
@@ -901,8 +906,8 @@ get_default_hpack_decompress_state(size_t max_dynamic_table_byte_size) {
 		return NULL;
 	}
 
-	*state = (HpackDecompressState){ .dynamic_table_state = get_default_hpack_dynamic_table_state(
-		                                 max_dynamic_table_byte_size) };
+	*state = (HpackDecompressState){
+	    .dynamic_table_state = get_default_hpack_dynamic_table_state(max_dynamic_table_byte_size)};
 
 	return state;
 }
@@ -915,8 +920,8 @@ NODISCARD HpackCompressState* get_default_hpack_compress_state(size_t max_dynami
 		return NULL;
 	}
 
-	*state = (HpackCompressState){ .dynamic_table_state = get_default_hpack_dynamic_table_state(
-		                               max_dynamic_table_byte_size) };
+	*state = (HpackCompressState){
+	    .dynamic_table_state = get_default_hpack_dynamic_table_state(max_dynamic_table_byte_size)};
 
 	return state;
 }
@@ -1026,7 +1031,7 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 	SizedBuffer buffer = allocate_sized_buffer(max_size);
 
 	if(buffer.data == NULL) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	uint8_t* data = (uint8_t*)buffer.data;
@@ -1041,10 +1046,10 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 		if(result < 1 || (size_t)result > MAX_HPACK_VARIABLE_INTEGER_SIZE) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 	}
 
 	{ // encode value
@@ -1057,10 +1062,10 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 		if(result < 1 || (size_t)result > MAX_HPACK_VARIABLE_INTEGER_SIZE) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		memcpy(data + i, tstr_cstr(field_value), value_size);
 
@@ -1069,14 +1074,14 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 	if(i > buffer.size) {
 		// NOTE: too much data used
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
-	void* new_data = realloc(buffer.data, i);
+	GenericData new_data = realloc(buffer.data, i);
 
 	if(new_data == NULL) {
 		free_sized_buffer(buffer);
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	buffer.data = new_data;
@@ -1108,7 +1113,7 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 	SizedBuffer buffer = allocate_sized_buffer(max_size);
 
 	if(buffer.data == NULL) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	uint8_t* data = (uint8_t*)buffer.data;
@@ -1123,10 +1128,10 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 		if(result < 1) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 	}
 
 	{ // encode value
@@ -1139,17 +1144,17 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 		if(result < 1) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		const HuffmanEncodeFixedResult enc_result =
 		    hpack_huffman_encode_value_fixed_size(data + i, size_value, field_value);
 
 		IF_HUFFMAN_ENCODE_FIXED_RESULT_IS_ERROR_IGN(enc_result) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		const size_t result_size = huffman_encode_fixed_result_get_as_ok(enc_result).size;
@@ -1159,7 +1164,7 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 			// bound, it may encode in fewer bytes, may_size just tells, how much place the buffer
 			// has
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		i += result_size;
@@ -1167,14 +1172,14 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 	if(i > buffer.size) {
 		// NOTE: too much data used
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
-	void* new_data = realloc(buffer.data, i);
+	GenericData new_data = realloc(buffer.data, i);
 
 	if(new_data == NULL) {
 		free_sized_buffer(buffer);
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	buffer.data = new_data;
@@ -1244,7 +1249,7 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 	SizedBuffer buffer = allocate_sized_buffer(max_size);
 
 	if(buffer.data == NULL) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	uint8_t* data = (uint8_t*)buffer.data;
@@ -1263,10 +1268,10 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 		if(result < 1 || (size_t)result > MAX_HPACK_VARIABLE_INTEGER_SIZE) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		memcpy(data + i, tstr_cstr(&(field->key)), key_size);
 
@@ -1283,10 +1288,10 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 		if(result < 1 || (size_t)result > MAX_HPACK_VARIABLE_INTEGER_SIZE) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		memcpy(data + i, tstr_cstr(&(field->value)), value_size);
 
@@ -1295,14 +1300,14 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 	if(i > buffer.size) {
 		// NOTE: too much data used
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
-	void* new_data = realloc(buffer.data, i);
+	GenericData new_data = realloc(buffer.data, i);
 
 	if(new_data == NULL) {
 		free_sized_buffer(buffer);
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	buffer.data = new_data;
@@ -1338,7 +1343,7 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 	SizedBuffer buffer = allocate_sized_buffer(max_size);
 
 	if(buffer.data == NULL) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	uint8_t* data = (uint8_t*)buffer.data;
@@ -1357,17 +1362,17 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 		if(result < 1) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		const HuffmanEncodeFixedResult enc_result =
 		    hpack_huffman_encode_value_fixed_size(data + i, size_key, &(field->key));
 
 		IF_HUFFMAN_ENCODE_FIXED_RESULT_IS_ERROR_IGN(enc_result) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		const size_t result_size = huffman_encode_fixed_result_get_as_ok(enc_result).size;
@@ -1377,7 +1382,7 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 			// bound, it may encode in fewer bytes, may_size just tells, how much place the buffer
 			// has
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		i += result_size;
@@ -1393,17 +1398,17 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 		if(result < 1) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		const HuffmanEncodeFixedResult enc_result =
 		    hpack_huffman_encode_value_fixed_size(data + i, size_value, &(field->value));
 
 		IF_HUFFMAN_ENCODE_FIXED_RESULT_IS_ERROR_IGN(enc_result) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		const size_t result_size = huffman_encode_fixed_result_get_as_ok(enc_result).size;
@@ -1413,7 +1418,7 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 			// bound, it may encode in fewer bytes, may_size just tells, how much place the buffer
 			// has
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		i += result_size;
@@ -1421,14 +1426,14 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_never_indexed_va
 
 	if(i > buffer.size) {
 		// NOTE: too much data used
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
-	void* new_data = realloc(buffer.data, i);
+	GenericData new_data = realloc(buffer.data, i);
 
 	if(new_data == NULL) {
 		free_sized_buffer(buffer);
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	buffer.data = new_data;
@@ -1494,7 +1499,7 @@ encode_single_header_field_literal_incremental_indexing_variant1_no_huffman(
 	SizedBuffer buffer = allocate_sized_buffer(max_size);
 
 	if(buffer.data == NULL) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	uint8_t* data = (uint8_t*)buffer.data;
@@ -1510,10 +1515,10 @@ encode_single_header_field_literal_incremental_indexing_variant1_no_huffman(
 
 		if(result < 1 || (size_t)result > MAX_HPACK_VARIABLE_INTEGER_SIZE) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 	}
 
 	{ // encode value
@@ -1526,10 +1531,10 @@ encode_single_header_field_literal_incremental_indexing_variant1_no_huffman(
 
 		if(result < 1 || (size_t)result > MAX_HPACK_VARIABLE_INTEGER_SIZE) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		memcpy(data + i, tstr_cstr(&(field->value)), value_size);
 
@@ -1538,22 +1543,22 @@ encode_single_header_field_literal_incremental_indexing_variant1_no_huffman(
 
 	if(i > buffer.size) {
 		// NOTE: too much data used
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
-	void* new_data = realloc(buffer.data, i);
+	GenericData new_data = realloc(buffer.data, i);
 
 	if(new_data == NULL) {
 		free_sized_buffer(buffer);
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	buffer.data = new_data;
 	buffer.size = i;
 
 	const HpackHeaderDynamicEntry entry = {
-		.key = tstr_dup(&(field->key)),
-		.value = tstr_dup(&(field->value)),
+	    .key = tstr_dup(&(field->key)),
+	    .value = tstr_dup(&(field->value)),
 	};
 
 	insert_entry_into_dynamic_table(&(compress_state->dynamic_table_state), entry);
@@ -1586,7 +1591,7 @@ encode_single_header_field_literal_incremental_indexing_variant1_huffman(
 	SizedBuffer buffer = allocate_sized_buffer(max_size);
 
 	if(buffer.data == NULL) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	uint8_t* data = (uint8_t*)buffer.data;
@@ -1602,10 +1607,10 @@ encode_single_header_field_literal_incremental_indexing_variant1_huffman(
 
 		if(result < 1 || (size_t)result > MAX_HPACK_VARIABLE_INTEGER_SIZE) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 	}
 
 	{ // encode value
@@ -1618,17 +1623,17 @@ encode_single_header_field_literal_incremental_indexing_variant1_huffman(
 
 		if(result < 1) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		const HuffmanEncodeFixedResult enc_result =
 		    hpack_huffman_encode_value_fixed_size(data + i, size_value, &(field->value));
 
 		IF_HUFFMAN_ENCODE_FIXED_RESULT_IS_ERROR_IGN(enc_result) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		const size_t result_size = huffman_encode_fixed_result_get_as_ok(enc_result).size;
@@ -1638,7 +1643,7 @@ encode_single_header_field_literal_incremental_indexing_variant1_huffman(
 			// bound, it may encode in fewer bytes, may_size just tells, how much place the buffer
 			// has
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		i += result_size;
@@ -1646,22 +1651,22 @@ encode_single_header_field_literal_incremental_indexing_variant1_huffman(
 
 	if(i > buffer.size) {
 		// NOTE: too much data used
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
-	void* new_data = realloc(buffer.data, i);
+	GenericData new_data = realloc(buffer.data, i);
 
 	if(new_data == NULL) {
 		free_sized_buffer(buffer);
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	buffer.data = new_data;
 	buffer.size = i;
 
 	const HpackHeaderDynamicEntry entry = {
-		.key = tstr_dup(&(field->key)),
-		.value = tstr_dup(&(field->value)),
+	    .key = tstr_dup(&(field->key)),
+	    .value = tstr_dup(&(field->value)),
 	};
 
 	insert_entry_into_dynamic_table(&(compress_state->dynamic_table_state), entry);
@@ -1731,7 +1736,7 @@ encode_single_header_field_literal_incremental_indexing_variant2_no_huffman(
 	SizedBuffer buffer = allocate_sized_buffer(max_size);
 
 	if(buffer.data == NULL) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	uint8_t* data = (uint8_t*)buffer.data;
@@ -1750,10 +1755,10 @@ encode_single_header_field_literal_incremental_indexing_variant2_no_huffman(
 
 		if(result < 1 || (size_t)result > MAX_HPACK_VARIABLE_INTEGER_SIZE) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		memcpy(data + i, tstr_cstr(&(field->key)), key_size);
 
@@ -1770,10 +1775,10 @@ encode_single_header_field_literal_incremental_indexing_variant2_no_huffman(
 
 		if(result < 1 || (size_t)result > MAX_HPACK_VARIABLE_INTEGER_SIZE) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		memcpy(data + i, tstr_cstr(&(field->value)), value_size);
 
@@ -1782,22 +1787,22 @@ encode_single_header_field_literal_incremental_indexing_variant2_no_huffman(
 
 	if(i > buffer.size) {
 		// NOTE: too much data used
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
-	void* new_data = realloc(buffer.data, i);
+	GenericData new_data = realloc(buffer.data, i);
 
 	if(new_data == NULL) {
 		free_sized_buffer(buffer);
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	buffer.data = new_data;
 	buffer.size = i;
 
 	const HpackHeaderDynamicEntry entry = {
-		.key = tstr_dup(&(field->key)),
-		.value = tstr_dup(&(field->value)),
+	    .key = tstr_dup(&(field->key)),
+	    .value = tstr_dup(&(field->value)),
 	};
 
 	insert_entry_into_dynamic_table(&(compress_state->dynamic_table_state), entry);
@@ -1834,7 +1839,7 @@ encode_single_header_field_literal_incremental_indexing_variant2_huffman(
 	SizedBuffer buffer = allocate_sized_buffer(max_size);
 
 	if(buffer.data == NULL) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	uint8_t* data = (uint8_t*)buffer.data;
@@ -1853,17 +1858,17 @@ encode_single_header_field_literal_incremental_indexing_variant2_huffman(
 
 		if(result < 1) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		const HuffmanEncodeFixedResult enc_result =
 		    hpack_huffman_encode_value_fixed_size(data + i, size_key, &(field->key));
 
 		IF_HUFFMAN_ENCODE_FIXED_RESULT_IS_ERROR_IGN(enc_result) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		const size_t result_size = huffman_encode_fixed_result_get_as_ok(enc_result).size;
@@ -1873,7 +1878,7 @@ encode_single_header_field_literal_incremental_indexing_variant2_huffman(
 			// bound, it may encode in fewer bytes, may_size just tells, how much place the buffer
 			// has
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		i += result_size;
@@ -1889,17 +1894,17 @@ encode_single_header_field_literal_incremental_indexing_variant2_huffman(
 
 		if(result < 1) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
-		i += result;
+		i += (uint8_t)result;
 
 		const HuffmanEncodeFixedResult enc_result =
 		    hpack_huffman_encode_value_fixed_size(data + i, size_value, &(field->value));
 
 		IF_HUFFMAN_ENCODE_FIXED_RESULT_IS_ERROR_IGN(enc_result) {
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		const size_t result_size = huffman_encode_fixed_result_get_as_ok(enc_result).size;
@@ -1909,7 +1914,7 @@ encode_single_header_field_literal_incremental_indexing_variant2_huffman(
 			// bound, it may encode in fewer bytes, may_size just tells, how much place the buffer
 			// has
 			free_sized_buffer(buffer);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		i += result_size;
@@ -1917,22 +1922,22 @@ encode_single_header_field_literal_incremental_indexing_variant2_huffman(
 
 	if(i > buffer.size) {
 		// NOTE: too much data used
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
-	void* new_data = realloc(buffer.data, i);
+	GenericData new_data = realloc(buffer.data, i);
 
 	if(new_data == NULL) {
 		free_sized_buffer(buffer);
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	buffer.data = new_data;
 	buffer.size = i;
 
 	const HpackHeaderDynamicEntry entry = {
-		.key = tstr_dup(&(field->key)),
-		.value = tstr_dup(&(field->value)),
+	    .key = tstr_dup(&(field->key)),
+	    .value = tstr_dup(&(field->value)),
 	};
 
 	insert_entry_into_dynamic_table(&(compress_state->dynamic_table_state), entry);
@@ -1975,7 +1980,7 @@ NODISCARD static SizedBuffer encode_single_header_field_literal_incremental_inde
 NODISCARD static SizedBuffer
 http2_hpack_compress_data_simple(const HttpHeaderFields header_fields,
                                  Http2HpackHuffmanUsage huffman_usage) {
-	SizedBuffer result = { .data = NULL, .size = 0 };
+	SizedBuffer result = {.data = NULL, .size = 0};
 
 	//  This only uses "Literal Header Field Never Indexed", they take up some space, but are
 	//  easy to create, as they don't require any lookup in the static or dynamic table
@@ -1989,17 +1994,17 @@ http2_hpack_compress_data_simple(const HttpHeaderFields header_fields,
 
 		if(single_header_result.data == NULL) {
 			free_sized_buffer(result);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		const size_t old_size = result.size;
-		void* new_data = realloc(result.data, old_size + single_header_result.size);
+		GenericData new_data = realloc(result.data, old_size + single_header_result.size);
 
 		if(new_data == NULL) {
 			free_sized_buffer(single_header_result);
 			free_sized_buffer(result); // NOLINT(clang-analyzer-unix.Malloc)
 
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		result.data = new_data;
@@ -2057,15 +2062,15 @@ NODISCARD static TableFindResult find_in_tables(const HttpHeaderField* const fie
                                                 const HpackCompressState* const compress_state,
                                                 const bool use_all_tables) {
 
-	TableFindResult result = { .type = TableFindResultTypeNotFound };
+	TableFindResult result = {.type = TableFindResultTypeNotFound};
 
 	const StaticTableFindResult static_table_find_result =
 	    hpack_generated_find_in_static_table_fast(field);
 
 	SWITCH_STATIC_TABLE_FIND_RESULT(static_table_find_result) {
 		CASE_STATIC_TABLE_FIND_RESULT_IS_ALL_FOUND_CONST(static_table_find_result) {
-			return (TableFindResult){ .type = TableFindResultTypeAllFound,
-				                      .data = { .index = all_found.index } };
+			return (TableFindResult){.type = TableFindResultTypeAllFound,
+			                         .data = {.index = all_found.index}};
 		}
 		VARIANT_CASE_END();
 		CASE_STATIC_TABLE_FIND_RESULT_IS_KEY_FOUND_CONST(static_table_find_result) {
@@ -2074,8 +2079,8 @@ NODISCARD static TableFindResult find_in_tables(const HttpHeaderField* const fie
 			// - always overwrite the current result, since íf multiple entries match the key,
 			// it is irrelevant which entry we use
 
-			result = (TableFindResult){ .type = TableFindResultTypeKeyFound,
-				                        .data = { .index = key_found.index } };
+			result = (TableFindResult){.type = TableFindResultTypeKeyFound,
+			                           .data = {.index = key_found.index}};
 		}
 		break;
 		VARIANT_CASE_END();
@@ -2099,16 +2104,15 @@ NODISCARD static TableFindResult find_in_tables(const HttpHeaderField* const fie
 		const HpackHeaderDynamicEntryResult dynamic_entry_res =
 		    hpack_dynamic_table_at(&(compress_state->dynamic_table_state.dynamic_table), i);
 
-		assert(dynamic_entry_res.ok);
+		ASSERT(dynamic_entry_res.ok);
 
 		const TableFindResultType matches_entry =
 		    table_entry_matches_dynamic(field, &dynamic_entry_res.entry);
 
 		switch(matches_entry) {
 			case TableFindResultTypeAllFound: {
-				return (
-				    TableFindResult){ .type = TableFindResultTypeAllFound,
-					                  .data = { .index = i + 1 + HPACK_STATIC_HEADER_TABLE_SIZE } };
+				return (TableFindResult){.type = TableFindResultTypeAllFound,
+				                         .data = {.index = i + 1 + HPACK_STATIC_HEADER_TABLE_SIZE}};
 			}
 			case TableFindResultTypeKeyFound: {
 				// - store the key found result, only if we don#t have another key found entry,
@@ -2118,10 +2122,9 @@ NODISCARD static TableFindResult find_in_tables(const HttpHeaderField* const fie
 				// since íf multiple entries match the key, it is irrelevant which entry we use
 
 				if(result.type == TableFindResultTypeNotFound) {
-					result =
-					    (TableFindResult){ .type = TableFindResultTypeKeyFound,
-						                   .data = { .index =
-						                                 i + 1 + HPACK_STATIC_HEADER_TABLE_SIZE } };
+					result = (TableFindResult){
+					    .type = TableFindResultTypeKeyFound,
+					    .data = {.index = i + 1 + HPACK_STATIC_HEADER_TABLE_SIZE}};
 				}
 				break;
 			}
@@ -2205,7 +2208,7 @@ encode_single_header_field_indexed_header_field(const size_t entry_table_idx) {
 	SizedBuffer buffer = allocate_sized_buffer(max_size);
 
 	if(buffer.data == NULL) {
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	uint8_t* data = (uint8_t*)buffer.data;
@@ -2215,27 +2218,27 @@ encode_single_header_field_indexed_header_field(const size_t entry_table_idx) {
 	// set the first bit
 	data[i] = 0x80; // NOLINT(readability-magic-numbers)
 
-	assert(entry_table_idx != 0);
+	ASSERT(entry_table_idx != 0);
 	int8_t result = encode_hpack_variable_integer(data + i, entry_table_idx,
 	                                              7); // NOLINT(readability-magic-numbers)
 
 	if(result < 1 || (size_t)result > MAX_HPACK_VARIABLE_INTEGER_SIZE) {
 		free_sized_buffer(buffer);
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
-	i += result;
+	i += (uint8_t)result;
 
 	if(i > buffer.size) {
 		// NOTE: too much data used
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
-	void* new_data = realloc(buffer.data, i);
+	GenericData new_data = realloc(buffer.data, i);
 
 	if(new_data == NULL) {
 		free_sized_buffer(buffer);
-		return (SizedBuffer){ .data = NULL, .size = 0 };
+		return (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	buffer.data = new_data;
@@ -2270,7 +2273,7 @@ NODISCARD static SizedBuffer encode_single_header_field_extended(
 			    table_find_result.data.index);
 		}
 		default: {
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 	}
 }
@@ -2279,7 +2282,7 @@ NODISCARD static SizedBuffer http2_hpack_compress_data_extended(
     const HttpHeaderFields header_fields, HpackCompressState* const compress_state,
     const Http2HpackHuffmanUsage huffman_usage, const Http2HpackTableAddType table_add_type,
     const bool use_all_tables) {
-	SizedBuffer result = { .data = NULL, .size = 0 };
+	SizedBuffer result = {.data = NULL, .size = 0};
 
 	//  This only uses "Literal Header Field Never Indexed", they take up some space, but are
 	//  easy to create, as they don't require any lookup in the static or dynamic table
@@ -2293,17 +2296,17 @@ NODISCARD static SizedBuffer http2_hpack_compress_data_extended(
 
 		if(single_header_result.data == NULL) {
 			free_sized_buffer(result);
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		const size_t old_size = result.size;
-		void* new_data = realloc(result.data, old_size + single_header_result.size);
+		GenericData new_data = realloc(result.data, old_size + single_header_result.size);
 
 		if(new_data == NULL) {
 			free_sized_buffer(single_header_result);
 			free_sized_buffer(result); // NOLINT(clang-analyzer-unix.Malloc)
 
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 
 		result.data = new_data;
@@ -2332,7 +2335,7 @@ NODISCARD SizedBuffer http2_hpack_compress_data(HpackCompressState* const compre
 			    options.type == Http2HpackCompressTypeAllTablesUsage);
 		}
 		default: {
-			return (SizedBuffer){ .data = NULL, .size = 0 };
+			return (SizedBuffer){.data = NULL, .size = 0};
 		}
 	}
 }

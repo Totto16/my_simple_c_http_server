@@ -181,8 +181,8 @@ static CompressionType get_best_compression_that_is_supported(void) {
 
 	// This are sorted by compression ratio, not by speed , but this may be inaccurate
 	CompressionType supported_compressions[COMPRESSIONS_SIZE] = {
-		CompressionTypeBr,      CompressionTypeZstd,     CompressionTypeGzip,
-		CompressionTypeDeflate, CompressionTypeCompress,
+	    CompressionTypeBr,      CompressionTypeZstd,     CompressionTypeGzip,
+	    CompressionTypeDeflate, CompressionTypeCompress,
 	};
 
 	for(size_t i = 0; i < COMPRESSIONS_SIZE; ++i) {
@@ -202,10 +202,15 @@ compare_function_entries(const CompressionEntry* // NOLINT(bugprone-easily-swapp
 
 	// note weight is between 0.0 and 1.0
 
+	// NOTE: here it is fine for us, to compare float values, as this is a strict equal!
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wfloat-equal"
+
 	if(entry1->weight != entry2->weight) {
 		return (int)((entry1->weight - entry2->weight) *
 		             10000.0F); // NOLINT(readability-magic-numbers)
 	}
+#pragma GCC diagnostic pop
 
 	return 0;
 }
@@ -213,8 +218,8 @@ compare_function_entries(const CompressionEntry* // NOLINT(bugprone-easily-swapp
 SendSettings get_send_settings(const RequestSettings request_settings) {
 
 	SendSettings result = {
-		.compression_to_use = CompressionTypeNone,
-		.protocol_data = request_settings.protocol_data,
+	    .compression_to_use = CompressionTypeNone,
+	    .protocol_data = request_settings.protocol_data,
 	};
 
 	CompressionEntries entries = request_settings.compression_settings.entries;
@@ -278,7 +283,7 @@ void free_http_header_fields(HttpHeaderFields* header_fields) {
 void add_http_header_field(HttpHeaderFields* const header_fields, const tstr key,
                            const tstr value) {
 
-	HttpHeaderField field = { .key = key, .value = value };
+	HttpHeaderField field = {.key = key, .value = value};
 
 	const TvecResult push_res = TVEC_PUSH(HttpHeaderField, header_fields, field);
 	OOM_ASSERT(push_res == TvecResultOk, "Vec push error");
@@ -286,7 +291,7 @@ void add_http_header_field(HttpHeaderFields* const header_fields, const tstr key
 
 void process_delimitered_header_value(const tstr_view value, const char* const delimiter,
                                       ProcessHeaderValue callback_function,
-                                      void* callback_argument) {
+                                      RTTIAnnotatedValue callback_argument) {
 
 	tstr_split_iter iter = tstr_split_init(value, delimiter);
 

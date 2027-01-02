@@ -11,20 +11,20 @@
 
 NODISCARD uint32_t get_random_byte(void) {
 #ifdef __APPLE__
-	srandom(time(NULL));
-	uint32_t random_bytes = random();
+	srandom((unsigned int)time(NULL));
+	uint32_t random_bytes = (uint32_t)random();
 #else
 	uint32_t random_bytes = 0;
-	ssize_t result = getrandom((uint8_t*)(&random_bytes), sizeof(uint32_t), 0);
+	const ssize_t result = getrandom((uint8_t*)(&random_bytes), sizeof(uint32_t), 0);
 	if(result != sizeof(uint32_t)) {
 		if(result < 0) {
 			LOG_MESSAGE(LogLevelWarn, "Get random failed: %s\n", strerror(errno));
 		}
 
-		unsigned int seed = time(NULL);
+		unsigned int seed = (unsigned int)time(NULL);
 
 		// use rand_r like normal rand:
-		random_bytes = rand_r(&seed);
+		random_bytes = (uint32_t)rand_r(&seed);
 	}
 #endif
 	return random_bytes;
@@ -32,9 +32,9 @@ NODISCARD uint32_t get_random_byte(void) {
 
 NODISCARD uint32_t get_random_byte_in_range(uint32_t min, uint32_t max) {
 
-	assert(min < max);
+	ASSERT(min < max);
 
-	uint32_t value = get_random_byte();
+	const uint32_t value = get_random_byte();
 
 	return (value % (max - min)) + min;
 }

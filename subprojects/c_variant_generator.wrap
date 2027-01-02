@@ -1,0 +1,9 @@
+[wrap-git]
+directory = c_variant_generator
+url = https://github.com/Totto16/c_variant_generator.git
+revision = 06a64093b2a2c3a30f571091ca8ead30d0f4e101
+depth = 1
+
+[provide]
+program_names = c_variant_generator
+

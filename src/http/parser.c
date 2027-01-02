@@ -95,7 +95,7 @@ NODISCARD static HttpRequestLineResult parse_http1_request_line(BufferedReader* 
 	    buffered_reader_get_until_delimiter(reader, HTTP_LINE_SEPERATORS);
 
 	if(read_result.type != BufferedReadResultTypeOk) {
-		return (HttpRequestLineResult){ .type = HttpRequestLineResultTypeError };
+		return (HttpRequestLineResult){.type = HttpRequestLineResultTypeError};
 	}
 
 	const tstr_view request_line = tstr_view_from_readonly_buffer(read_result.value.buffer);
@@ -111,23 +111,23 @@ NODISCARD static HttpRequestLineResult parse_http1_request_line(BufferedReader* 
 		bool success = tstr_split_next(&line_iter, &method);
 
 		if(!success) {
-			return (HttpRequestLineResult){ .type = HttpRequestLineResultTypeError };
+			return (HttpRequestLineResult){.type = HttpRequestLineResultTypeError};
 		}
 
 		success = tstr_split_next(&line_iter, &path);
 
 		if(!success) {
-			return (HttpRequestLineResult){ .type = HttpRequestLineResultTypeError };
+			return (HttpRequestLineResult){.type = HttpRequestLineResultTypeError};
 		}
 
 		success = tstr_split_next(&line_iter, &protocol_version);
 
 		if(!success) {
-			return (HttpRequestLineResult){ .type = HttpRequestLineResultTypeError };
+			return (HttpRequestLineResult){.type = HttpRequestLineResultTypeError};
 		}
 
 		if(!line_iter.finished) {
-			return (HttpRequestLineResult){ .type = HttpRequestLineResultTypeError };
+			return (HttpRequestLineResult){.type = HttpRequestLineResultTypeError};
 		}
 	}
 
@@ -137,7 +137,7 @@ NODISCARD static HttpRequestLineResult parse_http1_request_line(BufferedReader* 
 		LOG_MESSAGE(COMBINE_LOG_FLAGS(LogLevelWarn, LogPrintLocation),
 		            "Invalid uri in HTTP request: " TSTR_FMT "\n",
 		            TSTR_STATIC_FMT_ARGS(error.error));
-		return (HttpRequestLineResult){ .type = HttpRequestLineResultTypeUriError };
+		return (HttpRequestLineResult){.type = HttpRequestLineResultTypeUriError};
 	}
 
 	result.uri = parsed_request_uri_result_get_as_ok(uri_result).uri;
@@ -148,22 +148,22 @@ NODISCARD static HttpRequestLineResult parse_http1_request_line(BufferedReader* 
 
 	if(!success) {
 		free_parsed_request_uri(result.uri);
-		return (HttpRequestLineResult){ .type = HttpRequestLineResultTypeUnsupportedMethod };
+		return (HttpRequestLineResult){.type = HttpRequestLineResultTypeUnsupportedMethod};
 	}
 
 	result.protocol_data = (HttpProtocolData){
-		.version = get_protocol_version_from_string(protocol_version, &success),
-		.value = {},
+	    .version = get_protocol_version_from_string(protocol_version, &success),
+	    .value = {},
 	};
 
 	if(!success) {
 		free_parsed_request_uri(result.uri);
-		return (HttpRequestLineResult){ .type = HttpRequestLineResultTypeUnsupportedHttpVersion };
+		return (HttpRequestLineResult){.type = HttpRequestLineResultTypeUnsupportedHttpVersion};
 	}
 
 	return (HttpRequestLineResult){
-		.type = HttpRequestLineResultTypeOk,
-		.data = { .line = result },
+	    .type = HttpRequestLineResultTypeOk,
+	    .data = {.line = result},
 	};
 }
 
@@ -220,10 +220,10 @@ initialize_http_reader_from_connection(ConnectionDescriptor* const descriptor) {
 	ProtocolSelected protocol = get_selected_protocol(descriptor);
 
 	*reader = (HTTPReader){
-		.protocol = protocol,
-		.state = HTTPReaderStateEmpty,
-		.buffered_reader = buffered_reader,
-		.general_context = (HTTPGeneralContext){ .type = HTTPContextTypeV1 },
+	    .protocol = protocol,
+	    .state = HTTPReaderStateEmpty,
+	    .buffered_reader = buffered_reader,
+	    .general_context = (HTTPGeneralContext){.type = HTTPContextTypeV1},
 	};
 
 	return reader;
@@ -274,15 +274,15 @@ static CompressionValue parse_compression_value(const tstr_view compression_name
 
 	if(tstr_view_eq(compression_name, "*")) {
 		*ok_result = true;
-		return (CompressionValue){ .type = CompressionValueTypeAllEncodings, .data = {} };
+		return (CompressionValue){.type = CompressionValueTypeAllEncodings, .data = {}};
 	}
 
 	if(tstr_view_eq(compression_name, "identity")) {
 		*ok_result = true;
-		return (CompressionValue){ .type = CompressionValueTypeNoEncoding, .data = {} };
+		return (CompressionValue){.type = CompressionValueTypeNoEncoding, .data = {}};
 	}
 
-	CompressionValue result = { .type = CompressionValueTypeNormalEncoding, .data = {} };
+	CompressionValue result = {.type = CompressionValueTypeNormalEncoding, .data = {}};
 
 	CompressionType type = parse_compression_type(compression_name, ok_result);
 
@@ -366,7 +366,7 @@ NODISCARD static bool parse_compression_quality(const tstr_view compression_weig
 
 NODISCARD static HttpRequestProperties get_http_properties(const HttpRequest http_request) {
 
-	HttpRequestProperties http_properties = { .type = HTTPPropertyTypeInvalid };
+	HttpRequestProperties http_properties = {.type = HTTPPropertyTypeInvalid};
 
 	ParsedRequestURI uri = http_request.head.request_line.uri;
 	// TODO(Totto): require host either via this or via headers!!!!
@@ -430,7 +430,7 @@ NODISCARD static HttpRequestProperties get_http_properties(const HttpRequest htt
 
 NODISCARD CompressionSettings get_compression_settings(HttpHeaderFields header_fields) {
 
-	CompressionSettings compression_settings = { .entries = TVEC_EMPTY(CompressionEntry) };
+	CompressionSettings compression_settings = {.entries = TVEC_EMPTY(CompressionEntry)};
 
 	// see: https://datatracker.ietf.org/doc/html/rfc7231#section-5.3.4
 
@@ -477,7 +477,7 @@ NODISCARD CompressionSettings get_compression_settings(HttpHeaderFields header_f
 				compression_weight = sub_result.second;
 			}
 
-			CompressionEntry entry = { .value = {}, .weight = 1.0F };
+			CompressionEntry entry = {.value = {}, .weight = 1.0F};
 
 			if(compression_weight.len != 0) {
 
@@ -522,12 +522,12 @@ void free_request_settings(RequestSettings request_settings) {
 NODISCARD RequestSettings get_request_settings(const HttpRequest http_request) {
 
 	RequestSettings request_settings = {
-		.compression_settings =
-		    (CompressionSettings){
-		        .entries = TVEC_EMPTY(CompressionEntry),
-		    },
-		.protocol_data = http_request.head.request_line.protocol_data,
-		.http_properties = { .type = HTTPPropertyTypeInvalid },
+	    .compression_settings =
+	        (CompressionSettings){
+	            .entries = TVEC_EMPTY(CompressionEntry),
+	        },
+	    .protocol_data = http_request.head.request_line.protocol_data,
+	    .http_properties = {.type = HTTPPropertyTypeInvalid},
 	};
 
 	CompressionSettings compression_settings =
@@ -618,9 +618,11 @@ typedef enum C_23_NARROW_ENUM_TO(uint8_t) {
 	                                   ConnectionHeaderTypeHTTP2Settings
 } ConnectionHeaderType;
 
-static void process_connection_header(const tstr_view value, void* argument) {
+TRTTI_DEFINE_TYPE_AS_SUPPORTED(ConnectionHeaderType)
 
-	ConnectionHeaderType* state = (ConnectionHeaderType*)argument;
+static void process_connection_header(const tstr_view value, RTTIAnnotatedValue argument) {
+
+	ConnectionHeaderType* state = TRTTI_ANNOTATED_VALUE_CAST(ConnectionHeaderType, argument);
 
 	if(tstr_view_eq_ignore_case(value, TSTR_TSV("upgrade"))) {
 		*state = *state | ConnectionHeaderTypeUpgrade;
@@ -634,15 +636,15 @@ static void process_connection_header(const tstr_view value, void* argument) {
 NODISCARD static HttpAnalyzeHeadersResult http_analyze_headers(const HttpRequest http_request) {
 
 	HTTPAnalyzeHeaders analyze_result = {
-		.length = { .type = HTTPRequestLengthTypeNoBody },
-		.connection = { .type = HttpAnalyzeConnectionTypeNothingSpecial },
+	    .length = {.type = HTTPRequestLengthTypeNoBody},
+	    .connection = {.type = HttpAnalyzeConnectionTypeNothingSpecial},
 	};
 
 	// see: https://datatracker.ietf.org/doc/html/rfc7540#section-3.2
 	Http2UpgradeState h2state = {
-		.upgrade_h2c_present = false,
-		.connection_has_both_upgrade_and_h2_settings = false,
-		.settings_buffer = (SizedBuffer){ .data = NULL, .size = 0 },
+	    .upgrade_h2c_present = false,
+	    .connection_has_both_upgrade_and_h2_settings = false,
+	    .settings_buffer = (SizedBuffer){.data = NULL, .size = 0},
 	};
 
 #define FREE_AT_END() \
@@ -721,8 +723,11 @@ NODISCARD static HttpAnalyzeHeadersResult http_analyze_headers(const HttpRequest
 
 				ConnectionHeaderType state = ConnectionHeaderTypeNone;
 
+				RTTIAnnotatedValue state_value =
+				    TRTTI_ANNOTATED_VALUE_GET(ConnectionHeaderType, &state);
+
 				process_delimitered_header_value(tstr_as_view(&header.value), ",",
-				                                 process_connection_header, &state);
+				                                 process_connection_header, state_value);
 
 				if((state & ConnectionHeaderTypeNeededForH2C) == ConnectionHeaderTypeNeededForH2C) {
 					h2state.connection_has_both_upgrade_and_h2_settings = true;
@@ -759,12 +764,12 @@ NODISCARD static HttpAnalyzeHeadersResult http_analyze_headers(const HttpRequest
 		}
 
 		analyze_result.connection = (HttpAnalyzeConnection){
-			.type = HttpAnalyzeConnectionTypeUpgradeH2C,
-			.value = { .h2c = h2state.settings_buffer },
+		    .type = HttpAnalyzeConnectionTypeUpgradeH2C,
+		    .value = {.h2c = h2state.settings_buffer},
 		};
 		// this gets freed at the end, so as we transferred it to the analyze_result, set it to
 		// NULL
-		h2state.settings_buffer = (SizedBuffer){ .data = NULL, .size = 0 };
+		h2state.settings_buffer = (SizedBuffer){.data = NULL, .size = 0};
 	}
 
 	FREE_AT_END();
@@ -811,7 +816,7 @@ NODISCARD static HttpBodyReadResult get_http_body(HTTPReader* const reader,
 			    TSTR_STATIC_LIT("transfer encoding not yet implemented"));
 		}
 		case HTTPRequestLengthTypeNoBody: {
-			return new_http_body_read_result_ok((SizedBuffer){ .data = NULL, .size = 0 });
+			return new_http_body_read_result_ok((SizedBuffer){.data = NULL, .size = 0});
 		}
 		default: {
 			return new_http_body_read_result_error(TSTR_STATIC_LIT("invalid length type"));
@@ -837,10 +842,10 @@ process_http2_upgrade_request(const HTTPResultOk ok_res, HTTPReader* const reade
 			                      TSTR_LIT("upgrade"));
 		}
 
-		HTTPResponseToSend to_send = { .status = HttpStatusSwitchingProtocols,
-			                           .body = http_response_body_empty(),
-			                           .mime_type = tstr_null(),
-			                           .additional_headers = additional_headers };
+		HTTPResponseToSend to_send = {.status = HttpStatusSwitchingProtocols,
+		                              .body = http_response_body_empty(),
+		                              .mime_type = tstr_null(),
+		                              .additional_headers = additional_headers};
 
 		SendSettings send_settings = get_send_settings(ok_res.settings);
 
@@ -850,12 +855,12 @@ process_http2_upgrade_request(const HTTPResultOk ok_res, HTTPReader* const reade
 		    send_settings);
 
 		IF_GENERIC_RESULT_IS_ERROR_IGN(result) {
-			return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                        .value = { .error = (HttpRequestError){
-				                                       .is_advanced = true,
-				                                       .value = { .advanced = TSTR_STATIC_LIT(
-				                                                      "error in sending switching "
-				                                                      "protocls response") } } } };
+			return (HttpRequestResult){
+			    .type = HttpRequestResultTypeError,
+			    .value = {.error = (HttpRequestError){
+			                  .is_advanced = true,
+			                  .value = {.advanced = TSTR_STATIC_LIT("error in sending switching "
+			                                                        "protocls response")}}}};
 		}
 	}
 
@@ -873,12 +878,12 @@ NODISCARD static HttpRequestResult parse_http1_request(const HttpRequestLine req
                                                        const bool first_request) {
 
 	HttpRequest request = {
-		.head =
-		    (HttpRequestHead){
-		        .request_line = request_line,
-		        .header_fields = TVEC_EMPTY(HttpHeaderField),
-		    },
-		.body = (SizedBuffer){ .data = NULL, .size = 0 },
+	    .head =
+	        (HttpRequestHead){
+	            .request_line = request_line,
+	            .header_fields = TVEC_EMPTY(HttpHeaderField),
+	        },
+	    .body = (SizedBuffer){.data = NULL, .size = 0},
 	};
 
 	// parse headers
@@ -888,12 +893,11 @@ NODISCARD static HttpRequestResult parse_http1_request(const HttpRequestLine req
 		    buffered_reader_get_until_delimiter(reader->buffered_reader, HTTP_LINE_SEPERATORS);
 
 		if(read_result.type != BufferedReadResultTypeOk) {
-			return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                        .value = {
-				                            .error = (HttpRequestError){
-				                                .is_advanced = true,
-				                                .value = { .advanced = TSTR_STATIC_LIT(
-				                                               "Failed to parse headers") } } } };
+			return (HttpRequestResult){
+			    .type = HttpRequestResultTypeError,
+			    .value = {.error = (HttpRequestError){
+			                  .is_advanced = true,
+			                  .value = {.advanced = TSTR_STATIC_LIT("Failed to parse headers")}}}};
 		}
 
 		const tstr_view header_line = tstr_view_from_readonly_buffer(read_result.value.buffer);
@@ -908,20 +912,18 @@ NODISCARD static HttpRequestResult parse_http1_request(const HttpRequestLine req
 
 			if(!split_result.ok) {
 				return (HttpRequestResult){
-					.type = HttpRequestResultTypeError,
-					.value = { .error =
-					               (HttpRequestError){
-					                   .is_advanced = true,
-					                   .value = { .advanced = TSTR_STATIC_LIT(
-					                                  "Failed to parse header key") } } }
-				};
+				    .type = HttpRequestResultTypeError,
+				    .value = {
+				        .error = (HttpRequestError){
+				            .is_advanced = true,
+				            .value = {.advanced = TSTR_STATIC_LIT("Failed to parse header key")}}}};
 			}
 
 			const tstr_view header_key = split_result.first;
 			const tstr_view header_value = tstr_view_lstrip(split_result.second);
 
-			HttpHeaderField field = { .key = tstr_from_view(header_key),
-				                      .value = tstr_from_view(header_value) };
+			HttpHeaderField field = {.key = tstr_from_view(header_key),
+			                         .value = tstr_from_view(header_value)};
 
 			auto _ = TVEC_PUSH(HttpHeaderField, &(request.head.header_fields), field);
 			UNUSED(_);
@@ -948,10 +950,10 @@ NODISCARD static HttpRequestResult parse_http1_request(const HttpRequestLine req
 			}
 		}
 
-		return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-			                        .value = { .error = (HttpRequestError){
-			                                       .is_advanced = false,
-			                                       .value = { .enum_value = enum_value } } } };
+		return (HttpRequestResult){
+		    .type = HttpRequestResultTypeError,
+		    .value = {.error = (HttpRequestError){.is_advanced = false,
+		                                          .value = {.enum_value = enum_value}}}};
 	}
 
 	const HTTPAnalyzeHeaders analyze = http_analyze_headers_result_get_as_ok(analyze_result).result;
@@ -959,10 +961,10 @@ NODISCARD static HttpRequestResult parse_http1_request(const HttpRequestLine req
 	const HttpBodyReadResult body_result = get_http_body(reader, analyze);
 
 	IF_HTTP_BODY_READ_RESULT_IS_ERROR_CONST(body_result) {
-		return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-			                        .value = { .error = (HttpRequestError){
-			                                       .is_advanced = true,
-			                                       .value = { .advanced = error.error } } } };
+		return (HttpRequestResult){
+		    .type = HttpRequestResultTypeError,
+		    .value = {.error = (HttpRequestError){.is_advanced = true,
+		                                          .value = {.advanced = error.error}}}};
 	}
 
 	request.body = http_body_read_result_get_as_ok(body_result).body;
@@ -974,18 +976,15 @@ NODISCARD static HttpRequestResult parse_http1_request(const HttpRequestLine req
 	   request.body.size != 0) {
 
 		return (HttpRequestResult){
-			.type = HttpRequestResultTypeError,
-			.value = { .error =
-			               (HttpRequestError){
-			                   .is_advanced = false,
-			                   .value = { .enum_value =
-			                                  HttpRequestErrorTypeInvalidNonEmptyBody } } }
-		};
+		    .type = HttpRequestResultTypeError,
+		    .value = {.error = (HttpRequestError){
+		                  .is_advanced = false,
+		                  .value = {.enum_value = HttpRequestErrorTypeInvalidNonEmptyBody}}}};
 	}
 
 	const HTTPResultOk ok_result = (HTTPResultOk){
-		.request = request,
-		.settings = analyze.settings,
+	    .request = request,
+	    .settings = analyze.settings,
 	};
 
 	switch(analyze.connection.type) {
@@ -1004,13 +1003,13 @@ NODISCARD static HttpRequestResult parse_http1_request(const HttpRequestLine req
 		}
 		case HttpAnalyzeConnectionTypeUpgradeH2C: {
 			if(!first_request) {
-				return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-					                        .value = {
-					                            .error = (HttpRequestError){
-					                                .is_advanced = true,
-					                                .value = { .advanced = TSTR_STATIC_LIT(
-					                                               "only first http1 request can "
-					                                               "upgrade to http2") } } } };
+				return (HttpRequestResult){
+				    .type = HttpRequestResultTypeError,
+				    .value = {
+				        .error = (HttpRequestError){
+				            .is_advanced = true,
+				            .value = {.advanced = TSTR_STATIC_LIT("only first http1 request can "
+				                                                  "upgrade to http2")}}}};
 			}
 
 			return process_http2_upgrade_request(ok_result, reader, analyze.connection.value.h2c);
@@ -1021,19 +1020,17 @@ NODISCARD static HttpRequestResult parse_http1_request(const HttpRequestLine req
 		default: {
 			// not supported
 			return (HttpRequestResult){
-				.type = HttpRequestResultTypeError,
-				.value = { .error =
-				               (HttpRequestError){
-				                   .is_advanced = false,
-				                   .value = { .enum_value = HttpRequestErrorTypeNotSupported } } }
-			};
+			    .type = HttpRequestResultTypeError,
+			    .value = {.error = (HttpRequestError){
+			                  .is_advanced = false,
+			                  .value = {.enum_value = HttpRequestErrorTypeNotSupported}}}};
 		}
 	}
 
-	return (HttpRequestResult){ .type = HttpRequestResultTypeOk,
-		                        .value = {
-		                            .ok = ok_result,
-		                        } };
+	return (HttpRequestResult){.type = HttpRequestResultTypeOk,
+	                           .value = {
+	                               .ok = ok_result,
+	                           }};
 }
 
 NODISCARD static HttpRequestResult parse_first_http_request(HTTPReader* const reader) {
@@ -1049,43 +1046,34 @@ NODISCARD static HttpRequestResult parse_first_http_request(HTTPReader* const re
 
 		case HttpRequestLineResultTypeUnsupportedHttpVersion: {
 			return (HttpRequestResult){
-				.type = HttpRequestResultTypeError,
-				.value = { .error =
-				               (HttpRequestError){
-				                   .is_advanced = false,
-				                   .value = { .enum_value =
-				                                  HttpRequestErrorTypeInvalidHttpVersion } } }
-			};
+			    .type = HttpRequestResultTypeError,
+			    .value = {.error = (HttpRequestError){
+			                  .is_advanced = false,
+			                  .value = {.enum_value = HttpRequestErrorTypeInvalidHttpVersion}}}};
 		}
 		case HttpRequestLineResultTypeUnsupportedMethod: {
 			return (HttpRequestResult){
-				.type = HttpRequestResultTypeError,
-				.value = { .error =
-				               (HttpRequestError){
-				                   .is_advanced = false,
-				                   .value = { .enum_value =
-				                                  HttpRequestErrorTypeMethodNotSupported } } }
-			};
+			    .type = HttpRequestResultTypeError,
+			    .value = {.error = (HttpRequestError){
+			                  .is_advanced = false,
+			                  .value = {.enum_value = HttpRequestErrorTypeMethodNotSupported}}}};
 		}
 		case HttpRequestLineResultTypeUriError: {
 			return (HttpRequestResult){
-				.type = HttpRequestResultTypeError,
-				.value = { .error =
-				               (HttpRequestError){
-				                   .is_advanced = true,
-				                   .value = { .advanced = TSTR_STATIC_LIT(
-				                                  "failed to parse URi in request line") } } }
-			};
+			    .type = HttpRequestResultTypeError,
+			    .value = {.error = (HttpRequestError){
+			                  .is_advanced = true,
+			                  .value = {.advanced = TSTR_STATIC_LIT(
+			                                "failed to parse URi in request line")}}}};
 		}
 		case HttpRequestLineResultTypeError:
 		default: {
-			return (
-			    HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                    .value = {
-				                        .error = (HttpRequestError){
-				                            .is_advanced = true,
-				                            .value = { .advanced = TSTR_STATIC_LIT(
-				                                           "failed to parse request line") } } } };
+			return (HttpRequestResult){
+			    .type = HttpRequestResultTypeError,
+			    .value = {
+			        .error = (HttpRequestError){
+			            .is_advanced = true,
+			            .value = {.advanced = TSTR_STATIC_LIT("failed to parse request line")}}}};
 		}
 	}
 
@@ -1100,13 +1088,11 @@ NODISCARD static HttpRequestResult parse_first_http_request(HTTPReader* const re
 
 				if(request_line.protocol_data.version == HTTPProtocolVersion2) {
 					return (HttpRequestResult){
-						.type = HttpRequestResultTypeError,
-						.value = { .error =
-						               (HttpRequestError){
-						                   .is_advanced = false,
-						                   .value = { .enum_value =
-						                                  HttpRequestErrorTypeInvalidHttpVersion } } }
-					};
+					    .type = HttpRequestResultTypeError,
+					    .value = {
+					        .error = (HttpRequestError){
+					            .is_advanced = false,
+					            .value = {.enum_value = HttpRequestErrorTypeInvalidHttpVersion}}}};
 				}
 
 				break;
@@ -1121,13 +1107,11 @@ NODISCARD static HttpRequestResult parse_first_http_request(HTTPReader* const re
 
 				if(http2_preface_status != Http2PrefaceStatusOk) {
 					return (HttpRequestResult){
-						.type = HttpRequestResultTypeError,
-						.value = { .error =
-						               (HttpRequestError){
-						                   .is_advanced = false,
-						                   .value = { .enum_value =
-						                                  HttpRequestErrorTypeInvalidHttp2Preface } } }
-					};
+					    .type = HttpRequestResultTypeError,
+					    .value = {
+					        .error = (HttpRequestError){
+					            .is_advanced = false,
+					            .value = {.enum_value = HttpRequestErrorTypeInvalidHttp2Preface}}}};
 				}
 
 				reader->general_context.type = HTTPContextTypeV2;
@@ -1138,13 +1122,11 @@ NODISCARD static HttpRequestResult parse_first_http_request(HTTPReader* const re
 
 				IF_HTTP2_START_RESULT_IS_ERROR_IGN(start_result) {
 					return (HttpRequestResult){
-						.type = HttpRequestResultTypeError,
-						.value = { .error =
-						               (HttpRequestError){
-						                   .is_advanced = false,
-						                   .value = { .enum_value =
-						                                  HttpRequestErrorTypeInvalidHttp2Preface } } }
-					};
+					    .type = HttpRequestResultTypeError,
+					    .value = {
+					        .error = (HttpRequestError){
+					            .is_advanced = false,
+					            .value = {.enum_value = HttpRequestErrorTypeInvalidHttp2Preface}}}};
 				}
 
 				return parse_http2_request(&(reader->general_context.data.v2),
@@ -1166,13 +1148,11 @@ NODISCARD static HttpRequestResult parse_first_http_request(HTTPReader* const re
 
 			if(http2_preface_status != Http2PrefaceStatusOk) {
 				return (HttpRequestResult){
-					.type = HttpRequestResultTypeError,
-					.value = { .error =
-					               (HttpRequestError){
-					                   .is_advanced = false,
-					                   .value = { .enum_value =
-					                                  HttpRequestErrorTypeInvalidHttp2Preface } } }
-				};
+				    .type = HttpRequestResultTypeError,
+				    .value = {
+				        .error = (HttpRequestError){
+				            .is_advanced = false,
+				            .value = {.enum_value = HttpRequestErrorTypeInvalidHttp2Preface}}}};
 			}
 
 			reader->general_context.type = HTTPContextTypeV2;
@@ -1183,10 +1163,9 @@ NODISCARD static HttpRequestResult parse_first_http_request(HTTPReader* const re
 
 			IF_HTTP2_START_RESULT_IS_ERROR_CONST(start_result) {
 				return (HttpRequestResult){
-					.type = HttpRequestResultTypeError,
-					.value = { .error = (HttpRequestError){ .is_advanced = true,
-					                                        .value = { .advanced = error.error } } }
-				};
+				    .type = HttpRequestResultTypeError,
+				    .value = {.error = (HttpRequestError){.is_advanced = true,
+				                                          .value = {.advanced = error.error}}}};
 			}
 
 			return parse_http2_request(&(reader->general_context.data.v2), reader->buffered_reader);
@@ -1195,13 +1174,10 @@ NODISCARD static HttpRequestResult parse_first_http_request(HTTPReader* const re
 		if(request_line.method == HTTPRequestMethodPRI) {
 			// this makes no sense here, as this can be only used with an http2 preface
 			return (HttpRequestResult){
-				.type = HttpRequestResultTypeError,
-				.value = { .error =
-				               (HttpRequestError){
-				                   .is_advanced = false,
-				                   .value = { .enum_value =
-				                                  HttpRequestErrorTypeInvalidHttp2Preface } } }
-			};
+			    .type = HttpRequestResultTypeError,
+			    .value = {.error = (HttpRequestError){
+			                  .is_advanced = false,
+			                  .value = {.enum_value = HttpRequestErrorTypeInvalidHttp2Preface}}}};
 		}
 
 		{ // check path compatibilities
@@ -1209,52 +1185,48 @@ NODISCARD static HttpRequestResult parse_first_http_request(HTTPReader* const re
 				if(request_line.method != HTTPRequestMethodOptions) {
 
 					return (HttpRequestResult){
-						.type = HttpRequestResultTypeError,
-						.value = { .error =
-						               (HttpRequestError){
-						                   .is_advanced = true,
-						                   .value = { .advanced = TSTR_STATIC_LIT(
-						                                  "Invalid path in combination "
-						                                  "with method: path '*' is only "
-						                                  "supported with OPTIONS") } } }
-					};
+					    .type = HttpRequestResultTypeError,
+					    .value = {.error = (HttpRequestError){
+					                  .is_advanced = true,
+					                  .value = {.advanced =
+					                                TSTR_STATIC_LIT("Invalid path in combination "
+					                                                "with method: path '*' is only "
+					                                                "supported with OPTIONS")}}}};
 				}
 
 				// TODO(Totto): implement further, search for todo_options
-				return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-					                        .value = { .error = (HttpRequestError){
-					                                       .is_advanced = true,
-					                                       .value = { .advanced = TSTR_STATIC_LIT(
-					                                                      "not implemented for "
-					                                                      "method OPTIONS: "
-					                                                      "asterisk or normal "
-					                                                      "request") } } } };
+				return (HttpRequestResult){
+				    .type = HttpRequestResultTypeError,
+				    .value = {.error = (HttpRequestError){
+				                  .is_advanced = true,
+				                  .value = {.advanced = TSTR_STATIC_LIT("not implemented for "
+				                                                        "method OPTIONS: "
+				                                                        "asterisk or normal "
+				                                                        "request")}}}};
 			}
 
 			if(request_line.uri.type == ParsedURITypeAuthority) {
 				if(request_line.method != HTTPRequestMethodConnect) {
 
 					return (HttpRequestResult){
-						.type = HttpRequestResultTypeError,
-						.value = { .error =
-						               (HttpRequestError){
-						                   .is_advanced = true,
-						                   .value = { .advanced = TSTR_STATIC_LIT(
-						                                  "Invalid path in combination "
-						                                  "with method: path '*' is only "
-						                                  "supported with OPTIONS") } } }
-					};
+					    .type = HttpRequestResultTypeError,
+					    .value = {.error = (HttpRequestError){
+					                  .is_advanced = true,
+					                  .value = {.advanced =
+					                                TSTR_STATIC_LIT("Invalid path in combination "
+					                                                "with method: path '*' is only "
+					                                                "supported with OPTIONS")}}}};
 				}
 
 				// TODO(Totto): implement further, search for todo_options
 				return (HttpRequestResult){
-					.type = HttpRequestResultTypeError,
-					.value = { .error = (HttpRequestError){ .is_advanced = true,
-					                                        .value = { .advanced = TSTR_STATIC_LIT(
-					                                                       "not implemented for "
-					                                                       "method CONNECT: "
-					                                                       "authority or normal "
-					                                                       "request") } } }
+				    .type = HttpRequestResultTypeError,
+				    .value = {.error = (HttpRequestError){.is_advanced = true,
+				                                          .value = {.advanced = TSTR_STATIC_LIT(
+				                                                        "not implemented for "
+				                                                        "method CONNECT: "
+				                                                        "authority or normal "
+				                                                        "request")}}}
 
 				};
 			}
@@ -1291,12 +1263,10 @@ NODISCARD static HttpRequestResult parse_first_http_request(HTTPReader* const re
 			// if we are not in a keepalive situation, any presence of a body is an error
 			reader->state = HTTPReaderStateError;
 			return (HttpRequestResult){
-				.type = HttpRequestResultTypeError,
-				.value = { .error =
-				               (HttpRequestError){
-				                   .is_advanced = false,
-				                   .value = { .enum_value = HttpRequestErrorTypeLengthRequired } } }
-			};
+			    .type = HttpRequestResultTypeError,
+			    .value = {.error = (HttpRequestError){
+			                  .is_advanced = false,
+			                  .value = {.enum_value = HttpRequestErrorTypeLengthRequired}}}};
 		}
 	}
 
@@ -1309,21 +1279,21 @@ NODISCARD static HttpRequestResult parse_next_http_request(HTTPReader* const rea
 		return parse_http2_request(&(reader->general_context.data.v2), reader->buffered_reader);
 	}
 
-	return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-		                        .value = { .error = (HttpRequestError){
-		                                       .is_advanced = true,
-		                                       .value = { .advanced = TSTR_STATIC_LIT(
-		                                                      "Not yet supported") } } } };
+	return (HttpRequestResult){
+	    .type = HttpRequestResultTypeError,
+	    .value = {
+	        .error = (HttpRequestError){
+	            .is_advanced = true, .value = {.advanced = TSTR_STATIC_LIT("Not yet supported")}}}};
 }
 
 HttpRequestResult get_http_request(HTTPReader* const reader) {
 
 	if(!reader) {
-		return (HttpRequestResult){ .type = HttpRequestResultTypeError,
-			                        .value = { .error = (HttpRequestError){
-			                                       .is_advanced = true,
-			                                       .value = { .advanced = TSTR_STATIC_LIT(
-			                                                      "HTTP reader was null") } } } };
+		return (HttpRequestResult){
+		    .type = HttpRequestResultTypeError,
+		    .value = {.error = (HttpRequestError){
+		                  .is_advanced = true,
+		                  .value = {.advanced = TSTR_STATIC_LIT("HTTP reader was null")}}}};
 	}
 
 	switch(reader->state) {
@@ -1336,15 +1306,13 @@ HttpRequestResult get_http_request(HTTPReader* const reader) {
 		case HTTPReaderStateReading: {
 			if(reader->general_context.type == HTTPContextTypeV1) {
 				return (HttpRequestResult){
-					.type = HttpRequestResultTypeError,
-					.value = { .error =
-					               (HttpRequestError){
-					                   .is_advanced = true,
-					                   .value = { .advanced = TSTR_STATIC_LIT(
-					                                  "HTTP reader tried to read more than "
-					                                  "one request on a non compatible "
-					                                  "connection") } } }
-				};
+				    .type = HttpRequestResultTypeError,
+				    .value = {.error = (HttpRequestError){
+				                  .is_advanced = true,
+				                  .value = {.advanced = TSTR_STATIC_LIT(
+				                                "HTTP reader tried to read more than "
+				                                "one request on a non compatible "
+				                                "connection")}}}};
 			}
 
 			// this clear the buffer until the current cursor, everything we references from
@@ -1357,13 +1325,12 @@ HttpRequestResult get_http_request(HTTPReader* const reader) {
 		case HTTPReaderStateEnd:
 		case HTTPReaderStateError:
 		default: {
-			return (
-			    HttpRequestResult){ .type = HttpRequestResultTypeError,
-				                    .value = {
-				                        .error = (HttpRequestError){
-				                            .is_advanced = true,
-				                            .value = { .advanced = TSTR_STATIC_LIT(
-				                                           "HTTP reader state was invalid") } } } };
+			return (HttpRequestResult){
+			    .type = HttpRequestResultTypeError,
+			    .value = {
+			        .error = (HttpRequestError){
+			            .is_advanced = true,
+			            .value = {.advanced = TSTR_STATIC_LIT("HTTP reader state was invalid")}}}};
 		}
 	}
 }

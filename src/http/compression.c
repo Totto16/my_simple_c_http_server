@@ -15,7 +15,14 @@
 #endif
 #ifdef _SIMPLE_SERVER_COMPRESSION_SUPPORT_COMPRESS
 	#include <buffer.h>
+
+	#pragma GCC diagnostic push
+	#pragma GCC diagnostic ignored "-Wsign-conversion"
+
 	#include <compressor/main.h>
+
+	#pragma GCC diagnostic pop
+
 #endif
 
 bool is_compression_supported(CompressionType format) {
@@ -117,21 +124,21 @@ compress_buffer_with_zlib_impl(SizedBuffer buffer,
 
 	const size_t chunk_size = 1UL << max_window_bits;
 
-	void* start_chunk = malloc(chunk_size);
+	GenericData start_chunk = malloc(chunk_size);
 	if(!start_chunk) {
 		return SIZED_BUFFER_ERROR;
 	}
 
-	SizedBuffer result_buffer = { .data = start_chunk, .size = 0 };
+	SizedBuffer result_buffer = {.data = start_chunk, .size = 0};
 
 	z_stream zstream = {};
 	zstream.zalloc = Z_NULL;
 	zstream.zfree = Z_NULL;
 	zstream.opaque = Z_NULL;
 
-	zstream.avail_in = buffer.size;
+	zstream.avail_in = (uInt)buffer.size;
 	zstream.next_in = (Bytef*)buffer.data;
-	zstream.avail_out = chunk_size;
+	zstream.avail_out = (uInt)chunk_size;
 	zstream.next_out = (Bytef*)result_buffer.data;
 
 	int result = deflateInit2(&zstream, Z_DEFAULT_COMPRESSION, Z_DEFLATED, window_bits,
@@ -164,10 +171,10 @@ compress_buffer_with_zlib_impl(SizedBuffer buffer,
 
 		if((deflate_result == Z_BUF_ERROR || deflate_result == Z_OK) && zstream.avail_out == 0) {
 
-			void* new_chunk = realloc(result_buffer.data, result_buffer.size + chunk_size);
+			GenericData new_chunk = realloc(result_buffer.data, result_buffer.size + chunk_size);
 			result_buffer.data = new_chunk;
 
-			zstream.avail_out = chunk_size;
+			zstream.avail_out = (uInt)chunk_size;
 			zstream.next_out = (Bytef*)new_chunk + result_buffer.size;
 			continue;
 		}
@@ -184,7 +191,7 @@ compress_buffer_with_zlib_impl(SizedBuffer buffer,
 		return SIZED_BUFFER_ERROR;
 	}
 
-	assert(result_buffer.size == zstream.total_out);
+	ASSERT(result_buffer.size == zstream.total_out);
 
 	int deflate_end_result = deflateEnd(&zstream);
 
@@ -249,21 +256,21 @@ decompress_buffer_with_zlib_impl(SizedBuffer buffer,
 
 	const size_t chunk_size = 1UL << max_window_bits;
 
-	void* start_chunk = malloc(chunk_size);
+	GenericData start_chunk = malloc(chunk_size);
 	if(!start_chunk) {
 		return SIZED_BUFFER_ERROR;
 	}
 
-	SizedBuffer result_buffer = { .data = start_chunk, .size = 0 };
+	SizedBuffer result_buffer = {.data = start_chunk, .size = 0};
 
 	z_stream zstream = {};
 	zstream.zalloc = Z_NULL;
 	zstream.zfree = Z_NULL;
 	zstream.opaque = Z_NULL;
 
-	zstream.avail_in = buffer.size;
+	zstream.avail_in = (uInt)buffer.size;
 	zstream.next_in = (Bytef*)buffer.data;
-	zstream.avail_out = chunk_size;
+	zstream.avail_out = (uInt)chunk_size;
 	zstream.next_out = (Bytef*)result_buffer.data;
 
 	int result = inflateInit2(&zstream, window_bits);
@@ -291,14 +298,14 @@ decompress_buffer_with_zlib_impl(SizedBuffer buffer,
 				break;
 			}
 
-			void* new_chunk = realloc(result_buffer.data, result_buffer.size + chunk_size);
+			GenericData new_chunk = realloc(result_buffer.data, result_buffer.size + chunk_size);
 			if(!new_chunk) {
 				free_sized_buffer(result_buffer);
 				return SIZED_BUFFER_ERROR;
 			}
 			result_buffer.data = new_chunk;
 
-			zstream.avail_out = chunk_size;
+			zstream.avail_out = (uInt)chunk_size;
 			zstream.next_out = (Bytef*)new_chunk + result_buffer.size;
 			continue;
 		}
@@ -315,7 +322,7 @@ decompress_buffer_with_zlib_impl(SizedBuffer buffer,
 		return SIZED_BUFFER_ERROR;
 	}
 
-	assert(result_buffer.size == zstream.total_out);
+	ASSERT(result_buffer.size == zstream.total_out);
 
 	int inflate_end_result = inflateEnd(&zstream);
 
@@ -382,13 +389,13 @@ static SizedBuffer compress_buffer_with_br(SizedBuffer buffer) {
 
 	const size_t chunk_size = (1 << BROTLI_WINDOW_SIZE) - 16;
 
-	void* start_chunk = malloc(chunk_size);
+	GenericData start_chunk = malloc(chunk_size);
 	if(!start_chunk) {
 		BrotliEncoderDestroyInstance(state);
 		return SIZED_BUFFER_ERROR;
 	}
 
-	SizedBuffer result_buffer = { .data = start_chunk, .size = 0 };
+	SizedBuffer result_buffer = {.data = start_chunk, .size = 0};
 
 	size_t available_in = buffer.size;
 
@@ -420,7 +427,7 @@ static SizedBuffer compress_buffer_with_br(SizedBuffer buffer) {
 		result_buffer.size += (available_out_before - available_out);
 
 		if(available_out == 0) {
-			void* new_chunk = realloc(result_buffer.data, result_buffer.size + chunk_size);
+			GenericData new_chunk = realloc(result_buffer.data, result_buffer.size + chunk_size);
 			result_buffer.data = new_chunk;
 
 			available_out += chunk_size;
@@ -466,19 +473,19 @@ static SizedBuffer compress_buffer_with_zstd(SizedBuffer buffer) {
 		return SIZED_BUFFER_ERROR;
 	}
 
-	ZSTD_inBuffer input_buffer = { .src = buffer.data, .size = buffer.size, .pos = 0 };
+	ZSTD_inBuffer input_buffer = {.src = buffer.data, .size = buffer.size, .pos = 0};
 
 	const size_t chunk_size = (1 << ZSTD_CHUNK_SIZE);
 
-	void* start_chunk = malloc(chunk_size);
+	GenericData start_chunk = malloc(chunk_size);
 	if(!start_chunk) {
 		ZSTD_freeCStream(stream);
 		return SIZED_BUFFER_ERROR;
 	}
 
-	SizedBuffer result_buffer = { .data = start_chunk, .size = 0 };
+	SizedBuffer result_buffer = {.data = start_chunk, .size = 0};
 
-	ZSTD_outBuffer out_buffer = { .dst = result_buffer.data, .size = chunk_size, .pos = 0 };
+	ZSTD_outBuffer out_buffer = {.dst = result_buffer.data, .size = chunk_size, .pos = 0};
 
 	while(true) {
 		ZSTD_EndDirective operation =
@@ -498,7 +505,7 @@ static SizedBuffer compress_buffer_with_zstd(SizedBuffer buffer) {
 		result_buffer.size = out_buffer.pos;
 
 		if(out_buffer.size == out_buffer.pos) {
-			void* new_chunk = realloc(result_buffer.data, result_buffer.size + chunk_size);
+			GenericData new_chunk = realloc(result_buffer.data, result_buffer.size + chunk_size);
 			result_buffer.data = new_chunk;
 
 			out_buffer.size += chunk_size;
@@ -545,13 +552,13 @@ static SizedBuffer compress_buffer_with_compress(SizedBuffer buffer) {
 	lzws_compressor_state_t* compressor_state_ptr = NULL;
 
 	// this needs to be like this for it to work!
-	const lzws_compressor_options_t options = { .without_magic_header = false,
-		                                        .max_code_bit_length =
-		                                            LZWS_BIGGEST_MAX_CODE_BIT_LENGTH,
-		                                        .block_mode = true,
-		                                        .msb = false,
-		                                        .unaligned_bit_groups = false,
-		                                        .quiet = COMPRESS_QUIET };
+	const lzws_compressor_options_t options = {.without_magic_header = false,
+	                                           .max_code_bit_length =
+	                                               LZWS_BIGGEST_MAX_CODE_BIT_LENGTH,
+	                                           .block_mode = true,
+	                                           .msb = false,
+	                                           .unaligned_bit_groups = false,
+	                                           .quiet = COMPRESS_QUIET};
 
 	lzws_result_t result = lzws_compressor_get_initial_state(&compressor_state_ptr, &options);
 	if(result != 0) {
@@ -564,7 +571,7 @@ static SizedBuffer compress_buffer_with_compress(SizedBuffer buffer) {
 
 	size_t chunk_size = 1 << COMPRESS_WINDOWS_SIZE;
 
-	SizedBuffer compressor_buffer = { .data = NULL, .size = chunk_size };
+	SizedBuffer compressor_buffer = {.data = NULL, .size = chunk_size};
 
 	result = lzws_create_destination_buffer_for_compressor((lzws_byte_t**)&compressor_buffer.data,
 	                                                       &compressor_buffer.size, COMPRESS_QUIET);
@@ -589,7 +596,7 @@ static SizedBuffer compress_buffer_with_compress(SizedBuffer buffer) {
 		if(result == LZWS_COMPRESSOR_NEEDS_MORE_DESTINATION) {
 			size_t current_size = compressor_buffer.size - remaining_compressor_buffer.size;
 
-			void* new_chunk = realloc(compressor_buffer.data, current_size + chunk_size);
+			GenericData new_chunk = realloc(compressor_buffer.data, current_size + chunk_size);
 			compressor_buffer.data = new_chunk;
 			compressor_buffer.size = current_size + chunk_size;
 
@@ -630,9 +637,8 @@ static SizedBuffer compress_buffer_with_compress(SizedBuffer buffer) {
 
 	lzws_compressor_free_state(compressor_state_ptr);
 
-	SizedBuffer result_buffer = { .data = compressor_buffer.data,
-		                          .size =
-		                              compressor_buffer.size - remaining_compressor_buffer.size };
+	SizedBuffer result_buffer = {.data = compressor_buffer.data,
+	                             .size = compressor_buffer.size - remaining_compressor_buffer.size};
 
 	return result_buffer;
 

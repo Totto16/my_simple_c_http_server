@@ -18,14 +18,14 @@ static_assert(sizeof(time_t) == sizeof(uint64_t));
 static_assert(sizeof(typeof(((struct timespec*)0)->tv_nsec)) == sizeof(NanoTime));
 
 NODISCARD Time time_from_struct(UnderlyingTimeValue value) {
-	return (Time){ ._impl_value = value };
+	return (Time){._impl_value = value};
 }
 
 NODISCARD Time time_from_details(time_t seconds, NanoTime nanocseconds) {
-	return (Time){ ._impl_value = {
-		               .tv_sec = seconds,
-		               .tv_nsec = nanocseconds,
-		           } };
+	return (Time){._impl_value = {
+	                  .tv_sec = seconds,
+	                  .tv_nsec = nanocseconds,
+	              }};
 }
 
 NODISCARD Time empty_time(void) {
@@ -81,9 +81,9 @@ bool get_current_time(Time* time) {
 }
 
 uint64_t get_time_in_seconds(Time time) {
-	assert(valid_time(time) && "Valid time");
+	ASSERT(valid_time(time) && "Valid time");
 
-	return time._impl_value.tv_sec;
+	return (uint64_t)time._impl_value.tv_sec;
 }
 
 #define NS_TO_US(x) ((x) / S_TO_MS_RATE)
@@ -91,27 +91,27 @@ uint64_t get_time_in_seconds(Time time) {
 #define NS_TO_S(x, TYPE) ((x) / S_TO_NS_RATE)
 
 uint64_t get_time_in_milli_seconds(Time time) {
-	assert(valid_time(time) && "Valid time");
+	ASSERT(valid_time(time) && "Valid time");
 
-	uint64_t result = S_TO_MS(time._impl_value.tv_sec);
+	uint64_t result = (uint64_t)(S_TO_MS(time._impl_value.tv_sec));
 
-	result += NS_TO_MS(time._impl_value.tv_nsec, time_t);
+	result += (uint64_t)(NS_TO_MS(time._impl_value.tv_nsec, time_t));
 
 	return result;
 }
 
 uint64_t get_time_in_nano_seconds(Time time) {
-	assert(valid_time(time) && "Valid time");
+	ASSERT(valid_time(time) && "Valid time");
 
-	uint64_t result = S_TO_NS(time._impl_value.tv_sec, time_t);
+	uint64_t result = (uint64_t)(S_TO_NS(time._impl_value.tv_sec, time_t));
 
-	result += time._impl_value.tv_nsec;
+	result += (uint64_t)time._impl_value.tv_nsec;
 
 	return result;
 }
 
 double get_time_in_seconds_exact(Time time) {
-	assert(valid_time(time) && "Valid time");
+	ASSERT(valid_time(time) && "Valid time");
 
 	double result = (double)time._impl_value.tv_sec;
 
@@ -121,7 +121,7 @@ double get_time_in_seconds_exact(Time time) {
 }
 
 double get_time_in_milli_seconds_exact(Time time) {
-	assert(valid_time(time) && "Valid time");
+	ASSERT(valid_time(time) && "Valid time");
 
 	double result = (double)time._impl_value.tv_sec;
 
@@ -138,13 +138,13 @@ typedef struct {
 // same as: time1 - time2;
 static TimeDiff impl_time_diff(Time time1, Time time2) {
 
-	assert(valid_time(time1) && "Valid time1");
-	assert(valid_time(time2) && "Valid time2");
+	ASSERT(valid_time(time1) && "Valid time1");
+	ASSERT(valid_time(time2) && "Valid time2");
 
 	uint64_t time1_ns = get_time_in_nano_seconds(time1);
 	uint64_t time2_ns = get_time_in_nano_seconds(time2);
 
-	TimeDiff result = { .diff = empty_time(), .neg = false };
+	TimeDiff result = {.diff = empty_time(), .neg = false};
 
 	if(time2_ns > time1_ns) {
 		result.neg = true;
@@ -158,7 +158,8 @@ static TimeDiff impl_time_diff(Time time1, Time time2) {
 	const time_t diff_s_part = (time_t)(diff_ns / ((uint64_t)(S_TO_NS_RATE)));
 
 	result.diff._impl_value.tv_sec = diff_s_part;
-	result.diff._impl_value.tv_nsec = (long)(diff_ns - (diff_s_part * ((time_t)(S_TO_NS_RATE))));
+	result.diff._impl_value.tv_nsec =
+	    (long)(diff_ns - (uint64_t)(diff_s_part * ((time_t)(S_TO_NS_RATE))));
 
 	return result;
 }
@@ -182,8 +183,8 @@ typedef struct {
 
 static GlobalClockData g_clock_data = // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
     {
-	    .http_locale = (locale_t)0,
-    };
+        .http_locale = (locale_t)0,
+};
 
 static void initialize_http_locale(void) {
 	locale_t c_locale = newlocale(LC_TIME_MASK, "C", (locale_t)0);

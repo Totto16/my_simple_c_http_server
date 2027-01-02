@@ -1,0 +1,8 @@
+[wrap-git]
+directory = tjson
+url = https://github.com/Totto16/tjson.git
+revision = 2f4f107815c04d5084270f4b1a44728c817d4fb3
+depth = 1
+
+[provide]
+dependency_names = tjson

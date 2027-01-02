@@ -1,7 +1,7 @@
 
 #include "./uri.h"
 
-#include "utils/string_builder.h"
+#include <tstr_builder.h>
 
 TMAP_IMPLEMENT_MAP_TYPE(tstr, TSTR_KEYNAME, ParsedSearchPathValue, ParsedSearchPathHashMap)
 
@@ -10,9 +10,11 @@ NODISCARD ParsedURLPath parse_url_path(const tstr_view path) {
 
 	const tstr_split_result search_path_res = tstr_split(path, "?");
 
-	ParsedURLPath result = { .search_path = {
-		                         .hash_map = TMAP_EMPTY(ParsedSearchPathHashMap),
-		                     } ,.fragment = tstr_null()};
+	ParsedURLPath result = {.search_path =
+	                            {
+	                                .hash_map = TMAP_EMPTY(ParsedSearchPathHashMap),
+	                            },
+	                        .fragment = tstr_null()};
 
 	tstr_view search_path;
 	tstr_view path_view;
@@ -81,7 +83,7 @@ NODISCARD ParsedURLPath parse_url_path(const tstr_view path) {
 			value = value_res.second;
 		}
 
-		const ParsedSearchPathValue value_entry = { .val = tstr_from_view(value) };
+		const ParsedSearchPathValue value_entry = {.val = tstr_from_view(value)};
 
 		const TmapInsertResult insert_result =
 		    TMAP_INSERT(ParsedSearchPathHashMap, &(result.search_path.hash_map),
@@ -112,7 +114,7 @@ NODISCARD ParsedURLPath parse_url_path(const tstr_view path) {
 
 NODISCARD static URIUserInfo parse_user_info(const tstr_view userinfo) {
 
-	URIUserInfo result = { .username = tstr_null(), .password = tstr_null() };
+	URIUserInfo result = {.username = tstr_null(), .password = tstr_null()};
 
 	const tstr_split_result password_res = tstr_split(userinfo, ":");
 
@@ -144,14 +146,14 @@ NODISCARD static AuthoritySplit find_authority_split(const tstr_view str) {
 
 		if(val == '/' || val == '?' || val == '#') {
 			// NOTE: the current char is not excluded, as it belong to the after part
-			const tstr_view authority = { .data = str.data, .len = i };
-			const tstr_view after = { .data = str.data + i, .len = str.len - i };
+			const tstr_view authority = {.data = str.data, .len = i};
+			const tstr_view after = {.data = str.data + i, .len = str.len - i};
 
-			return (AuthoritySplit){ .authority = authority, .after = after };
+			return (AuthoritySplit){.authority = authority, .after = after};
 		}
 	}
 
-	return (AuthoritySplit){ .authority = str, .after = TSTR_EMPTY_VIEW };
+	return (AuthoritySplit){.authority = str, .after = TSTR_EMPTY_VIEW};
 }
 
 NODISCARD static uint16_t parse_u16(const tstr_view to_parse, OUT_PARAM(bool) success) {
@@ -182,10 +184,10 @@ NODISCARD AuthorityResult parse_authority(const tstr_view str) {
 
 	// see: https://datatracker.ietf.org/doc/html/rfc3986#section-3.2
 
-	ParsedAuthority authority = { .user_info = (URIUserInfo){ .username = tstr_null(),
-		                                                      .password = tstr_null() },
-		                          .host = tstr_null(),
-		                          .port = 0 };
+	ParsedAuthority authority = {
+	    .user_info = (URIUserInfo){.username = tstr_null(), .password = tstr_null()},
+	    .host = tstr_null(),
+	    .port = 0};
 
 	tstr_view current_view = str;
 
@@ -212,7 +214,7 @@ NODISCARD AuthorityResult parse_authority(const tstr_view str) {
 
 		if(!success && port == 0) {
 			tstr_free(&authority.host);
-			return (AuthorityResult){ .ok = false };
+			return (AuthorityResult){.ok = false};
 		}
 
 		authority.port = port;
@@ -226,7 +228,7 @@ NODISCARD AuthorityResult parse_authority(const tstr_view str) {
 		authority_after = authority_split.after;
 	}
 
-	return (AuthorityResult){ .ok = true, .authority = authority, .after = authority_after };
+	return (AuthorityResult){.ok = true, .authority = authority, .after = authority_after};
 }
 
 #define SCHEME_SEPERATOR "://"
@@ -288,9 +290,12 @@ NODISCARD static ParsedRequestUriResult parse_uri_or_authority(const tstr_view p
 	if(after_authority.len == 0) {
 		// the path is empty
 
-		ParsedURLPath parsed_path =  {.path=TSTR_LIT("/"), .search_path= {
-		                         .hash_map = TMAP_INIT(ParsedSearchPathHashMap),
-		                     },.fragment = tstr_null()};
+		ParsedURLPath parsed_path = {.path = TSTR_LIT("/"),
+		                             .search_path =
+		                                 {
+		                                     .hash_map = TMAP_INIT(ParsedSearchPathHashMap),
+		                                 },
+		                             .fragment = tstr_null()};
 
 		uri.path = parsed_path;
 	} else {
@@ -313,9 +318,12 @@ NODISCARD ParsedRequestUriResult parse_request_uri(const tstr_view path) {
 
 	if(path.len == 0) {
 		result.type = ParsedURITypeAbsPath;
-		result.data.path = (ParsedURLPath){.path=TSTR_LIT("/"), .search_path= {
-		                         .hash_map = TMAP_INIT(ParsedSearchPathHashMap),
-		                     },.fragment = tstr_null()};
+		result.data.path = (ParsedURLPath){.path = TSTR_LIT("/"),
+		                                   .search_path =
+		                                       {
+		                                           .hash_map = TMAP_INIT(ParsedSearchPathHashMap),
+		                                       },
+		                                   .fragment = tstr_null()};
 
 		return new_parsed_request_uri_result_ok(result);
 	}
@@ -435,9 +443,7 @@ NODISCARD tstr get_parsed_url_as_string(ParsedURLPath path) {
 		}
 	}
 
-	SizedBuffer result = string_builder_release_into_sized_buffer(&string_builder);
-
-	return tstr_own(result.data, result.size, result.size);
+	return string_builder_release_into_tstr(&string_builder);
 }
 
 NODISCARD tstr get_parsed_authority_as_string(ParsedAuthority authority) {
@@ -459,9 +465,7 @@ NODISCARD tstr get_parsed_authority_as_string(ParsedAuthority authority) {
 		STRING_BUILDER_APPENDF(string_builder, return tstr_null();, ":%u", authority.port);
 	}
 
-	SizedBuffer result = string_builder_release_into_sized_buffer(&string_builder);
-
-	return tstr_own(result.data, result.size, result.size);
+	return string_builder_release_into_tstr(&string_builder);
 }
 
 NODISCARD tstr get_uri_as_string(ParsedURI uri) {
@@ -481,9 +485,7 @@ NODISCARD tstr get_uri_as_string(ParsedURI uri) {
 	string_builder_append_single(string_builder, tstr_cstr(&path_str));
 	tstr_free(&path_str);
 
-	SizedBuffer result = string_builder_release_into_sized_buffer(&string_builder);
-
-	return tstr_own(result.data, result.size, result.size);
+	return string_builder_release_into_tstr(&string_builder);
 }
 
 NODISCARD tstr get_request_uri_as_string(ParsedRequestURI uri) {
@@ -509,9 +511,9 @@ NODISCARD tstr get_request_uri_as_string(ParsedRequestURI uri) {
 
 static ParsedAuthority duplicate_authority(const ParsedAuthority authority) {
 
-	ParsedAuthority result = { .user_info = { .username = tstr_null(), .password = tstr_null() },
-		                       .host = tstr_null(),
-		                       .port = 0 };
+	ParsedAuthority result = {.user_info = {.username = tstr_null(), .password = tstr_null()},
+	                          .host = tstr_null(),
+	                          .port = 0};
 
 	if(!tstr_is_null(&authority.user_info.username)) {
 		result.user_info.username = tstr_dup(&authority.user_info.username);
@@ -533,9 +535,12 @@ static ParsedAuthority duplicate_authority(const ParsedAuthority authority) {
 static ParsedURLPath duplicate_path(const ParsedURLPath path) {
 
 	ParsedURLPath result = {
-		.path = tstr_null(),
-		.search_path = { .hash_map = TMAP_EMPTY(ParsedSearchPathHashMap), },
-		.fragment = tstr_null(),
+	    .path = tstr_null(),
+	    .search_path =
+	        {
+	            .hash_map = TMAP_EMPTY(ParsedSearchPathHashMap),
+	        },
+	    .fragment = tstr_null(),
 	};
 
 	if(!tstr_is_null(&path.path)) {
@@ -552,12 +557,12 @@ static ParsedURLPath duplicate_path(const ParsedURLPath path) {
 		tstr value_dup = tstr_dup(&value.value.val);
 		tstr key_dup = tstr_dup(&value.key);
 
-		const ParsedSearchPathValue value_entry = { .val = value_dup };
+		const ParsedSearchPathValue value_entry = {.val = value_dup};
 
 		const TmapInsertResult insert_result = TMAP_INSERT(
 		    ParsedSearchPathHashMap, &(result.search_path.hash_map), key_dup, value_entry, false);
 
-		assert(insert_result == TmapInsertResultOk);
+		ASSERT(insert_result == TmapInsertResultOk);
 	}
 
 	if(!tstr_is_null(&path.fragment)) {
@@ -570,14 +575,13 @@ static ParsedURLPath duplicate_path(const ParsedURLPath path) {
 static ParsedURI duplicate_uri(const ParsedURI uri) {
 
 	ParsedURI result = {
-		.scheme = tstr_null(),
-		.authority = { .user_info = { .username = tstr_null(), .password = tstr_null() },
-		               .host = tstr_null(),
-		               .port = 0 },
-		.path = { .path = tstr_null(),
-		          .search_path = { .hash_map = TMAP_EMPTY(ParsedSearchPathHashMap) },
-		          .fragment = tstr_null() }
-	};
+	    .scheme = tstr_null(),
+	    .authority = {.user_info = {.username = tstr_null(), .password = tstr_null()},
+	                  .host = tstr_null(),
+	                  .port = 0},
+	    .path = {.path = tstr_null(),
+	             .search_path = {.hash_map = TMAP_EMPTY(ParsedSearchPathHashMap)},
+	             .fragment = tstr_null()}};
 
 	if(!tstr_is_null(&uri.scheme)) {
 		result.scheme = tstr_dup(&uri.scheme);
@@ -597,17 +601,17 @@ NODISCARD ParsedRequestURI duplicate_request_uri(const ParsedRequestURI uri) {
 			return uri;
 		}
 		case ParsedURITypeAbsoluteURI: {
-			return (ParsedRequestURI){ .type = ParsedURITypeAbsoluteURI,
-				                       .data = { .uri = duplicate_uri(uri.data.uri) } };
+			return (ParsedRequestURI){.type = ParsedURITypeAbsoluteURI,
+			                          .data = {.uri = duplicate_uri(uri.data.uri)}};
 		}
 		case ParsedURITypeAbsPath: {
-			return (ParsedRequestURI){ .type = ParsedURITypeAbsPath,
-				                       .data = { .path = duplicate_path(uri.data.path) } };
+			return (ParsedRequestURI){.type = ParsedURITypeAbsPath,
+			                          .data = {.path = duplicate_path(uri.data.path)}};
 		}
 		case ParsedURITypeAuthority: {
-			return (ParsedRequestURI){ .type = ParsedURITypeAuthority,
-				                       .data = { .authority =
-				                                     duplicate_authority(uri.data.authority) } };
+			return (ParsedRequestURI){
+			    .type = ParsedURITypeAuthority,
+			    .data = {.authority = duplicate_authority(uri.data.authority)}};
 		}
 		default: {
 			UNREACHABLE();

@@ -60,6 +60,7 @@ typedef struct {
 	WebSocketConnection* connection;
 	WebSocketThreadManager* manager;
 } WebSocketListenerArg;
+TRTTI_DEFINE_TYPE_AS_SUPPORTED(WebSocketListenerArg)
 
 static void thread_manager_thread_startup_function(void) {
 #ifdef _SIMPLE_SERVER_USE_OPENSSL
@@ -121,11 +122,11 @@ get_raw_header(uint8_t const header_bytes[RAW_MESSAGE_HEADER_SIZE], uint8_t allo
 	                0b1;                          // NOLINT(readability-magic-numbers)
 	uint8_t payload_len = header_bytes[1] & 0x7F; // NOLINT(readability-magic-numbers)
 
-	RawHeaderOne header = { .fin = fin,
-		                    .op_code = op_code,
-		                    .has_mask = has_mask,
-		                    .payload_len = payload_len,
-		                    .rsv_bytes = rsv_bytes };
+	RawHeaderOne header = {.fin = fin,
+	                       .op_code = op_code,
+	                       .has_mask = has_mask,
+	                       .payload_len = payload_len,
+	                       .rsv_bytes = rsv_bytes};
 
 	return new_raw_header_one_result_ok(header);
 }
@@ -171,7 +172,7 @@ read_raw_message(WebSocketConnection* connection,
 	uint64_t payload_len = (uint64_t)raw_header.payload_len;
 
 	if(payload_len == EXTENDED_PAYLOAD_MAGIC_NUMBER1) {
-		BufferedReadResult payload_len_result =
+		const BufferedReadResult payload_len_result =
 		    buffered_reader_get_amount(connection->reader, RAW_MESSAGE_PAYLOAD_1_SIZE);
 
 		if(payload_len_result.type != BufferedReadResultTypeOk) {
@@ -179,7 +180,7 @@ read_raw_message(WebSocketConnection* connection,
 			    TSTR_STATIC_LIT("couldn't read extended payload length bytes (2)"));
 		}
 
-		assert(RAW_MESSAGE_PAYLOAD_1_SIZE == sizeof(uint16_t) && "Implementation error");
+		static_assert(RAW_MESSAGE_PAYLOAD_1_SIZE == sizeof(uint16_t), "Implementation error");
 		payload_len = (uint64_t)deserialize_u16_be_to_host(payload_len_result.value.buffer.data);
 
 		// not needed, but kept for eventual leakagereasoning
@@ -187,7 +188,7 @@ read_raw_message(WebSocketConnection* connection,
 
 	} else if(payload_len == EXTENDED_PAYLOAD_MAGIC_NUMBER2) {
 
-		BufferedReadResult payload_len_result =
+		const BufferedReadResult payload_len_result =
 		    buffered_reader_get_amount(connection->reader, RAW_MESSAGE_PAYLOAD_2_SIZE);
 
 		if(payload_len_result.type != BufferedReadResultTypeOk) {
@@ -195,7 +196,7 @@ read_raw_message(WebSocketConnection* connection,
 			    TSTR_STATIC_LIT("couldn't read extended payload length bytes (8)"));
 		}
 
-		assert(RAW_MESSAGE_PAYLOAD_2_SIZE == sizeof(uint64_t) && "Implementation error");
+		static_assert(RAW_MESSAGE_PAYLOAD_2_SIZE == sizeof(uint64_t), "Implementation error");
 		payload_len = deserialize_u64_be_to_host(payload_len_result.value.buffer.data);
 
 		// not needed, but kept for eventual leakagereasoning
@@ -240,10 +241,10 @@ read_raw_message(WebSocketConnection* connection,
 		free_sized_buffer(mask_bytes);
 	}
 
-	WebSocketRawMessage value = { .fin = raw_header.fin,
-		                          .op_code = raw_header.op_code,
-		                          .payload = payload,
-		                          .rsv_bytes = raw_header.rsv_bytes };
+	WebSocketRawMessage value = {.fin = raw_header.fin,
+	                             .op_code = raw_header.op_code,
+	                             .payload = payload,
+	                             .rsv_bytes = raw_header.rsv_bytes};
 
 	return new_web_socket_raw_message_result_ok(value);
 }
@@ -260,9 +261,9 @@ NODISCARD static GenericResult ws_send_message_raw_internal(WebSocketConnection*
 		}
 	}
 
-	uint8_t mask_len = has_mask ? 4 : 0; // NOLINT(readability-implicit-bool-conversion)
+	const uint8_t mask_len = has_mask ? 4 : 0; // NOLINT(readability-implicit-bool-conversion)
 
-	uint8_t payload_additional_len =
+	const uint8_t payload_additional_len =
 	    raw_message.payload.size < EXTENDED_PAYLOAD_MAGIC_NUMBER1
 	        ? 0
 	        : (raw_message.payload.size < // NOLINT(readability-avoid-nested-conditional-operator)
@@ -270,11 +271,12 @@ NODISCARD static GenericResult ws_send_message_raw_internal(WebSocketConnection*
 	               ? 2
 	               : 8); // NOLINT(readability-magic-numbers)
 
-	uint64_t header_offset = RAW_MESSAGE_HEADER_SIZE + payload_additional_len + mask_len;
+	const uint64_t header_offset =
+	    (uint64_t)RAW_MESSAGE_HEADER_SIZE + payload_additional_len + mask_len;
 
-	uint64_t size = header_offset + raw_message.payload.size;
+	const uint64_t size = header_offset + raw_message.payload.size;
 
-	uint8_t* resulting_frame = (uint8_t*)malloc(size);
+	uint8_t* const resulting_frame = (uint8_t* const)malloc(size);
 
 	if(resulting_frame == NULL) {
 		LOG_MESSAGE_SIMPLE(COMBINE_LOG_FLAGS(LogLevelWarn, LogPrintLocation),
@@ -282,20 +284,23 @@ NODISCARD static GenericResult ws_send_message_raw_internal(WebSocketConnection*
 		return GENERIC_RES_ERR_UNIQUE();
 	}
 
-	uint8_t header_one = ((raw_message.fin & 0b1) // NOLINT(readability-implicit-bool-conversion)
-	                      << 7)                   // NOLINT(readability-magic-numbers)
-	                     | ((raw_message.rsv_bytes & 0b111) << 4) |
-	                     (raw_message.op_code & 0b1111); // NOLINT(readability-magic-numbers)
+	const uint8_t header_one =
+	    (uint8_t)(((raw_message.fin & 0b1) // NOLINT(readability-implicit-bool-conversion)
+	               << 7U)                  // NOLINT(readability-magic-numbers)
+	              | ((raw_message.rsv_bytes & 0b111) << 4U) |
+	              (raw_message.op_code & 0b1111)); // NOLINT(readability-magic-numbers)
 
-	uint8_t additional_payload_len_2 = payload_additional_len == 2 ? EXTENDED_PAYLOAD_MAGIC_NUMBER1
-	                                                               : EXTENDED_PAYLOAD_MAGIC_NUMBER2;
+	const uint8_t additional_payload_len_2 = payload_additional_len == 2
+	                                             ? EXTENDED_PAYLOAD_MAGIC_NUMBER1
+	                                             : EXTENDED_PAYLOAD_MAGIC_NUMBER2;
 
-	uint8_t payload_len_1 =
-	    payload_additional_len == 0 ? raw_message.payload.size : additional_payload_len_2;
+	const uint8_t payload_len_1 =
+	    payload_additional_len == 0 ? (uint8_t)raw_message.payload.size : additional_payload_len_2;
 
-	uint8_t header_two = ((has_mask & 0b1)       // NOLINT(readability-implicit-bool-conversion)
-	                      << 7) |                // NOLINT(readability-magic-numbers)
-	                     (payload_len_1 & 0x7F); // NOLINT(readability-magic-numbers)
+	const uint8_t header_two =
+	    (uint8_t)(((has_mask & 0b1)        // NOLINT(readability-implicit-bool-conversion)
+	               << 7) |                 // NOLINT(readability-magic-numbers)
+	              (payload_len_1 & 0x7F)); // NOLINT(readability-magic-numbers)
 
 	resulting_frame[0] = header_one;
 	resulting_frame[1] = header_two;
@@ -366,10 +371,10 @@ ws_send_message_internal_normal(WebSocketConnection* connection, WebSocketMessag
 	                       : WsOpcodeBin;
 
 	WebSocketRawMessage raw_message = {
-		.fin = true,
-		.op_code = op_code,
-		.payload = message->buffer,
-		.rsv_bytes = 0b000,
+	    .fin = true,
+	    .op_code = op_code,
+	    .payload = message->buffer,
+	    .rsv_bytes = 0b000,
 	};
 
 	extension_send_pipeline_process_start_message(extension_send_state, &raw_message);
@@ -413,15 +418,15 @@ ws_send_message_internal_fragmented(WebSocketConnection* connection, WebSocketMe
 		        : WsOpcodeCont;
 
 		SizedBuffer payload = {
-			.data = ((uint8_t*)message->buffer.data) + start,
-			.size = payload_len,
+		    .data = ((uint8_t*)message->buffer.data) + start,
+		    .size = payload_len,
 		};
 
 		WebSocketRawMessage raw_message = {
-			.fin = fin,
-			.op_code = op_code,
-			.payload = payload,
-			.rsv_bytes = 0b000,
+		    .fin = fin,
+		    .op_code = op_code,
+		    .payload = payload,
+		    .rsv_bytes = 0b000,
 		};
 
 		if(start) {
@@ -463,14 +468,14 @@ NODISCARD static GenericResult ws_send_message_internal(WebSocketConnection* con
 		VARIANT_CASE_END();
 		CASE_WS_FRAGMENT_OPTION_IS_AUTO() {
 
-			int socket_fd = get_underlying_socket(
+			LibCInt socket_fd = get_underlying_socket(
 			    buffered_reader_get_connection_descriptor(connection->reader));
 
 			// the default value, if an error would occur
 			uint64_t chosen_fragment_size = DEFAULT_AUTO_FRAGMENT_SIZE - WS_MAXIMUM_HEADER_LENGTH;
 
 			if(socket_fd >= 0) {
-				int buffer_size = 0;
+				LibCInt buffer_size = 0;
 				socklen_t buffer_size_len = sizeof(buffer_size);
 				int result = getsockopt(socket_fd, SOL_SOCKET, SO_SNDBUF, (char*)&buffer_size,
 				                        &buffer_size_len);
@@ -542,24 +547,22 @@ NODISCARD static CloseReasonResult maybe_parse_close_reason(WebSocketRawMessage 
                                                             bool also_parse_message) {
 	if(raw_message.op_code != WsOpcodeClose) {
 		return (CloseReasonResult){
-			.success = false,
-			.reason = { .code =
-			                CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-			            .message = NULL,
-			            .message_len = 0 }
-		};
+		    .success = false,
+		    .reason = {.code =
+		                   CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+		               .message = NULL,
+		               .message_len = 0}};
 	}
 
 	uint64_t payload_len = raw_message.payload.size;
 
 	if(payload_len < 2) {
 		return (CloseReasonResult){
-			.success = false,
-			.reason = { .code =
-			                CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-			            .message = NULL,
-			            .message_len = 0 }
-		};
+		    .success = false,
+		    .reason = {.code =
+		                   CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+		               .message = NULL,
+		               .message_len = 0}};
 	}
 
 	uint8_t* message = (uint8_t*)raw_message.payload.data;
@@ -568,28 +571,26 @@ NODISCARD static CloseReasonResult maybe_parse_close_reason(WebSocketRawMessage 
 
 	if(payload_len > MAX_CONTROL_FRAME_PAYLOAD) {
 		return (CloseReasonResult){
-			.success = false,
-			.reason = { .code =
-			                CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-			            .message = NULL,
-			            .message_len = 0 }
-		};
+		    .success = false,
+		    .reason = {.code =
+		                   CLOSE_CODE_ZERO, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+		               .message = NULL,
+		               .message_len = 0}};
 	}
 
 	if(payload_len > 2 && also_parse_message) { // NOLINT(readability-implicit-bool-conversion)
 		return (CloseReasonResult){
-			.success = true,
-			.reason = { .code = code, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-			            .message = (char*)(message + 2),
-			            .message_len = (int16_t)(payload_len - 2) }
-		};
+		    .success = true,
+		    .reason = {.code = code, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+		               .message = (char*)(message + 2),
+		               .message_len = (int16_t)(payload_len - 2)}};
 	}
 
 	return (CloseReasonResult){
-		.success = true,
-		.reason = { .code = code, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
-		            .message = NULL,
-		            .message_len = 0 }
+	    .success = true,
+	    .reason = {.code = code, // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+	               .message = NULL,
+	               .message_len = 0}
 
 	};
 }
@@ -650,10 +651,10 @@ NODISCARD static GenericResult ws_send_close_message_raw_internal(WebSocketConne
 	}
 
 	WebSocketRawMessage raw_message = {
-		.fin = true,
-		.op_code = WsOpcodeClose,
-		.payload = payload,
-		.rsv_bytes = 0b000,
+	    .fin = true,
+	    .op_code = WsOpcodeClose,
+	    .payload = payload,
+	    .rsv_bytes = 0b000,
 	};
 
 	// TODO(Totto): once we support extensions, that needs to be run on control message, we need to
@@ -705,9 +706,7 @@ NODISCARD static GenericResult close_websocket_connection(WebSocketConnection** 
 // sequence
 // note: regarding utf8 parsing
 
-static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_ign) {
-
-	WebSocketListenerArg* argument = (WebSocketListenerArg*)arg_ign;
+static ANY ws_listener_function_impl(const WebSocketListenerArg* const argument) {
 
 	char* thread_name_buffer = NULL;
 	// TODO(Totto): better report error
@@ -726,7 +725,6 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 	do { \
 		unset_thread_name(); \
 		free(thread_name_buffer); \
-		free(argument); \
 		FREE_ADDITIONALLY(); \
 		FREE_WS_MESSAGES_IMPL(); \
 	} while(false)
@@ -785,8 +783,8 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 
 		bool has_message = false;
 		WebSocketMessage current_message = {
-			.is_text = true,
-			.buffer = (SizedBuffer){ .data = NULL, .size = 0 },
+		    .is_text = true,
+		    .buffer = (SizedBuffer){.data = NULL, .size = 0},
 		};
 		ExtensionMessageReceiveState* message_receive_state =
 		    init_extension_receive_message_state(extension_pipeline);
@@ -799,14 +797,14 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 #define FREE_WS_RAW_MESSAGE() \
 	do { \
 		free_raw_ws_message(raw_message); \
-		raw_message.payload = ((SizedBuffer){ .data = NULL, .size = 0 }); \
+		raw_message.payload = ((SizedBuffer){.data = NULL, .size = 0}); \
 	} while(false)
 
 #define FREE_WS_CURRENT_MESSAGE() \
 	do { \
 		if(has_message) /*NOLINT(bugprone-redundant-branch-condition)*/ { \
 			free_ws_message(current_message); \
-			current_message.buffer = ((SizedBuffer){ .data = NULL, .size = 0 }); \
+			current_message.buffer = ((SizedBuffer){.data = NULL, .size = 0}); \
 		} \
 	} while(false)
 
@@ -827,9 +825,8 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 
 				LOG_MESSAGE(LogLevelInfo, "%s\n", error_message);
 
-				CloseReason reason = { .code = CloseCodeProtocolError,
-					                   .message = error_message,
-					                   .message_len = -1 };
+				CloseReason reason = {
+				    .code = CloseCodeProtocolError, .message = error_message, .message_len = -1};
 
 				const GenericResult result =
 				    close_websocket_connection(&connection, argument->manager, reason);
@@ -865,9 +862,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 			if(is_control_op_code(raw_message.op_code)) {
 
 				if(!raw_message.fin) {
-					CloseReason reason = { .code = CloseCodeProtocolError,
-						                   .message = "Received fragmented control frame",
-						                   .message_len = -1 };
+					CloseReason reason = {.code = CloseCodeProtocolError,
+					                      .message = "Received fragmented control frame",
+					                      .message_len = -1};
 
 					const GenericResult result =
 					    close_websocket_connection(&connection, argument->manager, reason);
@@ -884,9 +881,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 				}
 
 				if(raw_message.payload.size > MAX_CONTROL_FRAME_PAYLOAD) {
-					CloseReason reason = { .code = CloseCodeProtocolError,
-						                   .message = "Control frame payload to large",
-						                   .message_len = -1 };
+					CloseReason reason = {.code = CloseCodeProtocolError,
+					                      .message = "Control frame payload to large",
+					                      .message_len = -1};
 
 					const GenericResult result =
 					    close_websocket_connection(&connection, argument->manager, reason);
@@ -910,10 +907,10 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 						// the first two bytes are the code, so they have to be present, if size !=
 						// 0 (so either 0 or >= 2)
 						if(raw_message.payload.size < 2) {
-							CloseReason reason = { .code = CloseCodeProtocolError,
-								                   .message = "Close data has invalid code, it has "
-								                              "to be at least 2 bytes long",
-								                   .message_len = -1 };
+							CloseReason reason = {.code = CloseCodeProtocolError,
+							                      .message = "Close data has invalid code, it has "
+							                                 "to be at least 2 bytes long",
+							                      .message_len = -1};
 
 							const GenericResult result =
 							    close_websocket_connection(&connection, argument->manager, reason);
@@ -929,9 +926,8 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 							return NULL;
 						}
 
-						Utf8DataResult utf8_result =
-						    get_utf8_string(((char*)(raw_message.payload.data)) + 2,
-						                    (long)(raw_message.payload.size - 2));
+						Utf8DataResult utf8_result = get_utf8_string(
+						    ((char*)(raw_message.payload.data)) + 2, raw_message.payload.size - 2);
 
 						IF_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
 							char* error_message = NULL;
@@ -944,9 +940,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 							    "Invalid utf8 payload in control frame: " TSTR_FMT "",
 							    TSTR_STATIC_FMT_ARGS(error.error));
 
-							CloseReason reason = { .code = CloseCodeInvalidFramePayloadData,
-								                   .message = error_message,
-								                   .message_len = -1 };
+							CloseReason reason = {.code = CloseCodeInvalidFramePayloadData,
+							                      .message = error_message,
+							                      .message_len = -1};
 
 							const GenericResult result =
 							    close_websocket_connection(&connection, argument->manager, reason);
@@ -976,10 +972,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 				case WsOpcodeCont: {
 					if(!has_message) {
 						CloseReason reason = {
-							.code = CloseCodeProtocolError,
-							.message = "Received Opcode CONTINUATION, but no start frame received",
-							.message_len = -1
-						};
+						    .code = CloseCodeProtocolError,
+						    .message = "Received Opcode CONTINUATION, but no start frame received",
+						    .message_len = -1};
 
 						const GenericResult result =
 						    close_websocket_connection(&connection, argument->manager, reason);
@@ -999,9 +994,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 					    extension_pipeline, message_receive_state, raw_message);
 
 					if(extension_error != NULL) {
-						CloseReason reason = { .code = CloseCodeProtocolError,
-							                   .message = extension_error,
-							                   .message_len = -1 };
+						CloseReason reason = {.code = CloseCodeProtocolError,
+						                      .message = extension_error,
+						                      .message_len = -1};
 
 						const GenericResult result =
 						    close_websocket_connection(&connection, argument->manager, reason);
@@ -1036,7 +1031,7 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 
 					free_sized_buffer(old_message_buffer);
 					free_sized_buffer(raw_message.payload);
-					raw_message.payload = ((SizedBuffer){ .data = NULL, .size = 0 });
+					raw_message.payload = ((SizedBuffer){.data = NULL, .size = 0});
 
 					if(!raw_message.fin) {
 						continue;
@@ -1052,9 +1047,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 
 						free(finish_error);
 
-						CloseReason reason = { .code = CloseCodeInvalidFramePayloadData,
-							                   .message = error_message,
-							                   .message_len = -1 };
+						CloseReason reason = {.code = CloseCodeInvalidFramePayloadData,
+						                      .message = error_message,
+						                      .message_len = -1};
 
 						const GenericResult result =
 						    close_websocket_connection(&connection, argument->manager, reason);
@@ -1073,8 +1068,8 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 					}
 
 					if(current_message.is_text) {
-						Utf8DataResult utf8_result = get_utf8_string(
-						    current_message.buffer.data, (long)current_message.buffer.size);
+						Utf8DataResult utf8_result = get_utf8_string(current_message.buffer.data,
+						                                             current_message.buffer.size);
 
 						IF_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
 
@@ -1085,9 +1080,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 							    , "Invalid utf8 payload in fragmented message: " TSTR_FMT "",
 							    TSTR_STATIC_FMT_ARGS(error.error));
 
-							CloseReason reason = { .code = CloseCodeInvalidFramePayloadData,
-								                   .message = error_message,
-								                   .message_len = -1 };
+							CloseReason reason = {.code = CloseCodeInvalidFramePayloadData,
+							                      .message = error_message,
+							                      .message_len = -1};
 
 							const GenericResult result =
 							    close_websocket_connection(&connection, argument->manager, reason);
@@ -1118,11 +1113,10 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 				case WsOpcodeBin: {
 					if(has_message) {
 						CloseReason reason = {
-							.code = CloseCodeProtocolError,
-							.message =
-							    "Received other op_code than CONTINUATION after the first fragment",
-							.message_len = -1
-						};
+						    .code = CloseCodeProtocolError,
+						    .message =
+						        "Received other op_code than CONTINUATION after the first fragment",
+						    .message_len = -1};
 
 						const GenericResult result =
 						    close_websocket_connection(&connection, argument->manager, reason);
@@ -1147,7 +1141,7 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 					    WsOpcodeText;
 
 					current_message.buffer = raw_message.payload;
-					raw_message.payload = (SizedBuffer){ .data = NULL, .size = 0 };
+					raw_message.payload = (SizedBuffer){.data = NULL, .size = 0};
 
 					if(!raw_message.fin) {
 						continue;
@@ -1164,9 +1158,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 						free(finish_error);
 
 						CloseReason reason = {
-							.code = CloseCodeInvalidFramePayloadData,
-							.message = error_message,
-							.message_len = -1,
+						    .code = CloseCodeInvalidFramePayloadData,
+						    .message = error_message,
+						    .message_len = -1,
 						};
 
 						const GenericResult result =
@@ -1186,8 +1180,8 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 					}
 
 					if(current_message.is_text) {
-						Utf8DataResult utf8_result = get_utf8_string(
-						    current_message.buffer.data, (long)current_message.buffer.size);
+						Utf8DataResult utf8_result = get_utf8_string(current_message.buffer.data,
+						                                             current_message.buffer.size);
 
 						IF_UTF8_DATA_RESULT_IS_ERROR_CONST(utf8_result) {
 							char* error_message = NULL;
@@ -1200,9 +1194,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 							    "Invalid utf8 payload in un-fragmented message: " TSTR_FMT "",
 							    TSTR_STATIC_FMT_ARGS(error.error));
 
-							CloseReason reason = { .code = CloseCodeInvalidFramePayloadData,
-								                   .message = error_message,
-								                   .message_len = -1 };
+							CloseReason reason = {.code = CloseCodeInvalidFramePayloadData,
+							                      .message = error_message,
+							                      .message_len = -1};
 
 							const GenericResult result =
 							    close_websocket_connection(&connection, argument->manager, reason);
@@ -1232,9 +1226,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 				}
 				case WsOpcodeClose: {
 
-					CloseReason reason = { .code = CloseCodeNormalClosure,
-						                   .message = "Planned close",
-						                   .message_len = -1 };
+					CloseReason reason = {.code = CloseCodeNormalClosure,
+					                      .message = "Planned close",
+					                      .message_len = -1};
 
 					if(raw_message.payload.size != 0) {
 						CloseReasonResult reason_parse_result =
@@ -1245,10 +1239,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 
 							if(!is_valid_close_code(new_reason.code)) {
 								CloseReason invalid_close_code_reason = {
-									.code = CloseCodeProtocolError,
-									.message = "Invalid Close Code",
-									.message_len = -1
-								};
+								    .code = CloseCodeProtocolError,
+								    .message = "Invalid Close Code",
+								    .message_len = -1};
 
 								const GenericResult result = close_websocket_connection(
 								    &connection, argument->manager, invalid_close_code_reason);
@@ -1284,10 +1277,10 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 
 				case WsOpcodePing: {
 					WebSocketRawMessage message_raw = {
-						.fin = true,
-						.op_code = WsOpcodePong,
-						.payload = raw_message.payload,
-						.rsv_bytes = raw_message.rsv_bytes,
+					    .fin = true,
+					    .op_code = WsOpcodePong,
+					    .payload = raw_message.payload,
+					    .rsv_bytes = raw_message.rsv_bytes,
 					};
 
 					// TODO(Totto): once we support extensions, that needs to be run on control
@@ -1301,9 +1294,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 
 					IF_GENERIC_RESULT_IS_ERROR_IGN(result) {
 						CloseReason reason = {
-							.code = CloseCodeProtocolError,
-							.message = "Couldn't send PONG op_code",
-							.message_len = -1,
+						    .code = CloseCodeProtocolError,
+						    .message = "Couldn't send PONG op_code",
+						    .message_len = -1,
 						};
 
 						const GenericResult result1 =
@@ -1333,9 +1326,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 
 				default: {
 					CloseReason reason = {
-						.code = CloseCodeProtocolError,
-						.message = "Received Opcode that is not supported",
-						.message_len = -1,
+					    .code = CloseCodeProtocolError,
+					    .message = "Received Opcode that is not supported",
+					    .message_len = -1,
 					};
 
 					const GenericResult result =
@@ -1368,9 +1361,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 			    pipline_get_extension_send_state(extension_pipeline, message_receive_state);
 
 			if(!extension_send_state) {
-				CloseReason reason = { .code = CloseCodeProtocolError,
-					                   .message = "Couldn't form the send extension state",
-					                   .message_len = -1 };
+				CloseReason reason = {.code = CloseCodeProtocolError,
+				                      .message = "Couldn't form the send extension state",
+				                      .message_len = -1};
 
 				const GenericResult result =
 				    close_websocket_connection(&connection, argument->manager, reason);
@@ -1393,13 +1386,13 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 			free_extension_send_state(extension_send_state);
 
 			// has_message = false;
-			current_message.buffer = (SizedBuffer){ .data = NULL, .size = 0 };
+			current_message.buffer = (SizedBuffer){.data = NULL, .size = 0};
 
 			if(action == WebSocketActionClose) {
 				CloseReason reason = {
-					.code = CloseCodeNormalClosure,
-					.message = "ServerApplication requested shutdown",
-					.message_len = -1,
+				    .code = CloseCodeNormalClosure,
+				    .message = "ServerApplication requested shutdown",
+				    .message_len = -1,
 				};
 
 				const GenericResult result =
@@ -1417,9 +1410,9 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 			}
 
 			if(action == WebSocketActionError) {
-				CloseReason reason = { .code = CloseCodeProtocolError,
-					                   .message = "ServerApplication callback has an error",
-					                   .message_len = -1 };
+				CloseReason reason = {.code = CloseCodeProtocolError,
+				                      .message = "ServerApplication callback has an error",
+				                      .message_len = -1};
 
 				const GenericResult result =
 				    close_websocket_connection(&connection, argument->manager, reason);
@@ -1452,6 +1445,16 @@ static ANY_TYPE(NULL) ws_listener_function(ANY_TYPE(WebSocketListenerArg*) arg_i
 
 	FREE_AT_END();
 	return NULL;
+}
+
+static ANY_TYPE(NULL) ws_listener_function(TRTTI_PTR(WebSocketListenerArg*) arg) {
+	WebSocketListenerArg* const argument = TRTTI_ANNOTATED_PTR_CAST(WebSocketListenerArg, arg);
+
+	ANY result = ws_listener_function_impl(argument);
+
+	TRTTI_DESTROY(WebSocketListenerArg, argument);
+
+	return result;
 }
 
 #undef FREE_ADDITIONALLY
@@ -1517,9 +1520,8 @@ WebSocketConnection* thread_manager_add_connection(WebSocketThreadManager* manag
 	connection->reader = reader;
 	connection->function = function;
 	connection->args = args;
-	connection->fns =
-	    (LifecycleFunctions){ .startup_fn = thread_manager_thread_startup_function,
-		                      .shutdown_fn = thread_manager_thread_shutdown_function };
+	connection->fns = (LifecycleFunctions){.startup_fn = thread_manager_thread_startup_function,
+	                                       .shutdown_fn = thread_manager_thread_shutdown_function};
 
 	ConnectionNode* current_node = NULL;
 	ConnectionNode* next_node = manager->head;
@@ -1548,8 +1550,7 @@ WebSocketConnection* thread_manager_add_connection(WebSocketThreadManager* manag
 		next_node = current_node->next;
 	}
 
-	WebSocketListenerArg* thread_argument =
-	    (WebSocketListenerArg*)malloc(sizeof(WebSocketListenerArg));
+	WebSocketListenerArg* thread_argument = TRTTI_ALLOC(WebSocketListenerArg);
 
 	if(!thread_argument) {
 		// TODO(Totto): better report error
@@ -1586,9 +1587,8 @@ static void free_connection_args(WsConnectionArgs* args) {
 static void free_connection(WebSocketConnection* connection, bool send_go_away) {
 
 	if(send_go_away) {
-		CloseReason reason = { .code = CloseCodeGoingAway,
-			                   .message = "Server is shutting down",
-			                   .message_len = -1 };
+		CloseReason reason = {
+		    .code = CloseCodeGoingAway, .message = "Server is shutting down", .message_len = -1};
 		const GenericResult result = ws_send_close_message_raw_internal(connection, reason);
 
 		IF_GENERIC_RESULT_IS_ERROR_IGN(result) {

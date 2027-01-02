@@ -2,24 +2,24 @@
 
 NODISCARD HpackHeaderDynamicTable hpack_dynamic_table_get_empty(void) {
 	return (HpackHeaderDynamicTable){
-		.entries = NULL,
-		.count = 0,
-		.capacity = 0,
-		.start = 0,
+	    .entries = NULL,
+	    .count = 0,
+	    .capacity = 0,
+	    .start = 0,
 	};
 }
 
 NODISCARD HpackHeaderDynamicEntryResult
 hpack_dynamic_table_at(const HpackHeaderDynamicTable* const dynamic_table, const size_t index) {
 	if(index >= dynamic_table->count) {
-		return (HpackHeaderDynamicEntryResult){ .ok = false,
-			                                    .entry = (HpackHeaderDynamicEntry){
-			                                        .key = tstr_null(), .value = tstr_null() } };
+		return (HpackHeaderDynamicEntryResult){
+		    .ok = false,
+		    .entry = (HpackHeaderDynamicEntry){.key = tstr_null(), .value = tstr_null()}};
 	}
 
 	size_t idx = (dynamic_table->start + index) % dynamic_table->capacity;
 
-	return (HpackHeaderDynamicEntryResult){ .ok = true, .entry = dynamic_table->entries[idx] };
+	return (HpackHeaderDynamicEntryResult){.ok = true, .entry = dynamic_table->entries[idx]};
 }
 
 NODISCARD size_t hpack_dynamic_table_size(const HpackHeaderDynamicTable* const dynamic_table) {
@@ -29,6 +29,8 @@ NODISCARD size_t hpack_dynamic_table_size(const HpackHeaderDynamicTable* const d
 void free_dynamic_entry(HpackHeaderDynamicEntry* const entry) {
 	tstr_free(&(entry->key));
 	tstr_free(&(entry->value));
+	// NOTE: we expect tstr_free to set tstr_null() after the freeing, otherwise the tests fail,
+	// maybe don't assume tat and set it manually?
 }
 
 #define DYNAMIC_HPACK_TABLE_FORTIFIED _SIMPLE_SERVER_DYNAMIC_HPACK_TABLE_FORTIFIED
@@ -40,9 +42,9 @@ void free_dynamic_entry(HpackHeaderDynamicEntry* const entry) {
 
 #if DYNAMIC_HPACK_TABLE_FORTIFIED == 1
 static void assert_is_null_entry(const HpackHeaderDynamicEntry entry) {
-	assert(tstr_is_null(&entry.key));
+	ASSERT(tstr_is_null(&entry.key));
 
-	assert(tstr_is_null(&entry.value));
+	ASSERT(tstr_is_null(&entry.value));
 }
 
 MAYBE_UNUSED static void print_table(const HpackHeaderDynamicTable* table) {
@@ -124,14 +126,14 @@ NODISCARD HpackHeaderDynamicEntryResult
 hpack_dynamic_table_pop_at_end(HpackHeaderDynamicTable* const dynamic_table) {
 
 	if(dynamic_table->count == 0) {
-		return (HpackHeaderDynamicEntryResult){ .ok = false,
-			                                    .entry = (HpackHeaderDynamicEntry){
-			                                        .key = tstr_null(), .value = tstr_null() } };
+		return (HpackHeaderDynamicEntryResult){
+		    .ok = false,
+		    .entry = (HpackHeaderDynamicEntry){.key = tstr_null(), .value = tstr_null()}};
 	}
 
 	size_t last_idx = (dynamic_table->start + dynamic_table->count - 1) % dynamic_table->capacity;
-	const HpackHeaderDynamicEntryResult result = { .ok = true,
-		                                           .entry = (dynamic_table->entries[last_idx]) };
+	const HpackHeaderDynamicEntryResult result = {.ok = true,
+	                                              .entry = (dynamic_table->entries[last_idx])};
 
 	// don't free, the caller has to free the result!
 
@@ -140,8 +142,8 @@ hpack_dynamic_table_pop_at_end(HpackHeaderDynamicTable* const dynamic_table) {
 #if DYNAMIC_HPACK_TABLE_FORTIFIED == 1
 	{ // only for debug purposes, set the retrieved entry to null
 		dynamic_table->entries[last_idx] = (HpackHeaderDynamicEntry){
-			.key = tstr_null(),
-			.value = tstr_null(),
+		    .key = tstr_null(),
+		    .value = tstr_null(),
 		};
 	}
 #endif
@@ -156,7 +158,7 @@ hpack_dynamic_table_pop_at_end(HpackHeaderDynamicTable* const dynamic_table) {
 
 		// shrink the capcity, only shrink if we have 4 times the capcity, but we shrink it by 2, so
 		// leaving enough room, that another insert doesn't need another reallocation
-		assert(new_capacity != 0);
+		ASSERT(new_capacity != 0);
 
 		// first reallocate all entries into the first new_capacity entries
 		if(dynamic_table->start >= new_capacity) {
@@ -170,21 +172,21 @@ hpack_dynamic_table_pop_at_end(HpackHeaderDynamicTable* const dynamic_table) {
 
 				const size_t new_idx = i - 1;
 
-				assert(new_idx < dynamic_table->count && new_idx < new_capacity);
+				ASSERT(new_idx < dynamic_table->count && new_idx < new_capacity);
 
 #if DYNAMIC_HPACK_TABLE_FORTIFIED == 1
 				assert_is_null_entry(dynamic_table->entries[new_idx]);
 #endif
 
-				assert(old_idx != new_idx);
+				ASSERT(old_idx != new_idx);
 
 				dynamic_table->entries[new_idx] = old_entry;
 
 #if DYNAMIC_HPACK_TABLE_FORTIFIED == 1
 				{ // only for debug purposes, reset to tstr_null entries
 					dynamic_table->entries[old_idx] = (HpackHeaderDynamicEntry){
-						.key = tstr_null(),
-						.value = tstr_null(),
+					    .key = tstr_null(),
+					    .value = tstr_null(),
 					};
 				}
 #endif
@@ -201,27 +203,27 @@ hpack_dynamic_table_pop_at_end(HpackHeaderDynamicTable* const dynamic_table) {
 
 				// SHOULD NEVER wrap around, logically (it is count long, start before the half, so
 				// it should never reach the wraparound case)
-				assert((dynamic_table->start + i) < dynamic_table->capacity);
+				ASSERT((dynamic_table->start + i) < dynamic_table->capacity);
 				const size_t old_idx = (dynamic_table->start + i) % dynamic_table->capacity;
 				const HpackHeaderDynamicEntry old_entry = dynamic_table->entries[old_idx];
 
 				const size_t new_idx = i;
 
-				assert(new_idx < dynamic_table->count && new_idx < new_capacity);
+				ASSERT(new_idx < dynamic_table->count && new_idx < new_capacity);
 
 #if DYNAMIC_HPACK_TABLE_FORTIFIED == 1
 				assert_is_null_entry(dynamic_table->entries[new_idx]);
 #endif
 
-				assert(old_idx != new_idx);
+				ASSERT(old_idx != new_idx);
 
 				dynamic_table->entries[new_idx] = old_entry;
 
 #if DYNAMIC_HPACK_TABLE_FORTIFIED == 1
 				{ // only for debug purposes, reset to tstr_null entries
 					dynamic_table->entries[old_idx] = (HpackHeaderDynamicEntry){
-						.key = tstr_null(),
-						.value = tstr_null(),
+					    .key = tstr_null(),
+					    .value = tstr_null(),
 					};
 				}
 #endif
@@ -233,7 +235,7 @@ hpack_dynamic_table_pop_at_end(HpackHeaderDynamicTable* const dynamic_table) {
 		// request the realloc, if it fails, we have a problem, we just set the capcity and
 		// leave the memory area bigger, but a realloc with a smaller size should never fail!
 		HpackHeaderDynamicEntry* new_entries = (HpackHeaderDynamicEntry*)realloc(
-		    (void*)dynamic_table->entries, new_capacity * sizeof(HpackHeaderDynamicEntry));
+		    (GenericData)dynamic_table->entries, new_capacity * sizeof(HpackHeaderDynamicEntry));
 
 		if(new_entries == NULL) {
 			UNREACHABLE();
@@ -273,7 +275,7 @@ NODISCARD bool hpack_dynamic_table_insert_at_start(HpackHeaderDynamicTable* cons
 		const size_t new_capacity = IMPL_CALC_GROW(dynamic_table->capacity);
 
 		HpackHeaderDynamicEntry* new_entries = (HpackHeaderDynamicEntry*)realloc(
-		    (void*)dynamic_table->entries, new_capacity * sizeof(HpackHeaderDynamicEntry));
+		    (GenericData)dynamic_table->entries, new_capacity * sizeof(HpackHeaderDynamicEntry));
 		if(new_entries == NULL) {
 			return false;
 		}
@@ -298,8 +300,8 @@ NODISCARD bool hpack_dynamic_table_insert_at_start(HpackHeaderDynamicTable* cons
 #if DYNAMIC_HPACK_TABLE_FORTIFIED == 1
 					{ // only for debug purposes, reset to tstr_null entries
 						dynamic_table->entries[i] = (HpackHeaderDynamicEntry){
-							.key = tstr_null(),
-							.value = tstr_null(),
+						    .key = tstr_null(),
+						    .value = tstr_null(),
 						};
 					}
 #endif
@@ -312,7 +314,7 @@ NODISCARD bool hpack_dynamic_table_insert_at_start(HpackHeaderDynamicTable* cons
 			// valid SSO tstr, that signifies empty
 
 			const size_t free_amount = dynamic_table->capacity - dynamic_table->count;
-			assert(free_amount > 0);
+			ASSERT(free_amount > 0);
 
 			const size_t start_idx =
 			    (dynamic_table->start + dynamic_table->count) % dynamic_table->capacity;
@@ -321,8 +323,8 @@ NODISCARD bool hpack_dynamic_table_insert_at_start(HpackHeaderDynamicTable* cons
 				const size_t idx = (start_idx + i) % dynamic_table->capacity;
 
 				dynamic_table->entries[idx] = (HpackHeaderDynamicEntry){
-					.key = tstr_null(),
-					.value = tstr_null(),
+				    .key = tstr_null(),
+				    .value = tstr_null(),
 				};
 			}
 		}

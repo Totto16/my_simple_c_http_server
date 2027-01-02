@@ -6,11 +6,11 @@
 
 NODISCARD IPAddress from_ipv4(struct in_addr address) {
 
-	return new_ip_address_v4((IPV4Address){ .underlying = address });
+	return new_ip_address_v4((IPV4Address){.underlying = address});
 }
 
 NODISCARD IPAddress from_ipv6(struct in6_addr address) {
-	return new_ip_address_v6((IPV6Address){ .underlying = address });
+	return new_ip_address_v6((IPV6Address){.underlying = address});
 }
 
 NODISCARD char* ipv4_to_string(IPV4Address v4_address) {
@@ -72,19 +72,19 @@ NODISCARD IPV4Address get_ipv4_address_from_host_bytes(const uint8_t* bytes) {
 
 	const uint32_t addr = deserialize_u32_le_to_no(bytes);
 
-	const struct in_addr value = { .s_addr = addr };
+	const struct in_addr value = {.s_addr = addr};
 
-	return (IPV4Address){ .underlying = value };
+	return (IPV4Address){.underlying = value};
 }
 
 NODISCARD IPV4RawBytes get_raw_bytes_as_host_bytes_from_ipv4_address(IPV4Address address) {
 
 	const SerializeResult32 result = serialize_u32_no_to_host(address.underlying.s_addr);
 
-	return (IPV4RawBytes){ .bytes = {
-		                       result.bytes[0],
-		                       result.bytes[1],
-		                       result.bytes[2],
-		                       result.bytes[3],
-		                   } };
+	return (IPV4RawBytes){.bytes = {
+	                          result.bytes[0],
+	                          result.bytes[1],
+	                          result.bytes[2],
+	                          result.bytes[3],
+	                      }};
 }

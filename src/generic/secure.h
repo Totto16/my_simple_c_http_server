@@ -3,6 +3,15 @@
 
 #ifndef _SIMPLE_SERVER_SECURE_DISABLED
 	#include <openssl/ssl.h>
+
+	#if _SIMPLE_SERVER_OPENSSL_VERSION == 3
+	// nothing special yet
+	#elif _SIMPLE_SERVER_OPENSSL_VERSION == 4
+	// also nothing yet
+	#else
+		#error "Unsupported Openssl version"
+	#endif
+
 #endif
 
 #include "utils/utils.h"
@@ -85,8 +94,8 @@ typedef struct {
 	} data;
 } ReadResult;
 
-NODISCARD ReadResult read_from_descriptor(const ConnectionDescriptor* descriptor, void* buffer,
-                                          size_t n_bytes);
+NODISCARD ReadResult read_from_descriptor(const ConnectionDescriptor* descriptor,
+                                          GenericData buffer, size_t n_bytes);
 
 NODISCARD char* get_read_error_meaning(const ConnectionDescriptor* descriptor,
                                        OpaqueError opaque_error);

@@ -129,7 +129,7 @@ NODISCARD static AuthenticationProviders* initialize_default_authentication_prov
 	} else {
 
 		const SimpleUserEntry entries[] = {
-			{ .username = TSTR_LIT("admin"), .password = TSTR_LIT("admin"), .role = UserRoleAdmin },
+		    {.username = TSTR_LIT("admin"), .password = TSTR_LIT("admin"), .role = UserRoleAdmin},
 		};
 
 		for(size_t i = 0; i < sizeof(entries) / sizeof(*entries); ++i) {
@@ -172,12 +172,16 @@ typedef struct {
 	const LibCChar* const* data;
 } ProgramArgs;
 
-#define PROGRAM_ARGS_AT(args, index) \
-	(assert((index) < (args).size), tstr_static_from_static_cstr((args).data[(index)]))
+#ifdef NDEBUG
+	#define PROGRAM_ARGS_AT(args, index) tstr_static_from_static_cstr((args).data[(index)])
+#else
+	#define PROGRAM_ARGS_AT(args, index) \
+		(ASSERT((index) < (args).size), tstr_static_from_static_cstr((args).data[(index)]))
+#endif
 
 static inline ProgramArgs advance_program_args(const ProgramArgs args, const size_t amount) {
-	assert(args.size >= amount);
-	return (ProgramArgs){ .size = args.size - amount, .data = args.data + amount };
+	ASSERT(args.size >= amount);
+	return (ProgramArgs){.size = args.size - amount, .data = args.data + amount};
 }
 
 /**
@@ -563,7 +567,7 @@ static ExitCode rich_main(const ProgramArgs args) {
 	}
 
 	if(is_version_string(command)) {
-		printf(STRINGIFY(VERSION_STRING) "\n");
+		printf(STRINGIFY(_SIMPLE_SERVER_VERSION_STRING) "\n");
 		return ExitCodeSuccess;
 	}
 
@@ -572,7 +576,11 @@ static ExitCode rich_main(const ProgramArgs args) {
 	return ExitCodeFailure;
 }
 
-int main(const LibCInt argc, const LibCChar* const* const argv) {
-	const ProgramArgs args = { .size = argc, .data = argv };
+LibCInt main(const LibCInt argc, const LibCChar* const* const argv) {
+	if(argc < 0) {
+		return 42; // NOLINT(readability-magic-numbers)
+	}
+
+	const ProgramArgs args = {.size = (size_t)argc, .data = argv};
 	return rich_main(args);
 }

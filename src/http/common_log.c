@@ -3,16 +3,18 @@
 
 TVEC_IMPLEMENT_VEC_TYPE(LogEntry)
 
+TRTTI_IMPLEMENTATION_FOR_TYPE(LogCollector)
+
 LogCollector* initialize_log_collector(void) {
 
-	LogCollector* collector = malloc(sizeof(LogCollector));
+	LogCollector* collector = TRTTI_ALLOC(LogCollector);
 
 	if(collector == NULL) {
 		return NULL;
 	}
 
 	*collector = (LogCollector){
-		.entries = TVEC_EMPTY(LogEntry),
+	    .entries = TVEC_EMPTY(LogEntry),
 	};
 
 	return collector;
@@ -25,7 +27,6 @@ static void free_log_entry(LogEntry entry) {
 }
 
 void free_log_collector(LogCollector* collector) {
-
 	for(size_t i = 0; i < TVEC_LENGTH(LogEntry, collector->entries); ++i) {
 		LogEntry entry = TVEC_AT(LogEntry, collector->entries, i);
 		free_log_entry(entry);
@@ -33,7 +34,7 @@ void free_log_collector(LogCollector* collector) {
 
 	TVEC_FREE(LogEntry, &collector->entries);
 
-	free(collector);
+	TRTTI_DESTROY(LogCollector, collector);
 }
 
 void log_collector_collect(LogCollector* collector, IPAddress address, HttpRequest http_request,
@@ -48,19 +49,19 @@ void log_collector_collect(LogCollector* collector, IPAddress address, HttpReque
 	}
 
 	LogEntry entry = {
-		.host = address,
-		.ident = NULL,
-		.user = NULL,
-		.time = now,
-		.request =
-		    (HttpRequestLine){
-		        .method = http_request.head.request_line.method,
-		        .uri = duplicate_request_uri(http_request.head.request_line.uri),
-		        .protocol_data = http_request.head.request_line.protocol_data,
-		    },
+	    .host = address,
+	    .ident = NULL,
+	    .user = NULL,
+	    .time = now,
+	    .request =
+	        (HttpRequestLine){
+	            .method = http_request.head.request_line.method,
+	            .uri = duplicate_request_uri(http_request.head.request_line.uri),
+	            .protocol_data = http_request.head.request_line.protocol_data,
+	        },
 
-		.result = response.status,
-		.body_size = response.body.content.size,
+	    .result = response.status,
+	    .body_size = response.body.content.size,
 	};
 
 	auto _ = TVEC_PUSH(LogEntry, &collector->entries, entry);

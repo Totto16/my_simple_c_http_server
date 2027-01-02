@@ -8,12 +8,12 @@ on:
 jobs:
   cpp-linter:
     name: C++ lints(clang-format + clang-tidy)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       pull-requests: write
       issues: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       # NOTE: meson has no dependencies, so --break-system-packages doesn't really break anything!
       - name: Setup Meson
@@ -29,41 +29,38 @@ jobs:
           echo "CC=clang-22" >> "$GITHUB_ENV"
           echo "CXX=clang++-22" >> "$GITHUB_ENV"
 
-      - name: Setup Custom clang-tidy
+      - name: Setup custom clang-tidy plugin
         run: |
-          wget https://apt.totto.lt/built/static/clang-tidy-22-custom-build.tar.gz
-          wget https://apt.totto.lt/built/static/clang-tidy-22-custom-build.sha256
+          wget https://github.com/Totto16/totto-custom-clang-tidy-module/releases/download/nightly/download-plugin.sh
+          chmod +x download-plugin.sh
+          sudo ./download-plugin.sh 22
 
-          cat ./clang-tidy-22-custom-build.sha256 | sha256sum --check --strict -
-
-          tar xvzf clang-tidy-22-custom-build.tar.gz
-
-          sudo mkdir -p /opt/clang-22-custom/
-          sudo mv ./clang-tidy /opt/clang-22-custom/
-          sudo chmod +x /opt/clang-22-custom/clang-tidy
-
-          sudo rm /usr/bin/clang-tidy
-          sudo rm /usr/bin/clang-tidy-22
-          sudo ln -sv /opt/clang-22-custom/clang-tidy /usr/bin/clang-tidy-22
 
       - name: Setup node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+        uses: pnpm/action-setup@v6
         with:
-          version: 10
+          version: 12
 
       - name: Prepare compile_commands.json
         run: |
           sudo apt-get update
-          sudo apt-get install ninja-build openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev libgmp-dev libpam0g-dev -y --no-install-recommends
+          sudo apt-get install ninja-build openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev libgmp-dev libpam0g-dev libaudit-dev -y --no-install-recommends
 
           meson setup build -Dbuildtype=release -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
 
+          ninja -C build tjson@@json_generated_sources
           meson compile -C build generated_sources
+
+      #TODO: wait for this to work correctly, see https://github.com/llvm/llvm-project/pull/192260
+      #  - name: Verify clang-tidy
+      #    run: |
+      #      clang-tidy-22 -load TottoTidyModule.so --experimental-custom-checks --verify-config
+
 
       - uses: cpp-linter/cpp-linter-action@v2
         id: linter
@@ -81,7 +78,7 @@ jobs:
           step-summary: true
           file-annotations: true
           ignore: subprojects|build|src/thirdparty|src/ws/macos_endian_compat.h|tests/
-          extra-args: "--experimental-custom-checks"
+          extra-args: "--experimental-custom-checks -load TottoTidyModule.so"
 
       - name: Fail CI run if linter checks failed
         if: steps.linter.outputs.checks-failed != 0

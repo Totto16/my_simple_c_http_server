@@ -1,8 +1,29 @@
+diff --git a/base64.h b/base64.h
+index 3a71b21..73e0e24 100644
+--- a/base64.h
++++ b/base64.h
+@@ -3,6 +3,8 @@
+ 
+ #include <stddef.h>
+ 
++#include "./macos_compat.h"
++
+ /*
+  * The output buffer size must be enough to fit the base64 representation of
+  * the input buffer. Their lengths are related. For an input buffer of N bytes,
 diff --git a/bcrypt.c b/bcrypt.c
-index 3fc29eb..3a32d2d 100644
+index be85f92..e817849 100644
 --- a/bcrypt.c
 +++ b/bcrypt.c
-@@ -58,6 +58,24 @@ static int timing_safe_strcmp(const char *str1, const char *str2)
+@@ -11,6 +11,7 @@
+  * with this software. If not, see
+  * <http://creativecommons.org/publicdomain/zero/1.0/>.
+  */
++#define BCRYPT_MACOS_COMPAT_IMPL
+ #include <string.h>
+ #include <stdint.h>
+ #include <stdlib.h>
+@@ -80,6 +81,24 @@ static int timing_safe_strcmp(const char *str1, const char *str2)
  	return ret;
  }
  
@@ -27,3 +48,64 @@ index 3fc29eb..3a32d2d 100644
  BCRYPT_API int bcrypt_gensalt(int factor, char salt[BCRYPT_HASHSIZE])
  {
  	int ret;
+diff --git a/bcrypt.h b/bcrypt.h
+index cae519d..e8aac87 100644
+--- a/bcrypt.h
++++ b/bcrypt.h
+@@ -41,6 +41,8 @@
+ #  define BCRYPT_DEPRECATED(msg)
+ #endif
+ 
++#include "./macos_compat.h"
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+diff --git a/keccak.h b/keccak.h
+index bead1b2..773f586 100644
+--- a/keccak.h
++++ b/keccak.h
+@@ -8,4 +8,6 @@ typedef unsigned int ui;
+ /* out must have room for at least 512 bits. */
+ void bcrypt_sha3_512_calc(const u8 *in, u64 inLen, u8 *out);
+ 
++#include "./macos_compat.h"
++
+ #endif
+diff --git a/macos_compat.h b/macos_compat.h
+new file mode 100644
+index 0000000..78d6349
+--- /dev/null
++++ b/macos_compat.h
+@@ -0,0 +1,20 @@
++#pragma once
++
++#if defined(__APPLE__) || defined(__MACOSX__)
++
++/*
++ * macOS doesn't have explicit_bzero but has memset_s() since C11.
++ */
++
++#include <string.h>
++#include <stddef.h>
++
++void explicit_bzero(void* b, size_t len);
++
++#ifdef BCRYPT_MACOS_COMPAT_IMPL
++void explicit_bzero(void* b, size_t len) {
++	memset_s(b, len, 0, len);
++}
++#endif
++
++#endif
+diff --git a/sha512.h b/sha512.h
+index 82d18a3..b91dc71 100644
+--- a/sha512.h
++++ b/sha512.h
+@@ -4,4 +4,6 @@
+ /* sum must have space for at least 512 bits. */
+ void bcrypt_sha512_calc(const void *in, unsigned long len, char *sum);
+ 
++#include "./macos_compat.h"
++
+ #endif

@@ -4,17 +4,17 @@ stages:
 
 compile_clang:
     stage: build
-    image: ubuntu:24.04
+    image: ubuntu:26.04
     before_script:
         # install other dependencies
         - apt-get update
-        - apt-get install ninja-build lsb-release wget software-properties-common gnupg python3-pip pkg-config openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev git patch libgmp-dev libpam0g-dev --no-install-recommends -y
+        - apt-get install ninja-build lsb-release wget software-properties-common gnupg python3-pip pkg-config openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev git patch libgmp-dev libpam0g-dev libaudit-dev --no-install-recommends -y
         # install clang
         - wget https://apt.llvm.org/llvm.sh
         - chmod +x llvm.sh
-        - ./llvm.sh 21
-        - export CC="clang-21"
-        - export CXX="clang++-21"
+        - ./llvm.sh 22
+        - export CC="clang-22"
+        - export CXX="clang++-22"
         # install meson
         - pip install meson --break-system-packages
         # install node 24
@@ -30,11 +30,11 @@ compile_clang:
 
 compile_gcc:
     stage: build
-    image: ubuntu:24.04
+    image: ubuntu:26.04
     before_script:
         # install gcc + other dependencies
         - apt-get update
-        - apt-get install wget gcc-14 g++-14 libc-dev-bin libc6-dev python3-pip ninja-build pkg-config openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev git patch libgmp-dev libpam0g-dev --no-install-recommends -y
+        - apt-get install wget gcc-14 g++-14 libc-dev-bin libc6-dev python3-pip ninja-build pkg-config openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev git patch libgmp-dev libpam0g-dev libaudit-dev --no-install-recommends -y
         - export CC="gcc-14"
         - export CXX="g++-14"
         # install meson
@@ -52,7 +52,7 @@ compile_gcc:
 
 unit_tests:
     stage: build
-    image: ubuntu:24.04
+    image: ubuntu:26.04
     needs:
         - compile_clang
         - compile_gcc
@@ -63,14 +63,14 @@ unit_tests:
     before_script:
         # install other dependencies
         - apt-get update
-        - apt-get install gcc-14 g++-14 libc-dev-bin libc6-dev ninja-build lsb-release wget software-properties-common gnupg python3-pip pkg-config openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev git patch libc-dev-bin libc6-dev bzip2 gcovr gpg libgmp-dev libpam0g-dev --no-install-recommends -y
+        - apt-get install gcc-14 g++-14 libc-dev-bin libc6-dev ninja-build lsb-release wget software-properties-common gnupg python3-pip pkg-config openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev git patch libc-dev-bin libc6-dev bzip2 gcovr gpg libgmp-dev libpam0g-dev libaudit-dev --no-install-recommends -y
         # install clang
         - wget https://apt.llvm.org/llvm.sh
         - chmod +x llvm.sh
-        - ./llvm.sh 21
-        - apt-get install libc++-21* libc++abi*21* llvm-21 libclang-rt-21-dev -y --no-install-recommends
-        - export CC="clang-21"
-        - export CXX="clang++-21"
+        - ./llvm.sh 22
+        - apt-get install libc++-22* libc++abi*22* llvm-22 libclang-rt-22-dev -y --no-install-recommends
+        - export CC="clang-22"
+        - export CXX="clang++-22"
         # install meson
         - pip install meson --break-system-packages
         # install node 24
@@ -80,7 +80,7 @@ unit_tests:
         # run unit tests
         - meson setup test_build -Dbuildtype=debug -Db_coverage=true -Dtests=true -Dsecure=enabled -Dcompression_features=zstd,br,deflate,gzip,compress -Dother_features=bcrypt,pam --fatal-meson-warnings
         - meson compile -C test_build
-        - DOCTEST_TEST_MULTIPLIER=3 meson test -C test_build --verbose -j $(nproc) -t 3
+        - GCOV_EXIT_AT_ERROR=1 DOCTEST_TEST_MULTIPLIER=3 meson test -C test_build --verbose -j $(nproc) -t 3
         - ninja coverage -C test_build
 
     artifacts:
@@ -95,7 +95,7 @@ unit_tests:
 
 ws_tests:
     stage: build
-    image: ubuntu:24.04
+    image: ubuntu:26.04
     rules:
         - when: never
     needs:
@@ -107,14 +107,14 @@ ws_tests:
         - echo "This script is outdated" >&2
         # install other dependencies
         - apt-get update
-        - apt-get install gcc-14 g++-14 libc-dev-bin libc6-dev ninja-build lsb-release wget software-properties-common gnupg python3-pip pkg-config openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev git patch libc-dev-bin libc6-dev bzip2 gcovr gpg libgmp-dev libpam0g-dev --no-install-recommends -y
+        - apt-get install gcc-14 g++-14 libc-dev-bin libc6-dev ninja-build lsb-release wget software-properties-common gnupg python3-pip pkg-config openssl libssl-dev libzstd-dev zlib1g-dev libbrotli-dev git patch libc-dev-bin libc6-dev bzip2 gcovr gpg libgmp-dev libpam0g-dev libaudit-dev --no-install-recommends -y
         # install clang
         - wget https://apt.llvm.org/llvm.sh
         - chmod +x llvm.sh
-        - ./llvm.sh 21
-        - apt-get install libc++-21* libc++abi*21* llvm-21 libclang-rt-21-dev -y --no-install-recommends
-        - export CC="clang-21"
-        - export CXX="clang++-21"
+        - ./llvm.sh 22
+        - apt-get install libc++-22* libc++abi*22* llvm-22 libclang-rt-22-dev -y --no-install-recommends
+        - export CC="clang-22"
+        - export CXX="clang++-22"
         # install meson
         - pip install meson --break-system-packages
         # install node 24

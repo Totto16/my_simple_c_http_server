@@ -17,9 +17,9 @@ typedef struct {
 } GlobalLogState;
 
 static GlobalLogState
-    g_global_value_log_entry = { // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
-	    .log_level = DEFAULT_LOG_LEVEL
-    };
+    g_global_value_log_entry /*NOLINT(cppcoreguidelines-avoid-non-const-global-variables)*/ = {
+
+        .log_level = DEFAULT_LOG_LEVEL};
 
 // thread state
 
@@ -28,9 +28,10 @@ typedef struct {
 } ThreadState;
 
 static _Thread_local ThreadState
-    g_global_value_log_thread_state = { // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
-	    .name = NULL
-    };
+    g_global_value_log_thread_state /* NOLINT(cppcoreguidelines-avoid-non-const-global-variables)*/
+    = {
+
+        .name = NULL};
 
 bool log_should_log(LogLevel level) {
 	if(g_global_value_log_entry.log_level == LogLevelOff) {
@@ -55,10 +56,10 @@ bool has_flag(FLAGS_TYPE flags, LogFlags needle) {
 #define LEVEL_FLAG_MASK (0b111)
 
 LevelAndFlags get_level_and_flags(FLAGS_TYPE level_and_flags) {
-	const FLAGS_TYPE level = level_and_flags & LEVEL_FLAG_MASK;
-	const FLAGS_TYPE flags = level_and_flags & (~(LEVEL_FLAG_MASK));
+	const FLAGS_TYPE level = level_and_flags & (FLAGS_TYPE)LEVEL_FLAG_MASK;
+	const FLAGS_TYPE flags = level_and_flags & (FLAGS_TYPE)(~((FLAGS_TYPE)LEVEL_FLAG_MASK));
 
-	return (LevelAndFlags){ .level = level, .flags = flags };
+	return (LevelAndFlags){.level = level, .flags = flags};
 }
 
 #define NC "\033[0m" // NO COLOR

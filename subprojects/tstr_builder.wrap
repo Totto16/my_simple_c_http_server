@@ -1,0 +1,8 @@
+[wrap-git]
+directory = tstr_builder
+url = https://github.com/Totto16/tstr_builder.git
+revision = a944a28ec12cb194d41527111c0e0ba901d721bc
+depth = 1
+
+[provide]
+dependency_names = tstr_builder

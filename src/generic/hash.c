@@ -46,23 +46,32 @@ NODISCARD static HashSaltResultType* hash_salt_string_impl(HashSaltSettings sett
 NODISCARD static HashSaltResultType* hash_salt_string_sha512_impl(HashSaltSettings settings,
                                                                   const char* const string) {
 
-	char result_digest[BCRYPT_512BITS_BASE64_SIZE] = {};
+	char result_salt[BCRYPT_HASHSIZE] = {};
 
-	const LibCInt res = bcrypt_sha512(string, result_digest);
+	LibCInt res = bcrypt_gensalt(settings.work_factor, result_salt);
 
 	if(res != 0) {
 		return NULL;
 	}
 
-	char new_string[BCRYPT_512BITS_BASE64_SIZE + 1] = ZERO_ARRAY();
+	// TODO(Totto): also warn in this cases with (totto-use-fixed-width-types-var)
+	char result_hash[BCRYPT_HASHSIZE] = {};
 
-	new_string[BCRYPT_512BITS_BASE64_SIZE] = '\0';
+	res = bcrypt_hashpw_sha512(string, result_salt, result_hash);
 
-	memcpy(new_string, result_digest, BCRYPT_512BITS_BASE64_SIZE);
+	if(res != 0) {
+		return NULL;
+	}
 
-	HashSaltResultType* result = hash_salt_string_impl(settings, new_string);
+	HashSaltResultType* result_type = malloc(sizeof(HashSaltResultType));
 
-	return result;
+	if(!result_type) {
+		return NULL;
+	}
+
+	memcpy(result_type->hash, result_hash, BCRYPT_HASHSIZE);
+
+	return result_type;
 }
 
 NODISCARD HashSaltResultType* hash_salt_string(HashSaltSettings settings,
@@ -91,23 +100,13 @@ is_string_equal_to_hash_salted_string_impl(const char* const string,
 NODISCARD static bool is_string_equal_to_hash_salted_string_sha512_impl(
     const char* const string, const HashSaltResultType* const hash_salted_string) {
 
-	char input_digest[BCRYPT_512BITS_BASE64_SIZE] = {};
+	const LibCInt res = bcrypt_checkpw_sha512(string, hash_salted_string->hash);
 
-	const LibCInt res = bcrypt_sha512(string, input_digest);
-
-	if(res != 0) {
-		return NULL;
+	if(res < 0) {
+		return false;
 	}
 
-	char new_string[BCRYPT_512BITS_BASE64_SIZE + 1] = ZERO_ARRAY();
-
-	new_string[BCRYPT_512BITS_BASE64_SIZE] = '\0';
-
-	memcpy(new_string, input_digest, BCRYPT_512BITS_BASE64_SIZE);
-
-	const bool result = is_string_equal_to_hash_salted_string_impl(new_string, hash_salted_string);
-
-	return result;
+	return res == 0;
 }
 
 NODISCARD bool
@@ -170,7 +169,7 @@ SizedBuffer get_sha1_from_string(const char* const string) {
 		return get_empty_sized_buffer();
 	}
 
-	return (SizedBuffer){ .data = sha1_result, .size = SHA_DIGEST_LENGTH };
+	return (SizedBuffer){.data = sha1_result, .size = SHA_DIGEST_LENGTH};
 }
 
 	#else
@@ -188,7 +187,7 @@ SizedBuffer get_sha1_from_string(const char* const string) {
 		return get_empty_sized_buffer();
 	}
 
-	const LibCInt result2 = EVP_DigestUpdate(evp_context, (const void*)string, strlen(string));
+	const LibCInt result2 = EVP_DigestUpdate(evp_context, (GenericDataConst)string, strlen(string));
 
 	if(result2 != 1) {
 		EVP_MD_CTX_free(evp_context);
@@ -215,7 +214,7 @@ SizedBuffer get_sha1_from_string(const char* const string) {
 
 	EVP_MD_CTX_free(evp_context);
 
-	return (SizedBuffer){ .data = sha1_result, .size = hash_len };
+	return (SizedBuffer){.data = sha1_result, .size = hash_len};
 }
 
 	#endif
@@ -232,7 +231,7 @@ SizedBuffer get_sha1_from_string(const char* const string) {
 
 	SHA1Init(&sha_context);
 
-	SHA1Update(&sha_context, (const uint8_t*)string, strlen(string));
+	SHA1Update(&sha_context, (const uint8_t*)string, (uint32_t)strlen(string));
 
 	uint8_t* sha1_result = malloc(SHA1_LEN * sizeof(uint8_t));
 
@@ -244,7 +243,7 @@ SizedBuffer get_sha1_from_string(const char* const string) {
 
 	SHA1Final(sha1_result, &sha_context);
 
-	return (SizedBuffer){ .data = sha1_result, .size = SHA1_LEN };
+	return (SizedBuffer){.data = sha1_result, .size = SHA1_LEN};
 }
 
 #endif
@@ -291,14 +290,14 @@ NODISCARD SizedBuffer base64_decode_buffer(const ReadonlyBuffer input_buffer) {
 
 		empty_str[0] = '\0';
 
-		return (SizedBuffer){ .data = empty_str, .size = 0 };
+		return (SizedBuffer){.data = empty_str, .size = 0};
 	}
 
 	BIO* mem_input = NULL;
 	BIO* b64_filter = NULL;
 
 	uint8_t* output_buffer_current = malloc(B64_CHUNK_SIZE);
-	SizedBuffer output_buffer = { .data = output_buffer_current, .size = 0 };
+	SizedBuffer output_buffer = {.data = output_buffer_current, .size = 0};
 
 	b64_filter = BIO_new(BIO_f_base64());
 	mem_input = BIO_new_mem_buf(input_buffer.data, (int)input_buffer.size);
@@ -321,7 +320,7 @@ NODISCARD SizedBuffer base64_decode_buffer(const ReadonlyBuffer input_buffer) {
 
 		// we need to perform more reads
 		if(read_size == B64_CHUNK_SIZE) {
-			void* const new_chunk =
+			GenericData new_chunk =
 			    realloc(output_buffer.data, output_buffer.size + B64_CHUNK_SIZE);
 			output_buffer.data = new_chunk;
 			output_buffer_current = (uint8_t*)output_buffer.data + output_buffer.size;
@@ -349,7 +348,7 @@ NODISCARD SizedBuffer base64_decode_buffer(const ReadonlyBuffer input_buffer) {
 	size_t result_size = 0;
 	uint8_t* result = b64_decode_ex(input_buffer.data, input_buffer.size, &result_size);
 
-	return (SizedBuffer){ .data = result, .size = result_size };
+	return (SizedBuffer){.data = result, .size = result_size};
 }
 
 #endif
@@ -369,7 +368,8 @@ NODISCARD const char* get_sha1_provider(void) {
 
 NODISCARD const char* get_base64_provider(void) {
 #ifdef _SIMPLE_SERVER_USE_OPENSSL_FOR_HASHING
-	return "openssl";
+
+	return "openssl (v" STRINGIFY(_SIMPLE_SERVER_OPENSSL_VERSION) ")";
 #else
 	return "thirdparty";
 #endif
